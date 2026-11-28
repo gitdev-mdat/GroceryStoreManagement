@@ -71,7 +71,7 @@ async function main() {
     const header = await page.evaluate(() => [...document.querySelectorAll('h2')].map(h => h.textContent).join('|'))
     const byDate = new Map(db.tables.sales_tickets.map(r => [r.sale_date, r.total_amount]))
     const shown = await amountValue(page)
-    const selectedLabel = await page.evaluate(() => document.querySelector('button[aria-pressed=true]')?.getAttribute('aria-label'))
+    const selectedLabel = await page.evaluate(() => document.querySelector('[aria-label="Doanh thu trong tháng"] button[aria-pressed=true]')?.getAttribute('aria-label'))
     check('B1 month header follows last click after late responses', header.includes('Tháng 11/2026'), header)
     check('B1 editor shows the selected day value, not a late month', selectedLabel?.startsWith('28/11/2026') && shown?.v === String(byDate.get('2026-11-28') ?? ''), `${selectedLabel} → ${shown?.v}`)
 

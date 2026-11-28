@@ -9,12 +9,24 @@ import RoleGuard from './components/RoleGuard'
 
 // S1A (the owner's start screen) ships in the main bundle; every other screen
 // is downloaded the first time it is opened, then kept by the PWA cache.
+const loadBaoCao = () => import('./pages/BaoCao')
+const loadHoaDonVAT = () => import('./pages/HoaDonVAT')
+const loadNhatKyHoaDon = () => import('./pages/NhatKyHoaDon')
+const loadTraCuuGia = () => import('./pages/TraCuuGia')
 const TonKhoDauNam = lazy(() => import('./pages/TonKhoDauNam'))
-const BaoCao = lazy(() => import('./pages/BaoCao'))
-const HoaDonVAT = lazy(() => import('./pages/HoaDonVAT'))
+const BaoCao = lazy(loadBaoCao)
+const HoaDonVAT = lazy(loadHoaDonVAT)
 const BangKeMuaVao = lazy(() => import('./pages/BangKeMuaVao'))
-const NhatKyHoaDon = lazy(() => import('./pages/NhatKyHoaDon'))
-const TraCuuGia = lazy(() => import('./pages/TraCuuGia'))
+const NhatKyHoaDon = lazy(loadNhatKyHoaDon)
+const TraCuuGia = lazy(loadTraCuuGia)
+
+// Once the first screen is up and the phone is idle, fetch the code of the
+// other daily screens so opening them later does not wait for a download.
+function preloadDailyScreens() {
+  const run = () => [loadTraCuuGia, loadHoaDonVAT, loadNhatKyHoaDon, loadBaoCao].forEach(load => load().catch(() => {}))
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 5000 })
+  else setTimeout(run, 2000)
+}
 const TongHopThang = lazy(() => import('./pages/TongHopThang'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers'))
 
@@ -130,6 +142,8 @@ function Dashboard() {
 
   useEffect(() => {
     setMobileOpen(false)
+    const timer = setTimeout(preloadDailyScreens, 1500)
+    return () => clearTimeout(timer)
   }, [])
 
   const toggleCollapse = () => {
