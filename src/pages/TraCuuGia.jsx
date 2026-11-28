@@ -222,7 +222,7 @@ function TrendBadge({ trend }) {
 function SkeletonTableRow() {
   return (
     <tr>
-      {[160, 48, 80, 80, 56, 40].map((w, i) => (
+      {[160, 48, 80, 80, 40].map((w, i) => (
         <td key={i} className="px-4 py-4">
           <div className={`h-4 rounded-md bg-slate-100 animate-pulse mx-auto`} style={{ width: w }} />
         </td>
@@ -492,13 +492,13 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
   return (
     <div>
       {/* Page Header */}
-      <div className="mb-2 md:mb-4">
-        <h1 className="hidden text-xl font-bold text-brand-700 m-0 md:block lg:text-2xl">Tra cứu giá sản phẩm</h1>
-      </div>
+      {/* Phone header already shows the page name. */}
+      <h1 className="mb-4 hidden text-2xl font-bold text-slate-900 md:block">Tra cứu giá</h1>
 
       <div className="card">
 
-        <div className="mb-4 inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Trạng thái sản phẩm">
+        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Trạng thái sản phẩm">
           {[
             [PRODUCT_STATUS.ACTIVE, 'Đang sử dụng'],
             [PRODUCT_STATUS.INACTIVE, 'Đã ẩn'],
@@ -515,9 +515,13 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
             </button>
           ))}
         </div>
+          <span className="text-xs font-medium text-slate-400 tabular-nums whitespace-nowrap">
+            {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
+          </span>
+        </div>
 
         {/* ── TOOLBAR ── */}
-        <div className={`flex flex-col gap-3 mb-4 ${forceMobile ? '' : 'sm:flex-row sm:items-center'}`}>
+        <div className="mb-3 flex items-center gap-2 sm:mb-4">
 
           {/* Search — grows to fill available space */}
           <div className="relative flex-1">
@@ -528,8 +532,8 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Tìm theo mã SKU hoặc tên sản phẩm..."
-              className="w-full pl-9 pr-8 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] hover:border-slate-300 transition"
+              placeholder="Tìm tên hoặc mã sản phẩm"
+              className="h-11 w-full pl-9 pr-8 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] hover:border-slate-300 transition"
             />
             {query && (
               <button
@@ -542,26 +546,16 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
             )}
           </div>
 
-          {/* Count + Refresh */}
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <span className={`text-xs text-slate-400 font-medium whitespace-nowrap ${forceMobile ? 'hidden' : 'hidden sm:block'}`}>
-              {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
-            </span>
-            <button
-              type="button"
-              onClick={() => fetchPriceBookFromSupabase(true)}
-              disabled={loading}
-              className={`${forceMobile ? 'w-full' : 'w-full sm:w-auto'} inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#1e3a5f] transition-all disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap`}
-            >
-              <IconRefresh />
-              Làm mới
-            </button>
-          </div>
-        </div>
-
-        {/* Count on mobile */}
-        <div className={`text-xs text-slate-400 font-medium mb-3 ${forceMobile ? '' : 'sm:hidden'}`}>
-          {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
+          <button
+            type="button"
+            onClick={() => fetchPriceBookFromSupabase(true)}
+            disabled={loading}
+            aria-label="Làm mới"
+            title="Làm mới"
+            className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-all hover:bg-slate-50 hover:text-[#1e3a5f] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <span className={loading ? 'animate-spin' : ''}><IconRefresh /></span>
+          </button>
         </div>
 
         {/* ══ DESKTOP TABLE ══ */}
@@ -575,7 +569,6 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                   <th className="text-center px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide">ĐVT</th>
                   <th className="text-right px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Giá nhập</th>
                   <th className="text-right px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Giá bán lẻ gợi ý</th>
-                  <th className="text-center px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide">Trạng thái</th>
                   <th className="text-center px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide w-24">Thao tác</th>
                 </tr>
               </thead>
@@ -616,11 +609,6 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                           {formatStoredVnd(item.suggested_retail_price, formatVndExact)}
                         </td>
 
-                        <td className="px-4 py-3.5 text-center">
-                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.status === PRODUCT_STATUS.ACTIVE ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                            {item.status === PRODUCT_STATUS.ACTIVE ? 'Đang dùng' : 'Đã ẩn'}
-                          </span>
-                        </td>
 
                         {/* Thao tác */}
                         <td className="px-4 py-3.5">
@@ -659,7 +647,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                   })
                 ) : (
                   <tr>
-                    <td colSpan={7} className="px-4 py-14 text-center text-slate-400 text-sm">
+                    <td colSpan={6} className="px-4 py-14 text-center text-slate-400 text-sm">
                       {loadError
                         ? 'Không thể tải dữ liệu. Vui lòng thử lại.'
                         : query.trim()
@@ -684,13 +672,12 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
               return (
                 <div key={item.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
 
-                  <div className="flex items-start gap-2 px-4 py-3 bg-slate-50/60 border-b border-slate-100">
+                  <div className="flex items-start gap-2 px-4 pt-3">
                     <div className="min-w-0 flex-1">
                       <div className="font-bold text-slate-900 text-sm leading-snug break-words">{item.product_name || '—'}</div>
                       {(item.product_code || item.unit) && (
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
-                          {item.product_code && <span className="font-mono">Mã: {item.product_code}</span>}
-                          {item.unit && <span>ĐVT: {item.unit}</span>}
+                        <div className="mt-0.5 text-xs font-medium text-slate-500">
+                          {[item.product_code, item.unit].filter(Boolean).join(' · ')}
                         </div>
                       )}
                     </div>
@@ -729,7 +716,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                   </div>
 
                   {/* Card Body: Price Grid */}
-                  <div className="px-4 py-3">
+                  <div className="px-4 pb-2 pt-1">
                     {/* Prices */}
                     <div className="grid grid-cols-2 gap-3">
                       <div>

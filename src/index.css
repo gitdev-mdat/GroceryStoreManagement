@@ -71,7 +71,7 @@
   /* === Card === */
   .card {
     @apply bg-white rounded-xl border border-line;
-    @apply shadow-card p-5 mb-4;
+    @apply shadow-card p-4 mb-4 sm:p-5;
   }
   .card h2 {
     @apply mt-0 mb-4 text-lg font-semibold text-brand-700;
@@ -1910,11 +1910,9 @@
 }
 .form-group.flex-fill { flex: 1; }
 .form-group label {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748B;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #475569;
 }
 .form-actions {
   display: flex;

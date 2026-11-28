@@ -8,8 +8,6 @@ import { prefetchQuery, removeQueries, setQueryData, useQuery } from '../../lib/
 import { clearDayMark, dayMarksKey, fetchDayMarks, markStoreClosed } from '../../lib/s1aRecords'
 import {
   buildMonthCalendar,
-  buildRevenueNote,
-  buildZeroRevenueNote,
   deleteDailyRevenue,
   daysInMonth,
   formatDayVn,
@@ -233,7 +231,6 @@ export default function DailyRevenueHome({ onOpen }) {
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="hidden sm:block">
           <h1 className="text-2xl font-bold text-slate-900">Doanh thu S1A</h1>
-          <p className="text-sm text-slate-500">Mỗi ngày ghi một số tổng doanh thu bán lẻ.</p>
         </div>
         <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
           <button type="button" onClick={() => onOpen('ledger')} className="hk-btn-secondary justify-center px-2 text-[13px] sm:px-3 sm:text-sm">
@@ -287,19 +284,19 @@ export default function DailyRevenueHome({ onOpen }) {
           </div>
 
           {/* Fixed-height status line: no layout jump between days. */}
-          <div className="mt-3 min-h-[40px]" aria-live="polite">
+          <div className="mt-1 min-h-[24px]" aria-live="polite">
             {loadState === 'loading' && (
               <p className="flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Đang tải doanh thu {formatMonthVn(viewMonth).toLowerCase()}…</p>
             )}
             {loadState === 'error' && (
               <p className="flex flex-wrap items-center gap-2 text-sm text-rose-700">
-                <AlertCircle size={14} /> Chưa tải được số liệu nên chưa biết ngày này đã ghi hay chưa.
+                <AlertCircle size={14} /> Chưa tải được số liệu tháng này.
                 <button type="button" onClick={() => month.refetch().catch(() => {})} className="font-semibold underline">Thử lại</button>
               </p>
             )}
             {dayReady && conflict && (
               <p className="flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
-                <AlertCircle size={14} className="mt-0.5 shrink-0" /> Ngày này có nhiều hơn một dòng doanh thu. Cần xử lý trong cơ sở dữ liệu trước khi sửa.
+                <AlertCircle size={14} className="mt-0.5 shrink-0" /> Ngày này có hơn một dòng doanh thu, cần xử lý trong cơ sở dữ liệu trước khi sửa.
               </p>
             )}
             {dayReady && !conflict && closed && (
@@ -309,22 +306,22 @@ export default function DailyRevenueHome({ onOpen }) {
             )}
             {dayReady && !conflict && !closed && selectedRow && Number(selectedRow.total_amount) > 0 && (
               <p className="text-sm text-slate-700">
-                Đã ghi <strong className="text-emerald-700">{formatVnd(selectedRow.total_amount)} đ</strong>. Sửa số bên dưới rồi bấm Cập nhật.
+                Đã ghi <strong className="text-emerald-700">{formatVnd(selectedRow.total_amount)} đ</strong>
               </p>
             )}
             {dayReady && !conflict && !closed && selectedRow && Number(selectedRow.total_amount) === 0 && (
-              <p className="text-sm text-sky-800">Đã xác nhận ngày này <strong>không bán được (0 đ)</strong>. Có doanh thu thì nhập số rồi bấm Cập nhật.</p>
+              <p className="text-sm text-sky-800">Đã ghi <strong>0 đ</strong> (không bán được)</p>
             )}
             {dayReady && !conflict && !closed && !selectedRow && selectedMark && (
-              <p className="flex items-center gap-2 text-sm text-slate-700"><Store size={14} /> Ngày nghỉ bán, không ghi vào sổ.</p>
+              <p className="flex items-center gap-2 text-sm text-slate-700"><Store size={14} /> Nghỉ bán, không ghi vào sổ</p>
             )}
             {dayReady && !conflict && !closed && !selectedRow && !selectedMark && (
-              <p className="text-sm text-amber-700">{isFutureDay ? 'Ngày này chưa tới.' : 'Ngày này chưa ghi doanh thu.'}</p>
+              <p className="text-sm text-amber-700">{isFutureDay ? 'Chưa tới ngày này' : 'Chưa ghi doanh thu'}</p>
             )}
           </div>
 
           <label className="mt-2 block">
-            <span className="mb-1 block text-sm font-medium text-slate-700">Tổng doanh thu trong ngày</span>
+            <span className="mb-1 block text-sm font-medium text-slate-700">Doanh thu trong ngày</span>
             <div className="relative">
               <input
                 ref={amountRef}
@@ -356,9 +353,6 @@ export default function DailyRevenueHome({ onOpen }) {
             </div>
           )}
 
-          <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            <span className="font-medium text-slate-600">Diễn giải tự động:</span> {selectedRow?.notes || (amountRaw === '' && confirmZero ? buildZeroRevenueNote(date) : buildRevenueNote(date))}
-          </p>
 
           {notice && (
             <div

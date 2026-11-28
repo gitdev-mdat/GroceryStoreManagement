@@ -73,8 +73,16 @@ function allNavItems() {
   return NAV_GROUPS.flatMap(group => group.items)
 }
 
+// S1A sub-screens live under /s1a?view=…; the phone header names the screen
+// actually open so the page body need not repeat it.
+const S1A_VIEW_TITLES = { ledger: 'Sổ S1a-HKD', closeBook: 'Chốt sổ', importHistory: 'Nhập sổ cũ' }
+
 function usePageTitle() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  if (pathname === '/s1a') {
+    const view = new URLSearchParams(search).get('view')
+    if (S1A_VIEW_TITLES[view]) return S1A_VIEW_TITLES[view]
+  }
   const item = allNavItems().find(entry => pathname === entry.to || pathname.startsWith(entry.to + '/'))
   return item?.label || 'Hải Kiều'
 }

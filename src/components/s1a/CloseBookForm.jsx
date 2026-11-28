@@ -94,8 +94,9 @@ export default function CloseBookForm() {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Chốt sổ S1A</h1>
-        <p className="text-sm text-slate-500">Khóa doanh thu của tháng để tránh sửa nhầm. Đây là quy tắc nội bộ của Hải Kiều, không phải yêu cầu của luật.</p>
+        {/* Phone header already shows "Chốt sổ". */}
+        <h1 className="hidden text-2xl font-bold text-slate-900 sm:block">Chốt sổ</h1>
+        <p className="text-sm text-slate-500">Khóa tháng để tránh sửa nhầm (quy định nội bộ, luật không bắt buộc).</p>
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
@@ -130,8 +131,8 @@ export default function CloseBookForm() {
         {summaryError && <p className="mt-2 text-sm text-rose-700">{summaryError}</p>}
         {!summaryError && !summary && <p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Đang tải số liệu…</p>}
         {summary && (
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Tổng doanh thu</dt><dd className="font-bold tabular-nums text-emerald-700">{formatVnd(summary.total)} đ</dd></div>
+          <dl className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-3">
+            <div className="col-span-2 rounded-lg bg-slate-50 p-2 sm:col-span-1"><dt className="text-xs text-slate-500">Tổng doanh thu</dt><dd className="font-bold tabular-nums text-emerald-700">{formatVnd(summary.total)} đ</dd></div>
             <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Ngày đã ghi</dt><dd className="font-bold tabular-nums">{summary.recorded}/{summary.daysInMonth}</dd></div>
             <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Ngày chưa ghi</dt><dd className={`font-bold tabular-nums ${summary.missing ? 'text-amber-700' : ''}`}>{summary.missing}</dd></div>
           </dl>
@@ -146,7 +147,7 @@ export default function CloseBookForm() {
 
         {isClosed ? (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-100 px-3 py-3 text-sm font-medium text-slate-700">
-            <span className="flex items-center gap-2"><Lock size={16} /> Tháng này đã chốt sổ.</span>
+            <span className="flex items-center gap-2"><Lock size={16} /> Đã chốt sổ</span>
             <button type="button" onClick={() => setReopening(true)} disabled={submitting} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
               <LockOpen size={15} /> Mở lại để sửa
             </button>
@@ -176,7 +177,7 @@ export default function CloseBookForm() {
           <p>Tổng doanh thu <strong>{formatVnd(summary.total)} đ</strong> từ {summary.recorded} ngày.</p>
         )}
         {summary?.missing > 0 && (
-          <p className="mt-2 font-medium text-amber-700">Còn {summary.missing} ngày chưa ghi doanh thu. Sau khi chốt sẽ không bổ sung được.</p>
+          <p className="mt-2 font-medium text-amber-700">Còn {summary.missing} ngày chưa ghi doanh thu.</p>
         )}
         <p className="mt-2">Muốn sửa sau khi chốt phải mở lại sổ và ghi lý do; lịch sử thay đổi được giữ lại.</p>
       </ConfirmDialog>
