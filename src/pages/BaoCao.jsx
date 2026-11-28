@@ -3,6 +3,8 @@ import { ArrowRight, FileInput, Info, RefreshCw, ShoppingBag } from 'lucide-reac
 import { Link } from 'react-router-dom';
 import { fetchFinancialSummary, formatReportCurrency, periodBounds, previousPeriod } from '../services/reportService';
 import { fetchQuery, getQueryState } from '../lib/queryCache';
+import RevenueThresholdBar from '../components/RevenueThresholdBar';
+import { policyForYear } from '../lib/taxPolicy';
 
 const reportKey = (p) => `report:${p.mode}:${p.value}`;
 const cachedSummary = (p, force = false) => fetchQuery(reportKey(p), () => fetchFinancialSummary(p), { staleMs: 30_000, force });
@@ -79,7 +81,7 @@ export default function BaoCao({ canOpenLedger = true }) {
     const month = period.mode === 'year' ? null : period.from.slice(0, 7);
     return {
       vat: { to: `/nhat-ky-hoa-don?type=VAT&month=${month || 'ALL'}`, label: month ? 'Xem hóa đơn trong tháng' : 'Xem tất cả hóa đơn VAT' },
-      revenue: canOpenLedger && { to: `/s1a?view=ledger${month ? `&month=${month}` : ''}`, label: month ? 'Mở sổ doanh thu S1A tháng này' : 'Mở sổ doanh thu S1A' },
+      revenue: canOpenLedger && { to: month ? `/s1a?view=ledger&month=${month}` : `/s1a?view=ledger&period=year&year=${period.value}`, label: month ? 'Mở sổ doanh thu S1A tháng này' : 'Mở sổ S1a-HKD cả năm' },
     };
   }, [period, canOpenLedger]);
   const invalid = (state.data?.vat.invalidCount || 0) + (state.data?.revenue.invalidCount || 0);
@@ -100,8 +102,9 @@ export default function BaoCao({ canOpenLedger = true }) {
     {state.loading && !state.data ? <Skeletons /> : state.error ? <div role="alert" className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-bold text-red-700">Không thể tải dữ liệu báo cáo</h2><p className="mt-2 text-sm text-slate-600">Vui lòng kiểm tra kết nối và thử lại với kỳ đang chọn.</p><button onClick={() => setRefresh(value => value + 1)} className="mt-5 min-h-11 rounded-xl bg-brand-700 px-5 font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">Thử lại</button></div> : state.data && <>
       <div className={`grid gap-4 lg:grid-cols-2 ${state.loading ? 'opacity-60' : ''}`} aria-busy={state.loading}>
         <MetricCard icon={FileInput} title="Hóa đơn VAT đầu vào" source="Nguồn: hóa đơn VAT đã nhập (không gồm hóa đơn bán lẻ)" value={state.data.vat} previous={state.data.previous?.vat} previousLabel={state.data.previous?.period.label} ongoing={state.data.period.to > initial.day} countLabel="hóa đơn" period={state.data.period.label} empty="Không có hóa đơn VAT đầu vào hợp lệ trong kỳ này." link={drill.vat} />
-        <MetricCard icon={ShoppingBag} title="Doanh thu bán hàng" source="Nguồn: doanh thu S1A đã ghi theo ngày" value={state.data.revenue} previous={state.data.previous?.revenue} previousLabel={state.data.previous?.period.label} ongoing={state.data.period.to > initial.day} countLabel="ngày có doanh thu" period={state.data.period.label} empty="Chưa ghi doanh thu ngày nào trong kỳ này." link={drill.revenue} tone="green" />
+        <MetricCard icon={ShoppingBag} title="Doanh thu bán hàng" source="Nguồn: doanh thu S1A đã ghi theo ngày" value={state.data.revenue} previous={state.data.previous?.revenue} previousLabel={state.data.previous?.period.label} ongoing={state.data.period.to > initial.day} countLabel="ngày đã ghi" period={state.data.period.label} empty="Chưa ghi doanh thu ngày nào trong kỳ này." link={drill.revenue} tone="green" />
       </div>
+      {canOpenLedger && state.data.period.mode === 'year' && policyForYear(state.data.period.value) && <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">Doanh thu năm so với ngưỡng</h2><Link to="/thue-nam" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Thuế năm<ArrowRight size={15} aria-hidden="true" /></Link></div><RevenueThresholdBar total={state.data.revenue.total} policy={policyForYear(state.data.period.value)} /></div>}
       <p className="mt-4 flex gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"><Info size={18} className="mt-0.5 shrink-0 text-slate-400" aria-hidden="true" />Đây là tiền mua hàng có hóa đơn VAT và tiền bán ra trong kỳ. Hai số này không phải lợi nhuận: chưa tính tồn kho, hàng mua không có hóa đơn VAT và các chi phí khác.</p>
       {invalid > 0 && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Đã loại {invalid.toLocaleString('vi-VN')} bản ghi có tổng tiền không hợp lệ hoặc âm; số lượng và tổng tiền chỉ tính các bản ghi hợp lệ.</p>}
     </>}

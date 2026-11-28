@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, ClipboardList, CalendarDays, Users } from 'lucide-react'
+import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HoSoS1A from './pages/HoSoS1A'
@@ -16,9 +16,9 @@ const loadTraCuuGia = () => import('./pages/TraCuuGia')
 const TonKhoDauNam = lazy(() => import('./pages/TonKhoDauNam'))
 const BaoCao = lazy(loadBaoCao)
 const HoaDonVAT = lazy(loadHoaDonVAT)
-const BangKeMuaVao = lazy(() => import('./pages/BangKeMuaVao'))
 const NhatKyHoaDon = lazy(loadNhatKyHoaDon)
 const TraCuuGia = lazy(loadTraCuuGia)
+const ThueNam = lazy(() => import('./pages/ThueNam'))
 
 // Once the first screen is up and the phone is idle, fetch the code of the
 // other daily screens so opening them later does not wait for a download.
@@ -27,7 +27,6 @@ function preloadDailyScreens() {
   if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 5000 })
   else setTimeout(run, 2000)
 }
-const TongHopThang = lazy(() => import('./pages/TongHopThang'))
 const AdminUsers = lazy(() => import('./pages/AdminUsers'))
 
 function PageLoading() {
@@ -55,14 +54,13 @@ const NAV_GROUPS = [
     items: [
       { to: '/nhat-ky-hoa-don', label: 'Hóa đơn đã nhập', short: 'Hóa đơn', icon: ReceiptText, roles: ['ADMIN', 'STAFF'] },
       { to: '/bao-cao', label: 'Báo cáo tài chính', short: 'Báo cáo', icon: BarChart3, roles: ['ADMIN', 'STAFF'] },
+      { to: '/thue-nam', label: 'Thuế năm', short: 'Thuế năm', icon: Landmark, roles: ['ADMIN'] },
     ],
   },
   {
     label: 'Khác',
     items: [
       { to: '/ton-kho', label: 'Tồn kho đầu năm', icon: Package, roles: ['ADMIN'] },
-      { to: '/bang-ke-mua-vao', label: 'Bảng kê mua vào (S2A cũ)', icon: ClipboardList, roles: ['ADMIN'] },
-      { to: '/tong-hop-thang', label: 'Tổng hợp mua vào (S2A cũ)', icon: CalendarDays, roles: ['ADMIN'] },
       { to: '/admin/users', label: 'Tài khoản', icon: Users, roles: ['ADMIN'] },
     ],
   },
@@ -274,12 +272,14 @@ function Dashboard() {
               <Route path="/s1a" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><HoSoS1A /></RoleGuard>} />
               <Route path="/hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><HoaDonVAT /></RoleGuard>} />
               <Route path="/nhat-ky-hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><NhatKyHoaDon /></RoleGuard>} />
-              <Route path="/bang-ke-mua-vao" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><BangKeMuaVao /></RoleGuard>} />
+              {/* Bảng kê / Tổng hợp mua vào (S2A cũ) were removed; old links land on the invoice screens. */}
+              <Route path="/bang-ke-mua-vao" element={<Navigate to="/nhat-ky-hoa-don" replace />} />
               <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao canOpenLedger={userRole === 'ADMIN'} /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
-              <Route path="/tong-hop-thang" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TongHopThang /></RoleGuard>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="/tong-hop-thang" element={<Navigate to="/bao-cao" replace />} />
+              <Route path="/thue-nam" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><ThueNam /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
           </div>

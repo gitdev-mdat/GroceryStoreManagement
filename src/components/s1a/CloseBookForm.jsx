@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
-import { ChevronLeft, ChevronRight, Lock, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Lock, LockOpen, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import { useApp } from '../../context/AppContext'
 import { formatVnd } from '../FormatNumber'
 import ConfirmDialog from '../ConfirmDialog'
 import { buildMonthCalendar, fetchMonthRevenue, todayIso } from '../../lib/dailyRevenue'
+import { removeQueries } from '../../lib/queryCache'
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const pad = (n) => String(n).padStart(2, '0')
 
 /**
- * Close an accounting month. Closing is permanent in the app (no reopen button),
- * so the screen shows what is being locked and asks for confirmation first.
+ * Close an accounting month. Locking is a Hải Kiều internal control against
+ * accidental edits (TT 152/2025 does not require monthly locking). Once the
+ * 11/2026 database update is run, closing stores a snapshot of the month and a
+ * month can be reopened with a written reason; both events stay in the history.
  */
 export default function CloseBookForm() {
   const { closedPeriods, setClosedPeriods } = useApp()
@@ -23,6 +26,8 @@ export default function CloseBookForm() {
   const [confirming, setConfirming] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [notice, setNotice] = useState(null)
+  const [reopening, setReopening] = useState(false)
+  const [reopenReason, setReopenReason] = useState('')
 
   const ym = `${year}-${pad(month)}`
   const isClosed = closedPeriods.includes(ym)
@@ -47,7 +52,8 @@ export default function CloseBookForm() {
       const { error } = await supabase.from('closed_periods').insert([{ period_month: ym }])
       if (error && !/duplicate key|unique_period/i.test(error.message)) throw error
       setClosedPeriods([...new Set([...closedPeriods, ym])].sort())
-      setNotice({ type: 'success', text: `Đã chốt sổ tháng ${pad(month)}/${year}. Doanh thu tháng này không thể sửa nữa.` })
+      removeQueries('report:')
+      setNotice({ type: 'success', text: `Đã chốt sổ tháng ${pad(month)}/${year}. Muốn sửa sau này phải mở lại sổ và ghi lý do.` })
     } catch (err) {
       setNotice({ type: 'error', text: `Chưa chốt được sổ: ${err?.message || 'lỗi không xác định'}` })
     } finally {
@@ -56,11 +62,40 @@ export default function CloseBookForm() {
     }
   }
 
+  const handleReopen = async () => {
+    const reason = reopenReason.trim()
+    if (reason.length < 5) return
+    setSubmitting(true)
+    setNotice(null)
+    try {
+      // 1) store the reason on the row, 2) delete it: the database keeps the old
+      // snapshot and the reason in the change history (migration 20261128100000).
+      const { error: reasonError } = await supabase.from('closed_periods').update({ reopen_reason: reason }).eq('period_month', ym)
+      if (reasonError) {
+        if (/reopen_reason|PGRST204|column/i.test(`${reasonError.code} ${reasonError.message}`)) {
+          throw new Error('Cần chạy bản cập nhật cơ sở dữ liệu 11/2026 trước khi mở lại sổ (để giữ lịch sử và lý do).')
+        }
+        throw reasonError
+      }
+      const { error } = await supabase.from('closed_periods').delete().eq('period_month', ym)
+      if (error) throw error
+      setClosedPeriods(closedPeriods.filter(p => p !== ym))
+      removeQueries('report:')
+      setReopenReason('')
+      setNotice({ type: 'success', text: `Đã mở lại sổ tháng ${pad(month)}/${year}. Lý do và bản sổ lúc chốt đã được lưu vào lịch sử.` })
+    } catch (err) {
+      setNotice({ type: 'error', text: `Chưa mở lại được sổ: ${err?.message || 'lỗi không xác định'}` })
+    } finally {
+      setSubmitting(false)
+      setReopening(false)
+    }
+  }
+
   return (
     <div className="flex flex-col gap-4">
       <div>
         <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Chốt sổ S1A</h1>
-        <p className="text-sm text-slate-500">Sau khi chốt, doanh thu của tháng bị khóa: không thêm, sửa hay xóa được.</p>
+        <p className="text-sm text-slate-500">Khóa doanh thu của tháng để tránh sửa nhầm. Đây là quy tắc nội bộ của Hải Kiều, không phải yêu cầu của luật.</p>
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
@@ -110,7 +145,12 @@ export default function CloseBookForm() {
         )}
 
         {isClosed ? (
-          <p className="mt-4 flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-3 text-sm font-medium text-slate-700"><Lock size={16} /> Tháng này đã chốt sổ.</p>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-100 px-3 py-3 text-sm font-medium text-slate-700">
+            <span className="flex items-center gap-2"><Lock size={16} /> Tháng này đã chốt sổ.</span>
+            <button type="button" onClick={() => setReopening(true)} disabled={submitting} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline">
+              <LockOpen size={15} /> Mở lại để sửa
+            </button>
+          </div>
         ) : (
           <button
             type="button"
@@ -138,7 +178,30 @@ export default function CloseBookForm() {
         {summary?.missing > 0 && (
           <p className="mt-2 font-medium text-amber-700">Còn {summary.missing} ngày chưa ghi doanh thu. Sau khi chốt sẽ không bổ sung được.</p>
         )}
-        <p className="mt-2">Ứng dụng không có nút mở lại sổ đã chốt.</p>
+        <p className="mt-2">Muốn sửa sau khi chốt phải mở lại sổ và ghi lý do; lịch sử thay đổi được giữ lại.</p>
+      </ConfirmDialog>
+
+      <ConfirmDialog
+        open={reopening}
+        onClose={() => !submitting && setReopening(false)}
+        onConfirm={handleReopen}
+        title={`Mở lại sổ tháng ${pad(month)}/${year}?`}
+        confirmLabel="Mở lại sổ"
+        variant="warning"
+        loading={submitting}
+        confirmDisabled={reopenReason.trim().length < 5}
+      >
+        <p>Chỉ mở lại khi cần sửa sai sót có chứng từ. Bản sổ lúc chốt vẫn được giữ trong lịch sử.</p>
+        <label className="mt-3 block text-sm font-medium text-slate-700">
+          Lý do sửa (bắt buộc)
+          <textarea
+            value={reopenReason}
+            onChange={e => setReopenReason(e.target.value.slice(0, 300))}
+            rows={2}
+            placeholder="Ví dụ: ghi nhầm doanh thu ngày 12, theo bảng kê bán hàng"
+            className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+        </label>
       </ConfirmDialog>
     </div>
   )

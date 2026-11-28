@@ -2,7 +2,6 @@
 // All date handling works on plain 'YYYY-MM-DD' strings so that no timezone
 // conversion can move a revenue entry to another day.
 
-import { roundToThousands } from './money.js'
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
 const ISO_MONTH = /^(\d{4})-(\d{2})$/
@@ -82,16 +81,29 @@ export function buildRevenueNote(isoDate) {
   return `Doanh thu bán lẻ tạp hóa ngày ${day} theo bảng kê ngày ${day}`
 }
 
-/** Established ledger rule: amounts are recorded rounded DOWN to whole thousands. */
+/** Description for a day the owner explicitly confirmed had no sales (0 đ). */
+export function buildZeroRevenueNote(isoDate) {
+  return `Không phát sinh doanh thu bán hàng ngày ${formatDayVn(isoDate)}`
+}
+
+/**
+ * Amount written to the ledger: the exact whole-đồng revenue the user typed.
+ * (Until 11/2026 the app rounded DOWN to thousands; that silently dropped real
+ * revenue and has no basis in TT 152/2025, so new records keep every đồng.
+ * Historical rows are never rewritten.)
+ */
 export function ledgerAmount(rawAmount) {
-  return roundToThousands(Number(rawAmount) || 0)
+  const n = Math.trunc(Number(rawAmount) || 0)
+  return n > 0 ? n : 0
 }
 
 /**
  * Calendar model for one month.
- * status: 'recorded' | 'missing' (a past or current day without revenue) | 'future'
+ * status: 'recorded' | 'zero' (owner confirmed 0 đ) | 'nonOperating' (store closed,
+ * no revenue row) | 'missing' (past or current day without any record) | 'future'.
+ * A missing day is never treated as 0 đ. `marks` maps 'YYYY-MM-DD' → { status: 'closed' }.
  */
-export function buildMonthCalendar(ym, rows = [], today = todayIso()) {
+export function buildMonthCalendar(ym, rows = [], today = todayIso(), marks = null) {
   const [year, month] = ym.split('-').map(Number)
   const byDate = new Map(rows.map(row => [row.sale_date, row]))
   const total = daysInMonth(year, month)
@@ -99,30 +111,38 @@ export function buildMonthCalendar(ym, rows = [], today = todayIso()) {
   const leadingBlanks = (firstWeekday + 6) % 7 // weeks start on Monday
   const days = []
   let recorded = 0
+  let zero = 0
+  let nonOperating = 0
   let missing = 0
   let sum = 0
   for (let day = 1; day <= total; day += 1) {
     const iso = isoFromParts(year, month, day)
     const row = byDate.get(iso) || null
+    const mark = marks?.get?.(iso) || null
     let status = 'future'
     if (row) {
-      status = 'recorded'
+      const amount = Number(row.total_amount) || 0
+      status = amount === 0 ? 'zero' : 'recorded'
       recorded += 1
-      sum += Number(row.total_amount) || 0
+      if (amount === 0) zero += 1
+      sum += amount
+    } else if (mark?.status === 'closed') {
+      status = 'nonOperating'
+      nonOperating += 1
     } else if (iso <= today) {
       status = 'missing'
       missing += 1
     }
-    days.push({ iso, day, status, row })
+    days.push({ iso, day, status, row, mark })
   }
-  return { ym, leadingBlanks, days, recorded, missing, total: sum, daysInMonth: total }
+  return { ym, leadingBlanks, days, recorded, zero, nonOperating, missing, total: sum, daysInMonth: total }
 }
 
-/** Short amount for calendar cells, in thousands of đồng (lossless for ledger amounts). */
+/** Short amount for calendar cells, in thousands of đồng (lossless for whole-đồng amounts). */
 export function formatThousands(amount) {
   const value = Number(amount) / 1000
   if (!Number.isFinite(value)) return ''
-  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 3 })
 }
 
 export function friendlyRevenueError(error) {
@@ -199,13 +219,16 @@ export async function fetchMonthRevenue(client, ym) {
  * row per date (unique index) and blocks closed periods (trigger), so a stale
  * screen can never write to another day's row or create a duplicate.
  */
-export async function saveDailyRevenue(client, { date, amount }) {
+export async function saveDailyRevenue(client, { date, amount, confirmZero = false }) {
   if (!isValidIsoDate(date)) throw new Error('Ngày không hợp lệ.')
   const total = ledgerAmount(amount)
-  if (total <= 0) throw new Error('Số tiền phải lớn hơn 0.')
+  // 0 đ is only written when the owner explicitly confirms "không bán được";
+  // an empty box is never saved as zero.
+  if (total <= 0 && !confirmZero) throw new Error('Số tiền phải lớn hơn 0.')
+  const note = total === 0 ? buildZeroRevenueNote(date) : buildRevenueNote(date)
   const { data, error } = await client
     .from('sales_tickets')
-    .upsert({ sale_date: date, total_amount: total, notes: buildRevenueNote(date) }, { onConflict: 'sale_date' })
+    .upsert({ sale_date: date, total_amount: total, notes: note }, { onConflict: 'sale_date' })
     .select(REVENUE_FIELDS)
     .single()
   if (error) throw asError(error)

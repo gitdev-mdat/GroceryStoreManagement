@@ -194,20 +194,13 @@ export function saveS2aClosedPeriods(data) {
   saveJson(STORAGE_KEY_S2A_CLOSED, data);
 }
 
-// Bảng kê mua vào thực phẩm tươi sống (theo tháng): [{ month: 'yyyy-mm', amount: number }, ...]
-export function loadFreshFoodPurchases() {
-  const raw = loadJson(STORAGE_KEY_FRESH_FOOD_PURCHASES, []);
-  return Array.isArray(raw) ? raw : [];
-}
-export function saveFreshFoodPurchases(data) {
-  saveJson(STORAGE_KEY_FRESH_FOOD_PURCHASES, data);
-}
-
-// Bảng kê mua vào theo ngày: [{ date: 'yyyy-mm-dd', amount: number }, ...]
-export function loadFreshFoodPurchasesDaily() {
-  const raw = loadJson(STORAGE_KEY_FRESH_FOOD_DAILY, []);
-  return Array.isArray(raw) ? raw : [];
-}
-export function saveFreshFoodPurchasesDaily(data) {
-  saveJson(STORAGE_KEY_FRESH_FOOD_DAILY, data);
+// Bảng kê / Tổng hợp mua vào (S2A cũ) đã gỡ khỏi ứng dụng (11/2026). Dữ liệu cũ chỉ
+// nằm trong trình duyệt của máy đã nhập; không xóa, chỉ đọc để tải về lưu trữ.
+export function readLegacyPurchaseArchive() {
+  const monthly = loadJson(STORAGE_KEY_FRESH_FOOD_PURCHASES, []);
+  const daily = loadJson(STORAGE_KEY_FRESH_FOOD_DAILY, []);
+  return {
+    monthly: Array.isArray(monthly) ? monthly : [],
+    daily: Array.isArray(daily) ? daily : [],
+  };
 }

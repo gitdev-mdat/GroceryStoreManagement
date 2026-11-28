@@ -6,7 +6,8 @@
 //   different amount is shown as a conflict for the owner to resolve by hand.
 // - Closed months are not touched (the database also refuses them).
 // - Rows the parser flagged for review, zero days and amounts that are not
-//   whole thousands are not imported, so nothing is silently rounded.
+//   whole đồng are not imported, so nothing is silently rounded. Exact amounts
+//   (e.g. 1.234.567 đ) are imported as they are (no rounding since 11/2026).
 // - The insert is a single statement with ON CONFLICT DO NOTHING, so running
 //   the same import twice adds nothing the second time.
 
@@ -32,7 +33,7 @@ export const PLAN_STATUS_LABEL = {
   closed: 'Tháng đã chốt',
   review: 'Cần xác nhận',
   zero: 'Doanh thu 0',
-  not_thousands: 'Không tròn nghìn',
+  not_thousands: 'Số tiền lẻ (không phải đồng nguyên)',
 }
 
 /**
@@ -54,7 +55,7 @@ export function buildImportPlan(days = [], existing = [], closedMonths = []) {
     else if (day.status !== 'ready') status = PLAN_STATUS.REVIEW
     else if (current !== null) status = current === amount ? PLAN_STATUS.SAME : PLAN_STATUS.CONFLICT
     else if (!(amount > 0)) status = PLAN_STATUS.ZERO
-    else if (amount % 1000 !== 0) status = PLAN_STATUS.NOT_THOUSANDS
+    else if (!Number.isInteger(amount)) status = PLAN_STATUS.NOT_THOUSANDS
     else status = PLAN_STATUS.INSERT
     return { date, displayDate: day.displayDate, amount, existingAmount: current, status }
   })

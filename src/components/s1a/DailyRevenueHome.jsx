@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { CalendarDays, ChevronLeft, ChevronRight, Lock, Loader2, Check, AlertCircle, Trash2, FileText, Upload, RotateCw } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Lock, Loader2, Check, AlertCircle, Trash2, FileText, Upload, RotateCw, Store, Ban } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import { useApp } from '../../context/AppContext'
 import { formatVnd, formatVndInputDisplay } from '../FormatNumber'
 import ConfirmDialog from '../ConfirmDialog'
 import { prefetchQuery, removeQueries, setQueryData, useQuery } from '../../lib/queryCache'
+import { clearDayMark, dayMarksKey, fetchDayMarks, markStoreClosed } from '../../lib/s1aRecords'
 import {
   buildMonthCalendar,
   buildRevenueNote,
+  buildZeroRevenueNote,
   deleteDailyRevenue,
+  daysInMonth,
   formatDayVn,
   formatMonthVn,
   formatThousands,
@@ -31,6 +34,14 @@ const WEEK_HEADER = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
 // A month on screen is re-read in the background after this long (and whenever
 // the app comes back to the foreground), so entries from another phone appear.
 const MONTH_STALE_MS = 30_000
+
+function marksFetcher(ym) {
+  return () => {
+    if (!isSupabaseConfigured()) return Promise.resolve({ available: false, byDate: new Map() })
+    const [y, m] = ym.split('-').map(Number)
+    return fetchDayMarks(supabase, `${ym}-01`, `${ym}-${String(daysInMonth(y, m)).padStart(2, '0')}`)
+  }
+}
 
 function monthFetcher(ym) {
   return () => {
@@ -65,6 +76,12 @@ export default function DailyRevenueHome({ onOpen }) {
   dateRef.current = date
 
   const month = useQuery(revenueMonthKey(viewMonth), monthFetcher(viewMonth), { staleMs: MONTH_STALE_MS })
+  // "Nghỉ bán" marks (optional table; empty until the 11/2026 database update is run).
+  const marksQuery = useQuery(dayMarksKey(viewMonth), marksFetcher(viewMonth), { staleMs: MONTH_STALE_MS })
+  const marks = marksQuery.data?.byDate || null
+  const marksAvailable = Boolean(marksQuery.data?.available)
+  const [marking, setMarking] = useState(false)
+  const [confirmZero, setConfirmZero] = useState(false)
   const monthData = month.data // { rows, byDate, conflicts } once loaded
   const loadState = monthData ? 'ready' : month.status === 'error' ? 'error' : 'loading'
 
@@ -81,6 +98,7 @@ export default function DailyRevenueHome({ onOpen }) {
   }, [loadState, viewMonth])
 
   const selectedRow = monthData ? monthData.byDate.get(date) || null : null
+  const selectedMark = !selectedRow ? marks?.get(date) || null : null
   const conflict = monthData ? monthData.conflicts.includes(date) : false
   const dayReady = loadState === 'ready'
 
@@ -92,7 +110,7 @@ export default function DailyRevenueHome({ onOpen }) {
     setAmountRaw(storedAmount)
   }, [dayReady, storedAmount, date]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const calendar = useMemo(() => buildMonthCalendar(viewMonth, monthData?.rows || [], today), [viewMonth, monthData, today])
+  const calendar = useMemo(() => buildMonthCalendar(viewMonth, monthData?.rows || [], today, marks), [viewMonth, monthData, today, marks])
   const closed = isPeriodClosed?.(date)
 
   const flash = (type, text) => {
@@ -109,14 +127,18 @@ export default function DailyRevenueHome({ onOpen }) {
   }
 
   const amount = Number(amountRaw) || 0
+  // Saved exactly as typed (whole đồng); no rounding.
   const recordedAmount = ledgerAmount(amount)
-  const roundsDown = amount > 0 && recordedAmount !== amount
   const unchanged = selectedRow && ledgerAmount(Number(selectedRow.total_amount)) === recordedAmount && !dirty
   const canSave = dayReady && !conflict && !closed && !saving && recordedAmount > 0 && !unchanged
+  const isFutureDay = date > today
+  // 0 đ needs its own explicit action: an empty box is "chưa ghi", never zero.
+  const canConfirmZero = dayReady && !conflict && !closed && !saving && !isFutureDay
+    && (!selectedRow || Number(selectedRow.total_amount) !== 0) && !amountRaw
 
-  const handleSave = async (event) => {
-    event.preventDefault()
-    if (!canSave || savingRef.current) return
+  const handleSave = async (event, { zero = false } = {}) => {
+    event?.preventDefault?.()
+    if ((zero ? !canConfirmZero : !canSave) || savingRef.current) return
     savingRef.current = true
     setSaving(true)
     setNotice(null)
@@ -124,11 +146,22 @@ export default function DailyRevenueHome({ onOpen }) {
     const wasUpdate = Boolean(selectedRow)
     try {
       // The screen only changes after the database confirms the row.
-      const saved = await saveDailyRevenue(supabase, { date: savedDate, amount })
+      const saved = await saveDailyRevenue(supabase, zero ? { date: savedDate, amount: 0, confirmZero: true } : { date: savedDate, amount })
       setQueryData(revenueMonthKey(monthOf(saved.sale_date)), old => withSavedRow(old, saved))
+      // The database drops a "nghỉ bán" mark when revenue is recorded; mirror that.
+      if (marks?.has(saved.sale_date)) {
+        setQueryData(dayMarksKey(monthOf(saved.sale_date)), old => {
+          const byDate = new Map(old?.byDate || [])
+          byDate.delete(saved.sale_date)
+          return { available: old?.available ?? true, byDate }
+        })
+      }
       removeQueries('report:')
       if (dateRef.current === savedDate) setDirty(false)
-      flash('success', `${wasUpdate ? 'Đã cập nhật' : 'Đã lưu'} ${formatVnd(saved.total_amount)} đ cho ngày ${formatDayVn(saved.sale_date)}.`)
+      setConfirmZero(false)
+      flash('success', Number(saved.total_amount) === 0
+        ? `Đã ghi ngày ${formatDayVn(saved.sale_date)}: không phát sinh doanh thu (0 đ).`
+        : `${wasUpdate ? 'Đã cập nhật' : 'Đã lưu'} ${formatVnd(saved.total_amount)} đ cho ngày ${formatDayVn(saved.sale_date)}.`)
     } catch (err) {
       // Typed amount is kept so the user can retry.
       flash('error', friendlyRevenueError(err))
@@ -154,6 +187,40 @@ export default function DailyRevenueHome({ onOpen }) {
       flash('error', friendlyRevenueError(err))
     } finally {
       setDeleting(false)
+    }
+  }
+
+  const toggleStoreClosed = async () => {
+    if (marking || !dayReady || selectedRow || closed) return
+    setMarking(true)
+    setNotice(null)
+    const target = date
+    try {
+      if (selectedMark) {
+        await clearDayMark(supabase, target)
+        setQueryData(dayMarksKey(monthOf(target)), old => {
+          const byDate = new Map(old?.byDate || [])
+          byDate.delete(target)
+          return { available: true, byDate }
+        })
+        flash('success', `Đã bỏ đánh dấu nghỉ bán ngày ${formatDayVn(target)}.`)
+      } else {
+        const mark = await markStoreClosed(supabase, target)
+        setQueryData(dayMarksKey(monthOf(target)), old => {
+          const byDate = new Map(old?.byDate || [])
+          byDate.set(target, mark)
+          return { available: true, byDate }
+        })
+        flash('success', `Đã đánh dấu ngày ${formatDayVn(target)} là ngày nghỉ bán (không ghi vào sổ S1a-HKD).`)
+      }
+      removeQueries('report:')
+    } catch (err) {
+      flash('error', /DAY_HAS_REVENUE/.test(String(err?.message))
+        ? 'Ngày này đã có doanh thu nên không đánh dấu nghỉ bán được.'
+        : friendlyRevenueError(err))
+      marksQuery.refetch().catch(() => {})
+    } finally {
+      setMarking(false)
     }
   }
 
@@ -240,13 +307,19 @@ export default function DailyRevenueHome({ onOpen }) {
                 <Lock size={14} /> Tháng này đã chốt sổ. Chỉ xem, không sửa được.
               </p>
             )}
-            {dayReady && !conflict && !closed && selectedRow && (
+            {dayReady && !conflict && !closed && selectedRow && Number(selectedRow.total_amount) > 0 && (
               <p className="text-sm text-slate-700">
                 Đã ghi <strong className="text-emerald-700">{formatVnd(selectedRow.total_amount)} đ</strong>. Sửa số bên dưới rồi bấm Cập nhật.
               </p>
             )}
-            {dayReady && !conflict && !closed && !selectedRow && (
-              <p className="text-sm text-amber-700">Ngày này chưa có doanh thu.</p>
+            {dayReady && !conflict && !closed && selectedRow && Number(selectedRow.total_amount) === 0 && (
+              <p className="text-sm text-sky-800">Đã xác nhận ngày này <strong>không bán được (0 đ)</strong>. Có doanh thu thì nhập số rồi bấm Cập nhật.</p>
+            )}
+            {dayReady && !conflict && !closed && !selectedRow && selectedMark && (
+              <p className="flex items-center gap-2 text-sm text-slate-700"><Store size={14} /> Ngày nghỉ bán, không ghi vào sổ.</p>
+            )}
+            {dayReady && !conflict && !closed && !selectedRow && !selectedMark && (
+              <p className="text-sm text-amber-700">{isFutureDay ? 'Ngày này chưa tới.' : 'Ngày này chưa ghi doanh thu.'}</p>
             )}
           </div>
 
@@ -267,14 +340,24 @@ export default function DailyRevenueHome({ onOpen }) {
               <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lg font-semibold text-slate-400">đ</span>
             </div>
           </label>
-          {roundsDown && !closed && (
-            <p className="mt-1.5 text-sm text-slate-600">
-              Ghi sổ: <strong>{formatVnd(recordedAmount)} đ</strong> (làm tròn xuống hàng nghìn)
-            </p>
+          {/* Less common outcomes of a day, kept small under the main field. */}
+          {dayReady && !conflict && !closed && !isFutureDay && (!selectedRow || Number(selectedRow.total_amount) === 0) && (
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              {canConfirmZero && !selectedMark && (
+                <button type="button" onClick={() => setConfirmZero(true)} className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 hover:underline">
+                  <Ban size={14} /> Không bán được (0 đ)
+                </button>
+              )}
+              {marksAvailable && !selectedRow && (
+                <button type="button" onClick={toggleStoreClosed} disabled={marking} className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 hover:underline disabled:opacity-50">
+                  {marking ? <Loader2 size={14} className="animate-spin" /> : <Store size={14} />} {selectedMark ? 'Bỏ đánh dấu nghỉ bán' : 'Nghỉ bán'}
+                </button>
+              )}
+            </div>
           )}
 
           <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            <span className="font-medium text-slate-600">Diễn giải tự động:</span> {selectedRow?.notes || buildRevenueNote(date)}
+            <span className="font-medium text-slate-600">Diễn giải tự động:</span> {selectedRow?.notes || (amountRaw === '' && confirmZero ? buildZeroRevenueNote(date) : buildRevenueNote(date))}
           </p>
 
           {notice && (
@@ -354,7 +437,7 @@ export default function DailyRevenueHome({ onOpen }) {
             <div className="bg-white px-3 py-3">
               <dt className="text-xs text-slate-500">Ngày đã ghi</dt>
               <dd className="mt-0.5 text-lg font-bold tabular-nums text-slate-900 sm:text-xl">
-                {dayReady ? `${calendar.recorded}/${passedDays || calendar.daysInMonth}` : '—'}
+                {dayReady ? `${calendar.recorded + calendar.nonOperating}/${passedDays || calendar.daysInMonth}` : '—'}
                 {dayReady && calendar.missing > 0 && (
                   <span className="ml-1.5 align-middle text-xs font-semibold text-amber-700">thiếu {calendar.missing}</span>
                 )}
@@ -380,10 +463,18 @@ export default function DailyRevenueHome({ onOpen }) {
                     ? 'border-slate-100 bg-slate-50 text-slate-400'
                     : cell.status === 'recorded'
                       ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
-                      : cell.status === 'missing'
-                        ? 'border-amber-200 bg-amber-50 text-amber-900'
-                        : 'border-slate-100 bg-white text-slate-400'
-                  const state = !dayReady ? 'đang tải' : cell.row ? `${formatVnd(cell.row.total_amount)} đồng` : cell.status === 'missing' ? 'chưa ghi' : 'chưa tới'
+                      : cell.status === 'zero'
+                        ? 'border-sky-200 bg-sky-50 text-sky-900'
+                        : cell.status === 'nonOperating'
+                          ? 'border-slate-200 bg-slate-100 text-slate-500'
+                          : cell.status === 'missing'
+                            ? 'border-amber-200 bg-amber-50 text-amber-900'
+                            : 'border-slate-100 bg-white text-slate-400'
+                  const state = !dayReady ? 'đang tải'
+                    : cell.status === 'zero' ? 'không bán được, 0 đồng'
+                      : cell.row ? `${formatVnd(cell.row.total_amount)} đồng`
+                        : cell.status === 'nonOperating' ? 'nghỉ bán'
+                          : cell.status === 'missing' ? 'chưa ghi' : 'chưa tới'
                   return (
                     <button
                       key={cell.iso}
@@ -395,7 +486,7 @@ export default function DailyRevenueHome({ onOpen }) {
                     >
                       <span className="text-xs">{cell.day}</span>
                       <span className="text-[10px] font-semibold tabular-nums sm:text-xs">
-                        {dayReady ? (cell.row ? formatThousands(cell.row.total_amount) : cell.status === 'missing' ? '—' : '') : ''}
+                        {dayReady ? (cell.row ? formatThousands(cell.row.total_amount) : cell.status === 'nonOperating' ? 'Nghỉ' : cell.status === 'missing' ? '—' : '') : ''}
                       </span>
                     </button>
                   )
@@ -403,13 +494,25 @@ export default function DailyRevenueHome({ onOpen }) {
               </div>
               <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 px-1 text-[11px] text-slate-500">
                 <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-emerald-300" />Đã ghi (nghìn đồng)</span>
+                <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-sky-300" />0 đ</span>
+                {marksAvailable && <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-slate-300" />Nghỉ bán</span>}
                 <span><span className="mr-1 inline-block h-2 w-2 rounded-sm bg-amber-300" />Chưa ghi</span>
-                <span>Chạm vào ngày để xem hoặc sửa.</span>
               </p>
             </div>
           )}
         </section>
       </div>
+
+      <ConfirmDialog
+        open={confirmZero}
+        onClose={() => !saving && setConfirmZero(false)}
+        onConfirm={() => handleSave(null, { zero: true })}
+        title="Ghi 0 đ cho ngày này?"
+        confirmLabel="Ghi 0 đ"
+        loading={saving}
+      >
+        <p>Xác nhận ngày <strong>{formatDayVn(date)}</strong> cửa hàng có mở nhưng <strong>không bán được</strong>. Sổ sẽ ghi 0 đ, khác với ngày chưa ghi.</p>
+      </ConfirmDialog>
 
       <ConfirmDialog
         open={confirmDelete}

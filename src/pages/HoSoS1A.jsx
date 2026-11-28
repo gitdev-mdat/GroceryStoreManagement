@@ -28,7 +28,8 @@ export default function HoSoS1A() {
     else setParams({}, { replace: true })
   }, [setParams])
 
-  if (view === 'ledger') return <Suspense fallback={<ViewLoading />}><SoS1aHKD onBack={back} initialMonth={params.get('month')} /></Suspense>
+  // The book has its own width and print layout.
+  if (view === 'ledger') return <Suspense fallback={<ViewLoading />}><SoS1aHKD onBack={back} initialMonth={params.get('month')} initialPeriod={params.get('period')} initialYear={params.get('year')} /></Suspense>
 
   // Home uses two columns on wide screens (editor + month calendar).
   const width = view === 'home' ? 'max-w-[720px] lg:max-w-[1120px]' : 'max-w-[720px]'
