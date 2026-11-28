@@ -13,17 +13,28 @@ import { saveToProductPriceBook } from '../utils/priceHelper'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { normalizeCanonicalName, normalizeSourceProduct } from '../lib/productResolver'
 import {
-  createSupabaseProductRepository,
-  importInvoiceProducts,
-  preflightInvoiceProducts,
-} from '../lib/productImport'
+  buildInvoiceLines,
+  findDuplicateInvoice,
+  friendlyInvoiceError,
+  listActiveProducts,
+  normalizeInvoiceDateToIso,
+  saveInvoiceAtomic,
+} from '../lib/invoiceSave'
+import { INVOICE_OCR_PROMPT, INVOICE_OCR_SCHEMA } from '../../supabase/functions/_shared/invoiceOcrPrompt.js'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ProductResolutionDialog from '../components/ProductResolutionDialog'
 
-const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || ''
-const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY })
-
-const GEMINI_MODEL = 'gemini-2.5-flash'
+// OCR runs through the `ocr-invoice` Edge Function so the Gemini key is never
+// shipped to the browser. DIRECT mode exists only for the transition period:
+// it is used while the old VITE_GEMINI_API_KEY is still set in the build env.
+// After deploying the function, remove VITE_GEMINI_API_KEY from Vercel/Netlify.
+const LEGACY_GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || ''
+const DIRECT_GEMINI = Boolean(LEGACY_GEMINI_API_KEY)
+let directGeminiClient = null
+function getDirectGeminiClient() {
+  if (!directGeminiClient) directGeminiClient = new GoogleGenAI({ apiKey: LEGACY_GEMINI_API_KEY })
+  return directGeminiClient
+}
 const GEMINI_TIMEOUT_MS = 60_000
 // ── Error Sanitizer: biến lỗi kỹ thuật thành thông báo tiếng Việt thân thiện ────────────
 function sanitizeErrorMessage(err) {
@@ -563,6 +574,7 @@ export default function HoaDonVAT() {
   // Bản sao có thể chỉnh sửa trực tiếp của ocrItems (sau khi cleanAndNormalizeItems)
   const [editableItems, setEditableItems] = useState([])
   const [isSaving, setIsSaving] = useState(false)
+  const savingRef = useRef(false) // blocks double taps before React re-renders
   const [invoiceType, setInvoiceType] = useState('VAT')
   const [formErrors, setFormErrors] = useState({})
   const fileInputRef = useRef(null)
@@ -745,96 +757,11 @@ export default function HoaDonVAT() {
 
     try {
       const imagePart = await fileToGenerativePart(file)
-      const prompt = `You are an expert Vietnamese invoice OCR system. Extract data with CRITICAL DATA INTEGRITY rules.
-
-CRITICAL DATA RULES:
-1. INVOICE NUMBER EXTRACTION: Look at the upper-right corner for billing number (Số: XXXX). Extract ONLY what is actually printed. If the field is blank or empty on the paper, return null (no quotes). NEVER invent numbers like '6666' for invoices that don't have one.
-2. TAX CODE (Mã số thuế): If not visible or blank, return null (proper JSON null, no quotes). Never write the literal string "null".
-3. INVOICE SERIAL (Ký hiệu): If not printed, return null. Never repeat values from other fields.
-4. MATHEMATICAL INTEGRITY - TOTAL PRICE CALCULATIONS:
-   - CASE A (VAT Invoices with separate tax columns): DO NOT extract the raw pre-tax number from the 'Đơn giá' column. Instead, find the final 'Tổng cộng' (Gross Total after tax) column on that specific item row, and the 'Số lượng' (Quantity). Calculate the actual unit price using the formula: Unit Price = Gross Total / Quantity.
-   - CASE B (Retail/Sales Invoices like 'Hoa don ban hang' without a separate tax breakdown): Look at the printed 'Đơn giá' and 'Thành tiền' directly on that row since they are already the final gross numbers. If there are any rounding anomalies, verify that Line Total = Quantity x Unit Price.
-   - For ALL cases, ensure each row's 'Line Total' represents the true final cost of goods including tax. Sum all these individual line totals to calculate the global 'total_amount'.
-   - STRICTLY IGNORE bottom summary rows (Tổng cộng, Tổng tiền thuế, Tổng tiền thanh toán) and NEVER mistake them for actual product lines.
-5. INVOICE_DATE_FORMAT: You MUST always extract the invoice date and format it strictly as a clean 'DD/MM/YYYY' string (Example: '15/01/2026'). Never include Vietnamese words like 'Tháng' or 'Năm' inside the JSON response.
-6. MONETARY CONSTRAINTS (CURRENCY FORMATTING):
-   - ALL monetary values (Unit Price, Line Total, Total Amount) must be returned as continuous, clean integers representing the exact Vietnamese Dong (VND) value.
-   - Absolutely NO dots, NO commas, NO fractional cents, and DO NOT divide by thousands (Example: "84000" instead of "84.000" or "84").
-   - EXTRACT ONLY REAL DATA: Do not fabricate, guess, or repeat placeholder values. Empty field = null.
-
-CLASSIFY INVOICE TYPE:
-- If invoice has Tax ID (MST) and formal serial/number format → invoice_type = 'VAT'
-- If it's a retail receipt without full MST → invoice_type = 'RETAIL'
-
-PRODUCT_NAME_RULE:
-- Extract item_name exactly as printed on the invoice.
-- Preserve original abbreviations.
-- Preserve original spelling.
-- Preserve original casing when possible.
-- Do not expand abbreviations.
-- Do not infer brands.
-- Do not rewrite product descriptions.
-- OCR extraction only.
-
-PRODUCT EXTRACTION RULES:
-- Preserve original unit of measure exactly (Thùng, Lốc, Két, Chai, Bao, Hộp, Lon, Gói, Cái...)
-- Extract product_code only when a distinct product code/SKU is visibly printed for that row. Otherwise return null.
-- Never infer product_code from an uppercase brand/name token such as AFC, G7, NUVI, 2IN1 or 3IN1.
-- Do not decide whether an item matches an existing database product. The application resolves identity deterministically.
-- If item_name, product_code, or unit is unreadable, return null for that field instead of guessing.
-- If a line is promotional (price=0, name contains K.M/Khuyến mãi/Quà tặng) → row_type: 'KM'
-- For KM lines, extract their exact visible unit and product code; do not copy a code from another row unless it is printed on the KM row.
-- Clean and filter out rows that are purely discounts.
-- For each item in the 'products' array, you must determine the 'row_type':
-  - If the item has a price greater than 0, set 'row_type' to 'MUA'.
-  - If the item is a promotional gift (the name contains 'K.M', 'KM', 'Khuyến mãi' and the price is 0), set 'row_type' to 'KM'.
-  - Strictly use uppercase 'MUA' or 'KM' only, do not use lowercase or other words.
-
-Return valid JSON only.`
+      const prompt = INVOICE_OCR_PROMPT
 
 
-      const GEMINI_RESPONSE_SCHEMA = {
-        type: 'OBJECT',
-        properties: {
-          invoice_type: { type: 'STRING' },
-          invoice_info: {
-            type: 'OBJECT',
-            properties: {
-              serial_number: { type: 'STRING' },
-              invoice_number: { type: 'STRING' },
-              issue_date: { type: 'STRING' },
-            },
-          },
-          seller: {
-            type: 'OBJECT',
-            properties: {
-              company_name: { type: 'STRING' },
-              tax_code: { type: 'STRING' },
-            },
-          },
-          products: {
-            type: 'ARRAY',
-            items: {
-              type: 'OBJECT',
-              properties: {
-                item_name: { type: 'STRING', nullable: true },
-                unit: { type: 'STRING', nullable: true },
-                quantity: { type: 'NUMBER' },
-                unit_price_after_vat: { type: 'NUMBER' },
-                unit_price_before_vat: { type: 'NUMBER' },
-                row_type: { type: 'STRING' },
-                product_code: { type: 'STRING', nullable: true },
-              },
-            },
-          },
-          summary: {
-            type: 'OBJECT',
-            properties: {
-              total_amount: { type: 'NUMBER' },
-            },
-          },
-        },
-      }
+
+      const GEMINI_RESPONSE_SCHEMA = INVOICE_OCR_SCHEMA
 
       const PRIMARY_MODEL = 'gemini-2.5-flash'
       const FALLBACK_MODEL = 'gemini-2.5-flash'
@@ -844,26 +771,39 @@ Return valid JSON only.`
         return s === 503 || s === 429 || /high demand|UNAVAILABLE|overloaded|busy/i.test(m)
       }
 
+      const withTimeout = (promise) => new Promise((resolve, reject) => {
+        if (controller.signal.aborted) return reject(Object.assign(new Error('Quét OCR bị gián đoạn do quá thời gian.'), { name: 'AbortError' }))
+        const onAbort = () => reject(Object.assign(new Error('Quét OCR bị gián đoạn do quá thời gian.'), { name: 'AbortError' }))
+        controller.signal.addEventListener('abort', onAbort, { once: true })
+        promise.then(resolve, reject).finally(() => controller.signal.removeEventListener('abort', onAbort))
+      })
+
       const callWithModel = async (model) => {
-        const response = await ai.models.generateContent({
+        if (!DIRECT_GEMINI) {
+          // Default: the Gemini key stays on the server (Edge Function `ocr-invoice`).
+          const { data, error } = await withTimeout(supabase.functions.invoke('ocr-invoice', {
+            body: { image: imagePart.inlineData.data, mimeType: imagePart.inlineData.mimeType },
+          }))
+          if (error) {
+            let message = error.message
+            const status = error.context?.status
+            try { message = (await error.context.json())?.error || message } catch { /* keep message */ }
+            throw Object.assign(new Error(message), { status })
+          }
+          if (!data?.data) throw new Error('Máy chủ OCR không trả về dữ liệu.')
+          return data.data
+        }
+        // Legacy transition mode: only while VITE_GEMINI_API_KEY is still configured.
+        return withTimeout(getDirectGeminiClient().models.generateContent({
           model,
-          contents: [
-            {
-              role: 'user',
-              parts: [
-                { text: prompt },
-                imagePart,
-              ],
-            },
-          ],
+          contents: [{ role: 'user', parts: [{ text: prompt }, imagePart] }],
           config: {
             responseMimeType: 'application/json',
             responseSchema: GEMINI_RESPONSE_SCHEMA,
             temperature: 0.1,
           },
           abortSignal: controller.signal,
-        })
-        return response
+        }))
       }
 
       // ── Primary model ──
@@ -872,7 +812,6 @@ Return valid JSON only.`
         if (controller.signal.aborted) throw new Error('Quét OCR đã bị hủy.')
         setOcrMessage(getOcrStatusText(attempt, 'request'))
         try {
-          clearTimeout(timeoutId)
           const response = await callWithModel(PRIMARY_MODEL)
           setOcrMessage(getOcrStatusText(attempt, 'parse'))
           applyOcrResult(response)
@@ -899,7 +838,6 @@ Return valid JSON only.`
           if (controller.signal.aborted) throw new Error('Quét OCR đã bị hủy.')
           setOcrMessage(`🤖 Đang thử lại lần ${attempt}/${MAX_RETRIES} với bộ xử lý dự phòng...`)
           try {
-            clearTimeout(timeoutId)
             const response = await callWithModel(FALLBACK_MODEL)
             setOcrMessage(getOcrStatusText(attempt, 'parse'))
             applyOcrResult(response)
@@ -916,7 +854,6 @@ Return valid JSON only.`
       }
 
       // ── Thất bại sau cả 2 model → bắn lỗi lên UI ──
-      clearTimeout(timeoutId)
       throw lastError
     } catch (err) {
       if (err?.name === 'AbortError') {
@@ -929,6 +866,7 @@ Return valid JSON only.`
       }
       lastError = err
     } finally {
+      clearTimeout(timeoutId)
       if (requestIdRef.current === currentRequestId) {
         setIsLoadingOCR(false)
         if (!lastError) {
@@ -1041,12 +979,10 @@ Return valid JSON only.`
       return
     }
 
-    let dbDate = date
-    if (date.includes('/')) {
-      const parts = date.split('/')
-      if (parts.length === 3) {
-        dbDate = `${parts[2]}-${parts[1]}-${parts[0]}`
-      }
+    const dbDate = normalizeInvoiceDateToIso(date)
+    if (!dbDate) {
+      showError('❌ Ngày hóa đơn không hợp lệ. Vui lòng chọn lại ngày.')
+      return
     }
 
     const selectedGroupId = groupKey || inventory[0]?.id
@@ -1055,206 +991,16 @@ Return valid JSON only.`
       return
     }
 
+    if (savingRef.current) return
+    savingRef.current = true
     setIsSaving(true)
 
     try {
       const useSupabase = isSupabaseConfigured()
-      console.log('[DEBUG SAVE] isSupabaseConfigured():', useSupabase)
-      console.log('[DEBUG SAVE] VITE_SUPABASE_URL:', import.meta.env.VITE_SUPABASE_URL)
-      console.log('[DEBUG SAVE] invoiceType:', invoiceType)
-      console.log('[DEBUG SAVE] invoiceNumber:', invoiceNumber)
-      console.log('[DEBUG SAVE] amount:', amount)
-      console.log('[DEBUG SAVE] date (form state):', date)
-      console.log('[DEBUG SAVE] dbDate:', dbDate)
 
       if (useSupabase) {
-        // ===========================
-        // Bước 1: Lưu / lấy nhà cung cấp (chỉ khi có MST)
-        // ===========================
-        let supplierId = null
-        if (companyMst) {
-          const { data: existingSupplier, error: supplierSelectError } = await supabase
-            .from('suppliers')
-            .select('id')
-            .eq('tax_code', companyMst)
-            .limit(1)
-
-          if (supplierSelectError) {
-            throw new Error(`Không thể kiểm tra nhà cung cấp: ${supplierSelectError.message}`)
-          }
-
-          if (existingSupplier && existingSupplier.length > 0) {
-            supplierId = existingSupplier[0].id
-          } else {
-            const { data: newSupplier, error: supplierInsertError } = await supabase
-              .from('suppliers')
-              .insert([{ tax_code: companyMst, company_name: companyName }])
-              .select()
-              .single()
-
-            if (supplierInsertError) {
-              throw new Error(`Không thể tạo nhà cung cấp: ${supplierInsertError.message}`)
-            }
-            supplierId = newSupplier.id
-          }
-        }
-
-        // ===========================
-        // Kiểm tra trùng lặp hóa đơn (theo số HĐ + tổng tiền)
-        // ===========================
-        const normalizedInvoiceNumber = String(invoiceNumber || '').trim()
-        console.log('[DEBUG DUP CHECK] normalizedInvoiceNumber:', JSON.stringify(normalizedInvoiceNumber))
-        console.log('[DEBUG DUP CHECK] amount:', amount, '→ Number(amount):', Number(amount) || 0)
-        if (normalizedInvoiceNumber) {
-          const { data: duplicateInvoices, error: duplicateError } = await supabase
-            .from('invoices')
-            .select('id, invoice_number, total_amount, issue_date')
-            .eq('invoice_number', normalizedInvoiceNumber)
-            .eq('total_amount', Number(amount) || 0)
-            .limit(1)
-
-          console.log('[DEBUG DUP CHECK] supabase URL:', import.meta.env.VITE_SUPABASE_URL)
-          console.log('[DEBUG DUP CHECK] duplicateInvoices:', JSON.stringify(duplicateInvoices, null, 2))
-          console.log('[DEBUG DUP CHECK] duplicateError:', JSON.stringify(duplicateError, null, 2))
-
-          if (duplicateError) {
-            throw new Error(`Không thể kiểm tra trùng lặp hóa đơn: ${duplicateError.message}`)
-          }
-
-          if (duplicateInvoices && duplicateInvoices.length > 0) {
-            const dup = duplicateInvoices[0]
-            console.log('[DEBUG DUP CHECK] MATCH FOUND — triggering duplicate dialog:', {
-              id: dup.id,
-              invoice_number: dup.invoice_number,
-              total_amount: dup.total_amount,
-              issue_date: dup.issue_date,
-            })
-            setDuplicateInvoice({
-              invoice_number: dup.invoice_number,
-              total_amount: dup.total_amount,
-              issue_date: dup.issue_date,
-              id: dup.id,
-            })
-            setIsSaving(false)
-            return
-          } else {
-            console.log('[DEBUG DUP CHECK] No duplicate found — proceeding to insert.')
-          }
-        }
-
-        const productRepository = createSupabaseProductRepository(supabase)
-        const productPreflight = await preflightInvoiceProducts(productRepository, editableItems)
-        if (productPreflight.ambiguous.length) {
-          setResolutionIssues(productPreflight.ambiguous)
-          setIsSaving(false)
-          return
-        }
-
-        // ===========================
-        // Upload ảnh hóa đơn lên Supabase Storage
-        // ===========================
-        let uploadedImageUrl = null
-        if (imageFile) {
-          try {
-            // imageFile có thể là chuỗi base64 data URL (từ OCR) hoặc File object
-            let fileToUpload = imageFile
-            if (typeof imageFile === 'string' && imageFile.startsWith('data:')) {
-              fileToUpload = dataUrlToBlob(imageFile)
-              if (!fileToUpload) throw new Error('Không chuyển được ảnh sang Blob để upload.')
-            }
-
-            const compressedFile = fileToUpload
-
-            // Đặt tên file độc nhất theo số HĐ + timestamp để tránh trùng đè
-            const safeNumber = String(invoiceNumber || '').trim().replace(/[^a-zA-Z0-9]/g, '_') || 'invoice'
-            const filePath = `${Date.now()}_${safeNumber}.jpg`
-
-            console.log(`[Storage] Uploading: ${filePath} (size: ${compressedFile.size} bytes)`)
-
-            const { error: uploadError } = await supabase.storage
-              .from('invoice-images')
-              .upload(filePath, compressedFile, {
-                contentType: 'image/jpeg',
-                upsert: false,
-              })
-
-            if (uploadError) {
-              console.error('Chi tiết lỗi Storage:', uploadError)
-              throw uploadError
-            }
-
-            const { data: publicData } = supabase.storage
-              .from('invoice-images')
-              .getPublicUrl(filePath)
-
-            uploadedImageUrl = publicData?.publicUrl || null
-            console.log(`[Storage] Upload thành công: ${uploadedImageUrl}`)
-          } catch (err) {
-            console.error('Chi tiết lỗi Storage:', err)
-            throw new Error(`Không thể tải ảnh hóa đơn lên kho lưu trữ. Chi tiết: ${err?.message}`)
-          }
-        }
-
-        // ===========================
-        // Bước 2: Lưu hóa đơn (đảm bảo không có chuỗi "null")
-        // ===========================
-        const sanitizeForDb = (val) => {
-          if (!val) return null
-          const trimmed = String(val).trim()
-          if (trimmed.toLowerCase() === 'null' || trimmed === '—' || trimmed === '') return null
-          return trimmed
-        }
-
-        // Chuẩn hóa RETAIL: tax_code bắt buộc là null, không chuỗi "null"
-        const isRetailInvoice = invoiceType === 'RETAIL'
-        const companyMstValue = isRetailInvoice ? null : companyMst
-
-        const invoicePayload = {
-          invoice_type: invoiceType,
-          serial_number: sanitizeForDb(invoiceSymbol),
-          invoice_number: sanitizeForDb(invoiceNumber),
-          issue_date: dbDate,
-          total_amount: Number(amount) || 0,
-          notes: sanitizeForDb(note),
-          supplier_id: supplierId,
-          image_url: uploadedImageUrl,
-          created_by: user?.id ?? null,
-        }
-
-        console.log('[DEBUG INSERT] invoicePayload:', JSON.stringify(invoicePayload, null, 2))
-
-        const { data: newInvoice, error: invoiceInsertError } = await supabase
-          .from('invoices')
-          .insert([invoicePayload])
-          .select()
-          .single()
-
-        console.log('[DEBUG INSERT] newInvoice:', JSON.stringify(newInvoice, null, 2))
-        console.log('[DEBUG INSERT] invoiceInsertError:', JSON.stringify(invoiceInsertError, null, 2))
-
-        if (invoiceInsertError) {
-          throw new Error(`Không thể lưu hóa đơn: ${invoiceInsertError.message}`)
-        }
-
-        const invoiceId = newInvoice.id
-        console.log('[DEBUG INSERT] saved with invoiceId:', invoiceId)
-
-        // ===========================
-        // Bước 3: Lưu sản phẩm & lịch sử giá (dùng editableItems — đã bao gồm chỉnh sửa của user)
-        // ===========================
-        const cleaned = editableItems
-        const importResult = await importInvoiceProducts({
-          repository: productRepository,
-          invoiceId,
-          importDate: dbDate,
-          items: cleaned,
-          groupKey: selectedGroupId,
-          suggestedPriceFor: calculateSmartRetailPrice,
-        })
-        if (importResult.status === 'AMBIGUOUS') {
-          throw new Error('Danh tính sản phẩm thay đổi trong lúc lưu. Vui lòng xác nhận lại sản phẩm.')
-        }
-
+        await persistInvoice({ dbDate, selectedGroupId, allowDuplicate: false })
+        return
       } else {
         // Fallback localStorage nếu chưa cấu hình Supabase
         ensureCompanyExists(companyName, companyMst)
@@ -1286,10 +1032,79 @@ Return valid JSON only.`
       resetForm()
       setOcrMessage('Đã lưu hóa đơn và cập nhật danh mục/giá thành công.')
     } catch (err) {
-      showError(err?.message || 'Lỗi khi lưu hóa đơn lên hệ thống.')
+      showError(friendlyInvoiceError(err))
     } finally {
+      savingRef.current = false
       setIsSaving(false)
     }
+  }
+
+  // Single save path for both the normal save and "save anyway" after a
+  // duplicate warning. Returns 'SAVED', 'DUPLICATE' or 'NEEDS_PRODUCT_CHOICE'.
+  // Nothing is written unless the final save_invoice call succeeds.
+  const persistInvoice = async ({ dbDate, selectedGroupId, allowDuplicate }) => {
+    const products = await listActiveProducts(supabase)
+    const { ambiguous, lines } = buildInvoiceLines(editableItems, products, {
+      groupKey: selectedGroupId,
+      suggestedPriceFor: calculateSmartRetailPrice,
+    })
+    if (ambiguous.length) {
+      setResolutionIssues(ambiguous)
+      return 'NEEDS_PRODUCT_CHOICE'
+    }
+
+    if (!allowDuplicate) {
+      const duplicate = await findDuplicateInvoice(supabase, invoiceNumber, amount)
+      if (duplicate) {
+        setDuplicateInvoice(duplicate)
+        return 'DUPLICATE'
+      }
+    }
+
+    let uploadedImageUrl = null
+    if (imageFile) {
+      let fileToUpload = imageFile
+      if (typeof imageFile === 'string' && imageFile.startsWith('data:')) {
+        fileToUpload = dataUrlToBlob(imageFile)
+      }
+      if (!fileToUpload) throw new Error('Không đọc được ảnh hóa đơn để lưu. Vui lòng chọn lại ảnh.')
+      const safeNumber = String(invoiceNumber || '').trim().replace(/[^a-zA-Z0-9]/g, '_') || 'invoice'
+      const filePath = `${Date.now()}_${safeNumber}.jpg`
+      const { error: uploadError } = await supabase.storage
+        .from('invoice-images')
+        .upload(filePath, fileToUpload, { contentType: 'image/jpeg', upsert: false })
+      if (uploadError) {
+        throw new Error(`Chưa lưu hóa đơn vì không tải được ảnh lên. Chi tiết: ${uploadError.message}`)
+      }
+      uploadedImageUrl = supabase.storage.from('invoice-images').getPublicUrl(filePath).data?.publicUrl || null
+    }
+
+    const isRetail = invoiceType === 'RETAIL'
+    const clean = (val) => {
+      const trimmed = String(val ?? '').trim()
+      return !trimmed || trimmed.toLowerCase() === 'null' || trimmed === '—' ? null : trimmed
+    }
+    const result = await saveInvoiceAtomic(supabase, {
+      invoice_type: invoiceType,
+      serial_number: clean(invoiceSymbol),
+      invoice_number: clean(invoiceNumber),
+      issue_date: dbDate,
+      total_amount: Number(amount) || 0,
+      // Retail receipts have no supplier record; keep the shop name the user
+      // typed in the note so it is not lost.
+      notes: isRetail ? clean([clean(congTyName), clean(note)].filter(Boolean).join(' · ')) : clean(note),
+      image_url: uploadedImageUrl,
+      company_name: clean(congTyName),
+      tax_code: isRetail ? null : clean(congTyMst),
+    }, lines, { allowDuplicate })
+
+    if (result.status === 'DUPLICATE') {
+      setDuplicateInvoice(result.duplicate)
+      return 'DUPLICATE'
+    }
+    resetForm()
+    setOcrMessage(`Đã lưu hóa đơn với ${result.line_count} dòng hàng${result.products_created ? ` (${result.products_created} sản phẩm mới)` : ''}.`)
+    return 'SAVED'
   }
 
   return (
@@ -1418,7 +1233,7 @@ Return valid JSON only.`
 
           {/* OCR success/info status — green or blue pill */}
           {ocrMessage && !isLoadingOCR && (
-            <div className={`px-4 py-3 rounded-xl text-xs font-medium flex-shrink-0 ${ocrMessage.includes('thành công') || ocrMessage.includes('xong')
+            <div className={`px-4 py-3 rounded-xl text-xs font-medium flex-shrink-0 ${ocrMessage.includes('thành công') || ocrMessage.includes('xong') || ocrMessage.startsWith('Đã lưu')
               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
               : 'bg-blue-50 text-blue-700 border border-blue-200'
               }`}>
@@ -1426,6 +1241,8 @@ Return valid JSON only.`
             </div>
           )}
         </div>
+
+        <FloatingToast message={toastMsg} onDismiss={dismissToast} />
 
         {/* ══ RIGHT COLUMN — Form Card (60% on desktop, full on mobile) ══ */}
         <div className="flex-1 min-w-0 flex flex-col lg:sticky lg:top-4 lg:self-start">
@@ -1735,6 +1552,11 @@ Return valid JSON only.`
 
             {/* errorRef anchor for scrollIntoView (invisible) */}
             <div ref={errorRef} />
+            {error && (
+              <div role="alert" className="mx-5 mb-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800 lg:mx-6">
+                {error}
+              </div>
+            )}
 
             {/* ── Card Footer: Action Buttons ── */}
             <div className="px-5 py-4 border-t border-slate-100 flex flex-col gap-2 flex-shrink-0 bg-slate-50/50 rounded-b-2xl sm:flex-row sm:items-center sm:justify-end sm:gap-3 lg:px-6">
@@ -1947,99 +1769,21 @@ Return valid JSON only.`
         open={!!duplicateInvoice}
         onClose={() => setDuplicateInvoice(null)}
         onConfirm={async () => {
+          if (savingRef.current) return
+          const dbDate = normalizeInvoiceDateToIso(date)
           setDuplicateInvoice(null)
+          if (!dbDate) {
+            showError('❌ Ngày hóa đơn không hợp lệ. Vui lòng chọn lại ngày.')
+            return
+          }
+          savingRef.current = true
           setIsSaving(true)
           try {
-            const useSupabase = isSupabaseConfigured()
-            if (!useSupabase) {
-              showError('Chưa kết nối Supabase.')
-              setIsSaving(false)
-              return
-            }
-
-            const cleaned = editableItems
-            const productRepository = createSupabaseProductRepository(supabase)
-            const productPreflight = await preflightInvoiceProducts(productRepository, cleaned)
-            if (productPreflight.ambiguous.length) {
-              setResolutionIssues(productPreflight.ambiguous)
-              setIsSaving(false)
-              return
-            }
-
-            const companyMst = congTyMst.trim()
-            let supplierId = null
-            if (companyMst) {
-              const { data: existingSupplier } = await supabase
-                .from('suppliers').select('id').eq('tax_code', companyMst).limit(1)
-              if (existingSupplier && existingSupplier.length > 0) {
-                supplierId = existingSupplier[0].id
-              }
-            }
-
-            let uploadedImageUrl = null
-            if (imageFile) {
-              try {
-                let fileToUpload = imageFile
-                if (typeof imageFile === 'string' && imageFile.startsWith('data:')) {
-                  fileToUpload = dataUrlToBlob(imageFile)
-                  if (!fileToUpload) throw new Error('Không chuyển được ảnh sang Blob để upload.')
-                }
-                const compressedFile = await resizeAndCompressImage(fileToUpload)
-                const safeNumber = String(invoiceNumber || '').trim().replace(/[^a-zA-Z0-9]/g, '_') || 'invoice'
-                const filePath = `${Date.now()}_${safeNumber}.jpg`
-                const { error: uploadError } = await supabase.storage
-                  .from('invoice-images').upload(filePath, compressedFile, { contentType: 'image/jpeg', upsert: false })
-                if (uploadError) throw uploadError
-                const { data: publicData } = supabase.storage.from('invoice-images').getPublicUrl(filePath)
-                uploadedImageUrl = publicData?.publicUrl || null
-              } catch (err) {
-                console.error('Chi tiết lỗi Storage (duplicate confirm):', err)
-              }
-            }
-
-            const sanitizeForDb = (val) => {
-              if (!val) return null
-              const trimmed = String(val).trim()
-              if (trimmed.toLowerCase() === 'null' || trimmed === '—' || trimmed === '') return null
-              return trimmed
-            }
-
-            const isRetailInvoice = invoiceType === 'RETAIL'
-            const invoicePayload = {
-              invoice_type: invoiceType,
-              serial_number: sanitizeForDb(invoiceSymbol),
-              invoice_number: sanitizeForDb(invoiceNumber),
-              issue_date: date,
-              total_amount: Number(amount) || 0,
-              notes: sanitizeForDb(note),
-              supplier_id: isRetailInvoice ? null : supplierId,
-              image_url: uploadedImageUrl,
-              created_by: user?.id ?? null,
-            }
-
-            console.log('[DEBUG DUP CONFIRM] invoicePayload:', JSON.stringify(invoicePayload, null, 2))
-            console.log('[DEBUG DUP CONFIRM] note: date state is', date, '← DD/MM/YYYY string')
-
-            const { data: newInvoice, error: invoiceInsertError } = await supabase.from('invoices').insert([invoicePayload]).select().single()
-            console.log('[DEBUG DUP CONFIRM] newInvoice:', JSON.stringify(newInvoice, null, 2))
-            console.log('[DEBUG DUP CONFIRM] invoiceInsertError:', JSON.stringify(invoiceInsertError, null, 2))
-            if (invoiceInsertError) throw new Error(`Không thể lưu hóa đơn: ${invoiceInsertError.message}`)
-
-            const invoiceId = newInvoice.id
-            console.log('[DEBUG DUP CONFIRM] saved with invoiceId:', invoiceId)
-            await importInvoiceProducts({
-              repository: productRepository,
-              invoiceId,
-              importDate: date,
-              items: cleaned,
-              groupKey: groupKey || inventory[0]?.id,
-              suggestedPriceFor: calculateSmartRetailPrice,
-            })
-            resetForm()
-            setOcrMessage('Đã lưu hóa đơn trùng lặp thành công.')
+            await persistInvoice({ dbDate, selectedGroupId: groupKey || inventory[0]?.id, allowDuplicate: true })
           } catch (err) {
-            showError(err?.message || 'Lỗi khi lưu hóa đơn.')
+            showError(friendlyInvoiceError(err))
           } finally {
+            savingRef.current = false
             setIsSaving(false)
           }
         }}
