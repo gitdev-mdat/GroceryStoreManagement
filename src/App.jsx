@@ -248,7 +248,7 @@ function Dashboard() {
               <Route path="/hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><HoaDonVAT /></RoleGuard>} />
               <Route path="/nhat-ky-hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><NhatKyHoaDon /></RoleGuard>} />
               <Route path="/bang-ke-mua-vao" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><BangKeMuaVao /></RoleGuard>} />
-              <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao /></RoleGuard>} />
+              <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao canOpenLedger={userRole === 'ADMIN'} /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
               <Route path="/tong-hop-thang" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TongHopThang /></RoleGuard>} />
               <Route path="*" element={<Navigate to="/" replace />} />

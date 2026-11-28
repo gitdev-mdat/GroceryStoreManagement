@@ -60,3 +60,12 @@ test('all modes preserve selected strings without UTC conversion', () => {
   assert.equal(periodBounds('month', '2026-09').from, '2026-09-01')
   assert.equal(periodBounds('year', 2026).from, '2026-01-01')
 })
+
+test('previous period steps back across month and year boundaries', async () => {
+  const { previousPeriod } = await import('../src/services/reportService.js')
+  assert.equal(previousPeriod('day', '2026-03-01').value, '2026-02-28')
+  assert.equal(previousPeriod('day', '2024-03-01').value, '2024-02-29')
+  assert.equal(previousPeriod('month', '2026-01').value, '2025-12')
+  assert.equal(previousPeriod('month', '2026-11').value, '2026-10')
+  assert.equal(previousPeriod('year', '2026').value, '2025')
+})

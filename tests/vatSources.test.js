@@ -99,6 +99,7 @@ function resultBuilder(result) {
     select() { return builder },
     eq() { return builder },
     order() { return builder },
+    range() { return builder },
     then(resolve, reject) { return Promise.resolve(result).then(resolve, reject) },
   }
   return builder

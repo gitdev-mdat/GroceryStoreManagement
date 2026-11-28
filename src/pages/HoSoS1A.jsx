@@ -20,7 +20,7 @@ export default function HoSoS1A() {
     else setParams({}, { replace: true })
   }, [setParams])
 
-  if (view === 'ledger') return <SoS1aHKD onBack={back} />
+  if (view === 'ledger') return <SoS1aHKD onBack={back} initialMonth={params.get('month')} />
 
   return (
     <div className="mx-auto w-full max-w-[720px] pb-8 sm:pt-2">

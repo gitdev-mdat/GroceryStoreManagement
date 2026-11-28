@@ -357,10 +357,13 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [filterMonth, setFilterMonth] = useState(() => {
+    // Report drill-down links open a specific month (?month=YYYY-MM).
+    const requested = searchParams.get('month')
+    if (requested === 'ALL' || /^\d{4}-(0[1-9]|1[0-2])$/.test(requested || '')) return requested
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
-  const [filterType, setFilterType] = useState('ALL')
+  const [filterType, setFilterType] = useState(() => (['VAT', 'RETAIL'].includes(searchParams.get('type')) ? searchParams.get('type') : 'ALL'))
   const [expandedInvoiceId, setExpandedInvoiceId] = useState(null)
   const [invoiceProducts, setInvoiceProducts] = useState([])
   const [isLoadingProducts, setIsLoadingProducts] = useState(false)

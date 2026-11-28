@@ -149,10 +149,11 @@ const formatDate = (iso) => {
   return y && m && d ? `${d}/${m}/${y}` : '—'
 }
 
-export default function SoS1aHKD({ onBack }) {
+export default function SoS1aHKD({ onBack, initialMonth }) {
   const today = new Date()
-  const [month, setMonth] = useState(today.getMonth() + 1)
-  const [year, setYear] = useState(today.getFullYear())
+  const initial = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(initialMonth || '')
+  const [month, setMonth] = useState(initial ? Number(initial[2]) : today.getMonth() + 1)
+  const [year, setYear] = useState(initial ? Number(initial[1]) : today.getFullYear())
   const [openSheet, setOpenSheet] = useState(false)
 
   // ── 1. FETCH: sales_tickets (theo kỳ) ──

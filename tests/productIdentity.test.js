@@ -50,3 +50,14 @@ test('price book preserves and searches the separate SKU', () => {
   })
   assert.equal(filterPriceBook(items, '01sb10').length, 1)
 })
+
+test('price search matches every word in any order, without accents', () => {
+  const items = [
+    { product_name: 'Dầu ăn Tường An 1L', product_code: 'TA1L' },
+    { product_name: 'Dầu gội Clear 650g', product_code: 'CLR650' },
+  ]
+  assert.deepEqual(filterPriceBook(items, 'dau an 1l').map(i => i.product_code), ['TA1L'])
+  assert.deepEqual(filterPriceBook(items, '1l  tuong').map(i => i.product_code), ['TA1L'])
+  assert.equal(filterPriceBook(items, 'dau').length, 2)
+  assert.equal(filterPriceBook(items, '   ').length, 2)
+})

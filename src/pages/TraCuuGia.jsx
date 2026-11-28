@@ -483,8 +483,8 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
   return (
     <div>
       {/* Page Header */}
-      <div className="mb-4">
-        <h1 className="text-xl font-bold text-brand-700 m-0 lg:text-2xl">Tra cứu giá sản phẩm</h1>
+      <div className="mb-2 md:mb-4">
+        <h1 className="hidden text-xl font-bold text-brand-700 m-0 md:block lg:text-2xl">Tra cứu giá sản phẩm</h1>
       </div>
 
       <div className="card">
@@ -542,7 +542,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
               type="button"
               onClick={fetchPriceBookFromSupabase}
               disabled={loading}
-              className={`${forceMobile ? 'w-full' : 'w-full sm:w-auto'} inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#1e3a5f] hover:bg-[#16304f] transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap`}
+              className={`${forceMobile ? 'w-full' : 'w-full sm:w-auto'} inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#1e3a5f] transition-all disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap`}
             >
               <IconRefresh />
               Làm mới
@@ -675,14 +675,48 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
               return (
                 <div key={item.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
 
-                  <div className="px-4 py-3 bg-slate-50/60 border-b border-slate-100">
-                    <div className="font-bold text-slate-900 text-sm leading-snug break-words">{item.product_name || '—'}</div>
-                    {(item.product_code || item.unit) && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
-                        {item.product_code && <span className="font-mono">Mã: {item.product_code}</span>}
-                        {item.unit && <span>ĐVT: {item.unit}</span>}
-                      </div>
-                    )}
+                  <div className="flex items-start gap-2 px-4 py-3 bg-slate-50/60 border-b border-slate-100">
+                    <div className="min-w-0 flex-1">
+                      <div className="font-bold text-slate-900 text-sm leading-snug break-words">{item.product_name || '—'}</div>
+                      {(item.product_code || item.unit) && (
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium text-slate-500">
+                          {item.product_code && <span className="font-mono">Mã: {item.product_code}</span>}
+                          {item.unit && <span>ĐVT: {item.unit}</span>}
+                        </div>
+                      )}
+                    </div>
+                    {/* Secondary actions stay small so the prices remain the focus. */}
+                    <div className="-mr-2 -mt-1 flex shrink-0 items-center">
+                      <button
+                        type="button"
+                        onClick={() => handleEdit(item)}
+                        aria-label={`Sửa ${item.product_name || 'sản phẩm'}`}
+                        title="Sửa"
+                        className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white hover:text-[#1e3a5f]"
+                      >
+                        <IconPencil size={16} />
+                      </button>
+                      {item.status === PRODUCT_STATUS.ACTIVE ? (
+                        <button
+                          type="button"
+                          onClick={() => setHideTarget(item)}
+                          aria-label={`Ẩn ${item.product_name || 'sản phẩm'}`}
+                          title="Ẩn khỏi danh mục"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => changeVisibility(item, PRODUCT_STATUS.ACTIVE)}
+                          className="inline-flex h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-50"
+                        >
+                          <IconRefresh size={14} />
+                          Khôi phục
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   {/* Card Body: Price Grid */}
@@ -705,36 +739,6 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                     <VatSourceActions product={item} onOpenInvoice={openInvoice} onOpenHistory={fetchVatHistory} />
                   </div>
 
-                  {/* Card Footer: Actions */}
-                  <div className="flex items-center gap-2 px-4 py-2.5 border-t border-slate-100 bg-slate-50/40">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(item)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 hover:text-[#1e3a5f] hover:border-[#1e3a5f]/30 transition-all min-h-[40px]"
-                    >
-                      <IconPencil size={13} />
-                      Sửa
-                    </button>
-                    {item.status === PRODUCT_STATUS.ACTIVE ? (
-                      <button
-                        type="button"
-                        onClick={() => setHideTarget(item)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-100 hover:border-rose-200 transition-all min-h-[40px]"
-                      >
-                        <IconTrash size={13} />
-                        Ẩn
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => changeVisibility(item, PRODUCT_STATUS.ACTIVE)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-all min-h-[40px]"
-                      >
-                        <IconRefresh size={13} />
-                        Khôi phục
-                      </button>
-                    )}
-                  </div>
                 </div>
               )
             })

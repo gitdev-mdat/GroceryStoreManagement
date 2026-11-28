@@ -81,5 +81,18 @@ export function formatReportCurrency(value) {
   return `${safe.toLocaleString('vi-VN')} ₫`;
 }
 
+/** The period just before this one (previous day, month or year), for comparison. */
+export function previousPeriod(mode, value) {
+  const current = periodBounds(mode, value);
+  if (mode === 'year') return periodBounds('year', String(Number(current.value) - 1));
+  if (mode === 'month') {
+    const [year, month] = current.value.split('-').map(Number);
+    return periodBounds('month', month === 1 ? `${year - 1}-12` : `${year}-${String(month - 1).padStart(2, '0')}`);
+  }
+  const [year, month, day] = current.value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day - 1));
+  return periodBounds('day', date.toISOString().slice(0, 10));
+}
+
 export const REPORT_PAGE_SIZE = PAGE_SIZE;
 export const __test__ = { summarize };

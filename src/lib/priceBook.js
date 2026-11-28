@@ -1,4 +1,5 @@
 import { summarizeVatSources } from './vatSources.js'
+import { fetchAllRows } from './invoiceSave.js'
 
 // Trusted boundary for the price lookup screen. Keep source fields explicit and
 // avoid deriving product metadata or prices in the UI.
@@ -57,13 +58,15 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
   }, [])
 }
 
+// Every word must appear in the name or code, in any order:
+// "dau an 1l" finds "Dầu ăn Tường An 1L".
 export function filterPriceBook(items, query) {
-  const normalizedQuery = normalizeSearch(query)
-  if (!normalizedQuery) return items
-  return items.filter(item =>
-    normalizeSearch(item.product_name).includes(normalizedQuery) ||
-    normalizeSearch(item.product_code).includes(normalizedQuery)
-  )
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return items
+  return items.filter(item => {
+    const haystack = `${normalizeSearch(item.product_name)} ${normalizeSearch(item.product_code)}`
+    return words.every(word => haystack.includes(word))
+  })
 }
 
 export function formatStoredVnd(value, formatter) {
@@ -78,9 +81,12 @@ export async function queryPriceBook(client, { status = 'ACTIVE' } = {}) {
       return { data: null, error }
     }
   })()
+  // PostgREST caps each response at 1000 rows; the catalog is already ~650
+  // products, so read every page instead of silently dropping the tail.
+  const readAll = (makeQuery) => fetchAllRows(makeQuery).then(data => ({ data, error: null }), error => ({ data: null, error }))
   const [productsResult, historyResult, summaryResult] = await Promise.all([
-    client.from('products').select(PRICE_BOOK_PRODUCT_FIELDS).eq('status', status).order('product_name', { ascending: true }),
-    client.from('price_history').select(PRICE_BOOK_HISTORY_FIELDS).eq('is_active_price', true).order('import_date', { ascending: false }).order('id', { ascending: false }),
+    readAll(() => client.from('products').select(PRICE_BOOK_PRODUCT_FIELDS).eq('status', status).order('product_name', { ascending: true }).order('id', { ascending: true })),
+    readAll(() => client.from('price_history').select(PRICE_BOOK_HISTORY_FIELDS).eq('is_active_price', true).order('import_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })),
     summaryRequest,
   ])
   if (productsResult.error) throw productsResult.error
