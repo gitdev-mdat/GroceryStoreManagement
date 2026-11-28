@@ -1,319 +1,145 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight, Lock, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react'
 import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import { useApp } from '../../context/AppContext'
-import {
-  ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
-  Lock,
-  AlertTriangle,
-  Loader2,
-  CheckCircle2,
-} from 'lucide-react'
+import { formatVnd } from '../FormatNumber'
+import ConfirmDialog from '../ConfirmDialog'
+import { buildMonthCalendar, fetchMonthRevenue, todayIso } from '../../lib/dailyRevenue'
 
-/* ─────────────────────────────────────────────
-   Data — không thay đổi
-───────────────────────────────────────────── */
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
+const pad = (n) => String(n).padStart(2, '0')
 
-/* ─────────────────────────────────────────────
-   Component
-───────────────────────────────────────────── */
-export default function CloseBookForm({ onBack, onNotify, onRefresh }) {
+/**
+ * Close an accounting month. Closing is permanent in the app (no reopen button),
+ * so the screen shows what is being locked and asks for confirmation first.
+ */
+export default function CloseBookForm() {
   const { closedPeriods, setClosedPeriods } = useApp()
+  const now = new Date()
+  const [year, setYear] = useState(now.getFullYear())
+  const [month, setMonth] = useState(now.getMonth() + 1)
+  const [summary, setSummary] = useState(null)
+  const [summaryError, setSummaryError] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [notice, setNotice] = useState(null)
 
-  const [closeBookMonth, setCloseBookMonth] = useState(new Date().getMonth() + 1)
-  const [closeBookYear,  setCloseBookYear]  = useState(new Date().getFullYear())
-  const [submitting,     setSubmitting]     = useState(false)
+  const ym = `${year}-${pad(month)}`
+  const isClosed = closedPeriods.includes(ym)
+  const isFuture = ym > todayIso().slice(0, 7)
 
-  /* ── Logic handlers — unchanged ── */
-  const handleCloseBook = async () => {
-    const ym = `${closeBookYear}-${String(closeBookMonth).padStart(2, '0')}`
+  useEffect(() => {
+    let active = true
+    setSummary(null)
+    setSummaryError('')
+    if (!isSupabaseConfigured()) return
+    fetchMonthRevenue(supabase, ym)
+      .then(rows => { if (active) setSummary(buildMonthCalendar(ym, rows)) })
+      .catch(err => { if (active) setSummaryError(err?.message || 'Không tải được số liệu tháng.') })
+    return () => { active = false }
+  }, [ym])
 
-    if (closedPeriods.includes(ym)) {
-      onNotify?.({ type: 'error', text: `Tháng ${closeBookMonth}/${closeBookYear} đã được chốt sổ.` })
-      return
-    }
-
+  const handleClose = async () => {
     setSubmitting(true)
+    setNotice(null)
     try {
-      if (!isSupabaseConfigured()) throw new Error('Chưa kết nối Supabase')
-
-      const { error } = await supabase
-        .from('closed_periods')
-        .insert([{ period_month: ym }])
-
-      if (error) throw error
-
-      setClosedPeriods([...closedPeriods, ym].sort())
-      onNotify?.({ type: 'success', text: `Đã chốt sổ tháng ${closeBookMonth}/${closeBookYear}.` })
-      onRefresh?.()
+      if (!isSupabaseConfigured()) throw new Error('Chưa kết nối máy chủ dữ liệu.')
+      const { error } = await supabase.from('closed_periods').insert([{ period_month: ym }])
+      if (error && !/duplicate key|unique_period/i.test(error.message)) throw error
+      setClosedPeriods([...new Set([...closedPeriods, ym])].sort())
+      setNotice({ type: 'success', text: `Đã chốt sổ tháng ${pad(month)}/${year}. Doanh thu tháng này không thể sửa nữa.` })
     } catch (err) {
-      console.error('Lỗi chốt sổ:', err)
-      onNotify?.({ type: 'error', text: 'Không thể chốt sổ. Vui lòng thử lại.' })
+      setNotice({ type: 'error', text: `Chưa chốt được sổ: ${err?.message || 'lỗi không xác định'}` })
     } finally {
       setSubmitting(false)
+      setConfirming(false)
     }
   }
 
-  const isPeriodClosed = (m, y) => {
-    const ym = `${y}-${String(m).padStart(2, '0')}`
-    return closedPeriods.includes(ym)
-  }
-
-  /* ── Derived state ── */
-  const selectedIsClosed = isPeriodClosed(closeBookMonth, closeBookYear)
-
-  /* ══════════════════════════════════════════
-     Render
-  ══════════════════════════════════════════ */
   return (
-    <div className="mx-auto w-full max-w-[480px] px-0 pb-20">
-
-      {/* ════════════════════════════════════════
-          Back button
-      ════════════════════════════════════════ */}
-      <button
-        onClick={onBack}
-        className="
-          mb-6 inline-flex items-center gap-2
-          rounded-lg border border-slate-200 bg-white
-          px-3.5 py-2 text-sm font-medium text-slate-500
-          shadow-sm transition-all duration-150
-          hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700
-          focus:outline-none focus:ring-2 focus:ring-brand-100
-        "
-      >
-        <ArrowLeft size={15} strokeWidth={2.25} />
-        Quay lại
-      </button>
-
-      {/* ════════════════════════════════════════
-          Page header
-      ════════════════════════════════════════ */}
-      <div className="mb-6 flex items-start gap-4">
-        <div className="
-          flex h-12 w-12 shrink-0 items-center justify-center
-          rounded-xl border border-brand-100 bg-brand-50
-          shadow-[0_0_0_4px_rgba(37,99,235,0.06)]
-        ">
-          <Lock size={20} strokeWidth={1.75} className="text-brand-600" />
-        </div>
-        <div className="pt-0.5">
-          <h2 className="m-0 text-xl font-bold leading-snug text-slate-900">
-            Chốt sổ S1A
-          </h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Khóa số liệu kỳ kê khai theo tháng
-          </p>
-        </div>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">Chốt sổ S1A</h1>
+        <p className="text-sm text-slate-500">Sau khi chốt, doanh thu của tháng bị khóa: không thêm, sửa hay xóa được.</p>
       </div>
 
-      {/* ════════════════════════════════════════
-          Warning card — serious, irreversible
-      ════════════════════════════════════════ */}
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]">
-        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100">
-          <AlertTriangle size={17} strokeWidth={2.25} className="text-amber-600" />
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+        <div className="mb-3 flex items-center justify-between">
+          <button type="button" className="hk-icon-btn" aria-label="Năm trước" onClick={() => setYear(y => y - 1)}><ChevronLeft size={18} /></button>
+          <span className="text-base font-semibold text-slate-900">Năm {year}</span>
+          <button type="button" className="hk-icon-btn" aria-label="Năm sau" onClick={() => setYear(y => y + 1)}><ChevronRight size={18} /></button>
         </div>
-        <div>
-          <p className="text-sm font-bold text-amber-800">
-            Thao tác không thể hoàn tác
-          </p>
-          <p className="mt-1 text-xs leading-relaxed text-amber-700">
-            Sau khi chốt sổ, toàn bộ phiếu trong kỳ đó sẽ bị khóa — không thể chỉnh sửa
-            hoặc xóa. Chỉ thực hiện khi đã kết thúc tháng kê khai để đảm bảo minh bạch
-            với cơ quan thuế.
-          </p>
-        </div>
-      </div>
-
-      {/* ════════════════════════════════════════
-          Month selector card
-      ════════════════════════════════════════ */}
-      <div className="
-        overflow-hidden rounded-2xl border border-slate-200 bg-white
-        shadow-[0_4px_24px_-4px_rgba(15,23,42,0.08),_0_1px_4px_rgba(15,23,42,0.04)]
-      ">
-        {/* Card header strip */}
-        <div className="border-b border-slate-100 bg-slate-50/70 px-5 py-3.5">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-400">
-            Chọn tháng cần chốt sổ
-          </p>
-        </div>
-
-        <div className="px-5 py-5">
-
-          {/* ── Year selector — compact, centered ── */}
-          <div className="mb-5 flex justify-center">
-            <div className="inline-flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2">
+        <div className="grid grid-cols-4 gap-2">
+          {MONTHS.map(m => {
+            const key = `${year}-${pad(m)}`
+            const closed = closedPeriods.includes(key)
+            const selected = m === month
+            return (
               <button
+                key={m}
                 type="button"
-                onClick={() => setCloseBookYear(y => y - 1)}
-                aria-label="Năm trước"
-                className="
-                  flex h-7 w-7 items-center justify-center rounded-lg
-                  text-slate-500 transition-all duration-150
-                  hover:bg-white hover:text-slate-800 hover:shadow-sm
-                  active:scale-95
-                "
+                onClick={() => { setMonth(m); setNotice(null) }}
+                aria-pressed={selected}
+                className={`flex h-12 flex-col items-center justify-center rounded-lg border text-sm font-semibold ${selected ? 'border-brand-600 bg-brand-600 text-white' : closed ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'}`}
               >
-                <ChevronLeft size={16} strokeWidth={2.5} />
+                <span>Th {m}</span>
+                {closed && <Lock size={11} className={selected ? 'text-white' : 'text-slate-400'} />}
               </button>
-
-              <span className="w-12 text-center text-sm font-bold tabular-nums text-slate-800">
-                {closeBookYear}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => setCloseBookYear(y => y + 1)}
-                aria-label="Năm sau"
-                className="
-                  flex h-7 w-7 items-center justify-center rounded-lg
-                  text-slate-500 transition-all duration-150
-                  hover:bg-white hover:text-slate-800 hover:shadow-sm
-                  active:scale-95
-                "
-              >
-                <ChevronRight size={16} strokeWidth={2.5} />
-              </button>
-            </div>
-          </div>
-
-          {/* ── Month grid ── */}
-          <div className="grid grid-cols-4 gap-2">
-            {MONTHS.map((m) => {
-              const closed   = isPeriodClosed(m, closeBookYear)
-              const selected = m === closeBookMonth
-
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  disabled={closed || submitting}
-                  onClick={() => setCloseBookMonth(m)}
-                  className={`
-                    relative py-3 rounded-xl border text-sm font-semibold
-                    transition-all duration-150 select-none active:scale-[0.96]
-                    ${selected && !closed
-                      ? 'bg-brand-600 border-brand-600 text-white shadow-[0_4px_12px_-2px_rgba(37,99,235,0.35)]'
-                      : closed
-                      ? 'bg-slate-100 border-slate-200 text-slate-300 cursor-not-allowed'
-                      : 'bg-white border-slate-200 text-slate-700 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50'
-                    }
-                  `}
-                >
-                  T{m}
-
-                  {/* Locked indicator — tiny lock badge */}
-                  {closed && (
-                    <span className="
-                      absolute -right-1 -top-1
-                      flex h-4 w-4 items-center justify-center
-                      rounded-full border border-white bg-slate-400
-                    ">
-                      <Lock size={8} strokeWidth={2.5} className="text-white" />
-                    </span>
-                  )}
-                </button>
-              )
-            })}
-          </div>
-
-          {/* ── Selected month status ── */}
-          <div className="mt-4 flex items-center justify-center gap-2">
-            {selectedIsClosed ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500">
-                <Lock size={11} strokeWidth={2.5} />
-                Tháng {closeBookMonth}/{closeBookYear} — đã chốt
-              </span>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-                <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-                Tháng {closeBookMonth}/{closeBookYear} — chưa chốt
-              </span>
-            )}
-          </div>
-
+            )
+          })}
         </div>
-      </div>
+      </section>
 
-      {/* ════════════════════════════════════════
-          Already-closed periods summary
-      ════════════════════════════════════════ */}
-      {closedPeriods.length > 0 && (
-        <div className="mt-5">
-          <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Các kỳ đã chốt
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {closedPeriods.map((ym) => {
-              const [y, mo] = ym.split('-')
-              return (
-                <span
-                  key={ym}
-                  className="
-                    inline-flex items-center gap-1.5
-                    rounded-full border border-slate-200 bg-slate-100
-                    px-3 py-1 text-xs font-semibold text-slate-500
-                  "
-                >
-                  <Lock size={10} strokeWidth={2.5} className="text-slate-400" />
-                  T{mo}/{y}
-                </span>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ════════════════════════════════════════
-          Action button
-      ════════════════════════════════════════ */}
-      <button
-        type="button"
-        onClick={handleCloseBook}
-        disabled={submitting || selectedIsClosed}
-        className={`
-          mt-6 flex min-h-[52px] w-full items-center justify-center gap-2.5
-          rounded-xl text-sm font-bold tracking-wide
-          transition-all duration-200
-          focus:outline-none focus:ring-2 focus:ring-brand-300
-          disabled:cursor-not-allowed
-          ${selectedIsClosed
-            ? 'bg-slate-100 text-slate-400 shadow-none'
-            : submitting
-            ? 'bg-brand-600 text-white opacity-70 shadow-none'
-            : 'bg-gradient-to-r from-brand-600 to-brand-700 text-white shadow-[0_4px_16px_-2px_rgba(37,99,235,0.4)] hover:-translate-y-px hover:shadow-[0_6px_20px_-2px_rgba(37,99,235,0.5)] active:scale-[0.98]'
-          }
-        `}
-      >
-        {submitting ? (
-          <>
-            <Loader2 size={17} strokeWidth={2} className="animate-spin" />
-            Đang chốt sổ...
-          </>
-        ) : selectedIsClosed ? (
-          <>
-            <CheckCircle2 size={17} strokeWidth={2} />
-            Kỳ này đã được chốt
-          </>
-        ) : (
-          <>
-            <Lock size={16} strokeWidth={2.25} />
-            Xác nhận chốt sổ
-          </>
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-card">
+        <h2 className="text-base font-semibold text-slate-900">Tháng {pad(month)}/{year}</h2>
+        {summaryError && <p className="mt-2 text-sm text-rose-700">{summaryError}</p>}
+        {!summaryError && !summary && <p className="mt-2 flex items-center gap-2 text-sm text-slate-500"><Loader2 size={14} className="animate-spin" /> Đang tải số liệu…</p>}
+        {summary && (
+          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Tổng doanh thu</dt><dd className="font-bold tabular-nums text-emerald-700">{formatVnd(summary.total)} đ</dd></div>
+            <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Ngày đã ghi</dt><dd className="font-bold tabular-nums">{summary.recorded}/{summary.daysInMonth}</dd></div>
+            <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-slate-500">Ngày chưa ghi</dt><dd className={`font-bold tabular-nums ${summary.missing ? 'text-amber-700' : ''}`}>{summary.missing}</dd></div>
+          </dl>
         )}
-      </button>
 
-      {/* Safety note under button */}
-      {!selectedIsClosed && (
-        <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-400">
-          Thao tác này không thể hoàn tác sau khi xác nhận
-        </p>
-      )}
+        {notice && (
+          <p role={notice.type === 'error' ? 'alert' : 'status'} className={`mt-3 flex items-start gap-2 rounded-lg px-3 py-2 text-sm ${notice.type === 'error' ? 'bg-rose-50 text-rose-800' : 'bg-emerald-50 text-emerald-800'}`}>
+            {notice.type === 'error' ? <AlertTriangle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" />}
+            {notice.text}
+          </p>
+        )}
 
+        {isClosed ? (
+          <p className="mt-4 flex items-center gap-2 rounded-lg bg-slate-100 px-3 py-3 text-sm font-medium text-slate-700"><Lock size={16} /> Tháng này đã chốt sổ.</p>
+        ) : (
+          <button
+            type="button"
+            disabled={submitting || isFuture || !summary}
+            onClick={() => setConfirming(true)}
+            className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-slate-900 text-base font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300"
+          >
+            <Lock size={16} /> {isFuture ? 'Chưa thể chốt tháng chưa tới' : `Chốt sổ tháng ${pad(month)}/${year}`}
+          </button>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={confirming}
+        onClose={() => !submitting && setConfirming(false)}
+        onConfirm={handleClose}
+        title={`Chốt sổ tháng ${pad(month)}/${year}?`}
+        confirmLabel="Chốt sổ"
+        variant="warning"
+        loading={submitting}
+      >
+        {summary && (
+          <p>Tổng doanh thu <strong>{formatVnd(summary.total)} đ</strong> từ {summary.recorded} ngày.</p>
+        )}
+        {summary?.missing > 0 && (
+          <p className="mt-2 font-medium text-amber-700">Còn {summary.missing} ngày chưa ghi doanh thu. Sau khi chốt sẽ không bổ sung được.</p>
+        )}
+        <p className="mt-2">Ứng dụng không có nút mở lại sổ đã chốt.</p>
+      </ConfirmDialog>
     </div>
   )
 }

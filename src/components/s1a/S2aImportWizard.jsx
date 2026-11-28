@@ -7,6 +7,10 @@ import {
 import { extractPdfText } from '../../utils/pdfTextExtractor'
 import { parseS2aPdf } from '../../utils/s2aPdfParser'
 import { aggregateDaily, formatVnd } from '../../utils/s2aDailyAggregator'
+import { supabase } from '../../lib/supabase'
+import { buildImportPlan, loadImportContext, runHistoryImport, PLAN_STATUS, PLAN_STATUS_LABEL } from '../../lib/historyImport'
+import { friendlyRevenueError } from '../../lib/dailyRevenue'
+import ConfirmDialog from '../ConfirmDialog'
 
 // ─────────────────────────────────────────
 // Constants
@@ -20,6 +24,49 @@ const STEP = {
   EXTRACTION_RESULT:  'EXTRACTION_RESULT',
   PARSING:            'PARSING',
   DAILY_PREVIEW:      'DAILY_PREVIEW',
+  PLAN:               'PLAN',
+  DONE:               'DONE',
+}
+
+const BUSY_STEPS = new Set(['ANALYZING', 'PARSING'])
+
+const PLAN_TONE = {
+  insert: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+  same: 'border-slate-200 bg-slate-50 text-slate-600',
+  conflict: 'border-rose-200 bg-rose-50 text-rose-700',
+  closed: 'border-slate-200 bg-slate-100 text-slate-600',
+  review: 'border-amber-200 bg-amber-50 text-amber-700',
+  zero: 'border-slate-200 bg-slate-50 text-slate-500',
+  not_thousands: 'border-amber-200 bg-amber-50 text-amber-700',
+}
+
+function ImportPlanView({ plan }) {
+  const order = ['insert', 'conflict', 'same', 'closed', 'review', 'not_thousands', 'zero']
+  return (
+    <>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {order.filter(status => plan.counts[status] > 0).map(status => (
+          <span key={status} className={`inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold ${PLAN_TONE[status]}`}>
+            {PLAN_STATUS_LABEL[status]}: {plan.counts[status]}
+          </span>
+        ))}
+      </div>
+      <ul className="mb-4 divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+        {plan.items.map(item => (
+          <li key={item.date} className="flex items-center gap-2 px-3 py-2.5 text-sm">
+            <span className="w-24 shrink-0 font-semibold text-slate-800">{item.displayDate}</span>
+            <span className="min-w-0 flex-1 text-right tabular-nums text-slate-900">
+              {formatVnd(item.amount)} đ
+              {item.status === PLAN_STATUS.CONFLICT && (
+                <span className="block text-xs text-rose-700">Sổ đang ghi {formatVnd(item.existingAmount)} đ</span>
+              )}
+            </span>
+            <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${PLAN_TONE[item.status]}`}>{PLAN_STATUS_LABEL[item.status]}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
 }
 
 // ─────────────────────────────────────────
@@ -235,6 +282,53 @@ export default function S2aImportWizard({ onBack }) {
 
   const inputRef = useRef(null)
 
+  // Import plan state
+  const [plan, setPlan] = useState(null)
+  const [checking, setChecking] = useState(false)
+  const [confirmImport, setConfirmImport] = useState(false)
+  const [importing, setImporting] = useState(false)
+
+  const handleCheckExisting = async () => {
+    setChecking(true)
+    setNotification(null)
+    try {
+      const context = await loadImportContext(supabase, days)
+      setPlan(buildImportPlan(days, context.existing, context.closedMonths))
+      setStep(STEP.PLAN)
+    } catch (err) {
+      setNotification({ type: 'error', message: `Không kiểm tra được dữ liệu hiện có: ${friendlyRevenueError(err)}` })
+    } finally {
+      setChecking(false)
+    }
+  }
+
+  const handleImport = async () => {
+    setImporting(true)
+    try {
+      const result = await runHistoryImport(supabase, plan)
+      // Read the ledger again so the result reflects what is really stored.
+      const context = await loadImportContext(supabase, days)
+      const stored = new Map(context.existing.map(row => [row.sale_date, Number(row.total_amount)]))
+      const verified = result.dates.filter(date => stored.get(date) === plan.items.find(item => item.date === date)?.amount).length
+      setImportResult({ ...result, verified })
+      setConfirmImport(false)
+      setStep(STEP.DONE)
+    } catch (err) {
+      setConfirmImport(false)
+      setNotification({ type: 'error', message: `Chưa nhập được. Không có ngày nào bị thay đổi. ${friendlyRevenueError(err)}` })
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  const goBack = () => {
+    if (step === STEP.SELECT_FILES || step === STEP.DONE) return onBack?.()
+    if (step === STEP.EXTRACTION_RESULT) return setStep(STEP.SELECT_FILES)
+    if (step === STEP.DAILY_PREVIEW) return setStep(STEP.EXTRACTION_RESULT)
+    if (step === STEP.PLAN) return setStep(STEP.DAILY_PREVIEW)
+  }
+  const backDisabled = BUSY_STEPS.has(step) || checking || importing
+
   // ── Navigation ────────────────────────────────────────
 
   const reset = useCallback(() => {
@@ -251,6 +345,8 @@ export default function S2aImportWizard({ onBack }) {
     setParsingProgress(null)
     setAggregationResult(null)
     setNotification(null)
+    setPlan(null)
+    setConfirmImport(false)
     cancelledRef.current = false
   }, [])
 
@@ -494,11 +590,12 @@ export default function S2aImportWizard({ onBack }) {
       {/* Page Header */}
       <div className="mb-6 flex items-center gap-3">
         <button
-          onClick={step === STEP.SELECT_FILES ? onBack : undefined}
-          disabled={step === STEP.ANALYZING || step === STEP.PARSING}
+          type="button"
+          onClick={goBack}
+          disabled={backDisabled}
           className={`
-            flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors
-            ${step === STEP.ANALYZING || step === STEP.PARSING
+            flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors
+            ${backDisabled
               ? 'cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300'
               : 'border-slate-200 bg-white text-slate-500 hover:border-brand-300 hover:text-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2'
             }
@@ -933,13 +1030,18 @@ export default function S2aImportWizard({ onBack }) {
           <div className="space-y-2">
             <button
               type="button"
-              disabled
-              className="relative flex w-full flex-col items-center gap-1 rounded-xl py-3 text-white shadow-sm opacity-60 cursor-not-allowed"
-              aria-disabled="true"
+              onClick={handleCheckExisting}
+              disabled={checking || !aggregationResult.reconciliation.totalsMatch}
+              className="relative flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl bg-brand-600 py-3 text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
             >
-              <span className="text-sm font-semibold">Kiểm tra dữ liệu hiện có</span>
-              <span className="text-xs text-brand-200">
-                Bước tiếp theo sẽ kiểm tra ngày trùng và kỳ đã chốt.
+              <span className="inline-flex items-center gap-2 text-sm font-semibold">
+                {checking && <Loader2 size={16} className="animate-spin" />}
+                Kiểm tra với sổ hiện có
+              </span>
+              <span className="text-xs text-white/80">
+                {aggregationResult.reconciliation.totalsMatch
+                  ? 'Xem ngày nào sẽ nhập, ngày nào đã có hoặc đã chốt. Chưa ghi gì vào sổ.'
+                  : 'Tổng không khớp nên không thể nhập file này.'}
               </span>
             </button>
 
@@ -966,6 +1068,66 @@ export default function S2aImportWizard({ onBack }) {
             </button>
           </div>
         </>
+      )}
+
+      {/* ── PLAN ──────────────────────────────────── */}
+      {step === STEP.PLAN && plan && (
+        <>
+          <div className="mb-4 rounded-2xl border border-slate-200 bg-white p-4">
+            <p className="text-sm font-semibold text-slate-800">Kế hoạch nhập</p>
+            <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+              {plan.insertCount} ngày · {formatVnd(plan.insertTotal)} đ
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              Tổng trong file: {formatVnd(plan.sourceTotal)} đ. Ngày đã có trong sổ, tháng đã chốt và dòng cần xác nhận sẽ được giữ nguyên, không ghi đè.
+            </p>
+            {plan.counts.conflict > 0 && (
+              <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                {plan.counts.conflict} ngày trong sổ đang ghi số khác với file. Ứng dụng không tự sửa; nếu file đúng, hãy sửa từng ngày ở màn hình Doanh thu S1A.
+              </p>
+            )}
+          </div>
+          <ImportPlanView plan={plan} />
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setConfirmImport(true)}
+              disabled={plan.insertCount === 0 || importing}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+            >
+              {plan.insertCount === 0 ? 'Không có ngày mới để nhập' : `Nhập ${plan.insertCount} ngày vào sổ S1A`}
+            </button>
+            <button type="button" onClick={goBack} className="hk-btn-secondary h-11 w-full justify-center">Quay lại xem trước</button>
+          </div>
+          <ConfirmDialog
+            open={confirmImport}
+            title="Nhập doanh thu từ sổ cũ?"
+            confirmLabel="Nhập vào sổ"
+            cancelLabel="Để sau"
+            loading={importing}
+            onConfirm={handleImport}
+            onClose={() => !importing && setConfirmImport(false)}
+          >
+            Sẽ thêm {plan.insertCount} ngày, tổng {formatVnd(plan.insertTotal)} đ, vào sổ doanh thu S1A. Ngày đã có trong sổ sẽ không bị thay đổi.
+          </ConfirmDialog>
+        </>
+      )}
+
+      {/* ── DONE ──────────────────────────────────── */}
+      {step === STEP.DONE && importResult && (
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+          <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800">
+            <CheckCircle2 size={18} /> Đã nhập {importResult.inserted} ngày, tổng {formatVnd(importResult.insertedTotal)} đ
+          </p>
+          <p className="mt-2 text-sm text-emerald-900">
+            Đã đọc lại sổ: {importResult.verified}/{importResult.inserted} ngày khớp đúng số trong file.
+            {importResult.skippedConcurrent > 0 && ` ${importResult.skippedConcurrent} ngày vừa được ghi từ nơi khác nên được giữ nguyên.`}
+          </p>
+          <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+            <button type="button" onClick={onBack} className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white hover:bg-brand-700">Về màn hình doanh thu</button>
+            <button type="button" onClick={reset} className="hk-btn-secondary h-11 flex-1 justify-center">Nhập file khác</button>
+          </div>
+        </div>
       )}
     </div>
   )

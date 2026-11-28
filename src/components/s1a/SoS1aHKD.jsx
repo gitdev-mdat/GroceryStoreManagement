@@ -135,8 +135,6 @@ function PeriodSheet({ month, year, onSelect, onClose }) {
 
 import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 
-/** Số dòng preview giới hạn trên màn hình */
-const PREVIEW_LIMIT = 2
 
 /** Mặc định HKD (fallback khi chưa có business_profiles) */
 const DEFAULT_BUSINESS = {
@@ -145,22 +143,23 @@ const DEFAULT_BUSINESS = {
   address: 'Thôn 10, Xã Quảng Tín, Tỉnh Lâm Đồng, Việt Nam',
 }
 
-/** Format date ISO → DD/MM/YYYY */
+/** Format date ISO → DD/MM/YYYY (string-based: no timezone shift) */
 const formatDate = (iso) => {
-  if (!iso) return '—'
-  const d = new Date(iso)
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  const [y, m, d] = String(iso || '').slice(0, 10).split('-')
+  return y && m && d ? `${d}/${m}/${y}` : '—'
 }
 
-export default function SoS1aHKD({ onBack }) {
+export default function SoS1aHKD({ onBack, initialMonth }) {
   const today = new Date()
-  const [month, setMonth] = useState(today.getMonth() + 1)
-  const [year, setYear] = useState(today.getFullYear())
+  const initial = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(initialMonth || '')
+  const [month, setMonth] = useState(initial ? Number(initial[2]) : today.getMonth() + 1)
+  const [year, setYear] = useState(initial ? Number(initial[1]) : today.getFullYear())
   const [openSheet, setOpenSheet] = useState(false)
 
   // ── 1. FETCH: sales_tickets (theo kỳ) ──
   const [tickets, setTickets] = useState([])
   const [ticketsLoading, setTicketsLoading] = useState(false)
+  const [ticketsError, setTicketsError] = useState('')
 
   // ── 2. FETCH: business_profiles (1 row active) ──
   const [business, setBusiness] = useState(DEFAULT_BUSINESS)
@@ -172,18 +171,26 @@ export default function SoS1aHKD({ onBack }) {
       return
     }
 
+    let active = true
     setTicketsLoading(true)
+    setTicketsError('')
+    // Half-open month range built from strings. The previous toISOString()
+    // version dropped the last day of every month in UTC+7.
     const startDate = `${year}-${String(month).padStart(2, '0')}-01`
-    const endDate = new Date(year, month, 0).toISOString().split('T')[0] // last day of month
+    const endDate = month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`
 
     supabase
       .from('sales_tickets')
       .select('sale_date, total_amount, notes, group_key')
       .gte('sale_date', startDate)
-      .lte('sale_date', endDate)
+      .lt('sale_date', endDate)
       .order('sale_date', { ascending: true })
       .then(({ data, error }) => {
-        if (!error && data) {
+        if (!active) return
+        if (error) {
+          setTickets([])
+          setTicketsError(error.message || 'Không tải được doanh thu.')
+        } else if (data) {
           // Map sang shape: { date, dienGiai, amount }
           const mapped = data.map((row) => ({
             date: formatDate(row.sale_date),
@@ -195,7 +202,8 @@ export default function SoS1aHKD({ onBack }) {
           setTickets([])
         }
       })
-      .finally(() => setTicketsLoading(false))
+      .finally(() => { if (active) setTicketsLoading(false) })
+    return () => { active = false }
   }, [month, year])
 
   // Fetch business profile (1 lần khi mount)
@@ -206,7 +214,7 @@ export default function SoS1aHKD({ onBack }) {
       .from('business_profiles')
       .select('business_name, tax_code, address')
       .limit(1)
-      .single()
+      .maybeSingle()
       .then(({ data, error }) => {
         if (!error && data) {
           setBusiness({
@@ -222,9 +230,8 @@ export default function SoS1aHKD({ onBack }) {
   const formatVnd = (num) => new Intl.NumberFormat('vi-VN').format(num) + ' đ'
   const kkText = `Tháng ${String(month).padStart(2, '0')} năm ${year}`
 
-  // ── 3. UX: Cắt preview nếu data lớn hơn limit ──
-  const isLimited = tickets.length > PREVIEW_LIMIT
-  const displayData = isLimited ? tickets.slice(0, PREVIEW_LIMIT) : tickets
+  const displayData = tickets
+  const lastDayOfMonth = new Date(year, month, 0).getDate()
 
   const handlePeriodConfirm = useCallback((m, y) => {
     setMonth(m)
@@ -233,7 +240,7 @@ export default function SoS1aHKD({ onBack }) {
   }, [])
 
   return (
-    <div className="min-h-screen bg-slate-100 pb-12">
+    <div className="s1a-ledger-root min-h-screen bg-slate-100 pb-12">
       {/* ═══════════════════════════════════════════════════
           TOP BAR — Navigation + Branding + Actions
       ═══════════════════════════════════════════════════ */}
@@ -317,7 +324,7 @@ export default function SoS1aHKD({ onBack }) {
             {/* Cột phải — Mẫu số (~30%) */}
             <div className="s1a-hdr-right w-[30%] text-right shrink-0 pl-4">
               <p className="text-sm font-bold text-gray-800">Mẫu số S1a-HKD</p>
-              <p className="text-xs text-gray-400 mt-0.5">Thông tư 152/2021/TT-BTC</p>
+              <p className="text-xs text-gray-400 mt-0.5">Thông tư 152/2025/TT-BTC</p>
             </div>
           </div>
 
@@ -339,7 +346,7 @@ export default function SoS1aHKD({ onBack }) {
               <thead>
                 <tr className="bg-gray-100">
                   <th className="border border-gray-800 px-2 py-2 font-semibold text-center w-[25%] whitespace-nowrap">Ngày tháng</th>
-                  <th className="border border-gray-800 px-2 py-2 font-semibold text-left w-[50%]">Diễn giải</th>
+                  <th className="hidden sm:table-cell border border-gray-800 px-2 py-2 font-semibold text-left w-[50%]">Diễn giải</th>
                   <th className="border border-gray-800 px-2 py-2 font-semibold text-right w-[25%]">Số tiền</th>
                 </tr>
               </thead>
@@ -347,26 +354,27 @@ export default function SoS1aHKD({ onBack }) {
                 {displayData.map((row, index) => (
                   <tr key={index} className="hover:bg-gray-50 transition-colors">
                     <td className="border border-gray-800 px-2 py-2 text-center whitespace-nowrap text-gray-800 align-middle">{row.date}</td>
-                    <td className="border border-gray-800 px-2 py-2 text-gray-700 align-middle">{row.dienGiai}</td>
+                    <td className="hidden sm:table-cell border border-gray-800 px-2 py-2 text-gray-700 align-middle">{row.dienGiai}</td>
                     <td className="border border-gray-800 px-2 py-2 text-right whitespace-nowrap align-middle">
                       <span className="text-slate-800 font-semibold">{formatVnd(row.amount)}</span>
                     </td>
                   </tr>
                 ))}
-                {/* Placeholder row when data exceeds preview limit */}
-                {tickets.length > PREVIEW_LIMIT && (
-                  <tr className="border-t border-b border-gray-200">
-                    <td colSpan={3} className="px-2 py-2 text-center bg-gray-50/50">
-                      <span className="text-gray-400 italic text-xs tracking-wide">
-                        ... và {tickets.length - PREVIEW_LIMIT} dòng khác được ẩn trong bản xem trước ...
-                      </span>
+                {!ticketsLoading && displayData.length === 0 && (
+                  <tr>
+                    <td colSpan={3} className={`border border-gray-800 px-2 py-4 text-center text-xs ${ticketsError ? 'text-rose-700' : 'text-gray-500'}`}>
+                      {ticketsError ? `Không tải được doanh thu: ${ticketsError}` : 'Kỳ này chưa có doanh thu.'}
                     </td>
                   </tr>
+                )}
+                {ticketsLoading && (
+                  <tr><td colSpan={3} className="border border-gray-800 px-2 py-4 text-center text-xs text-gray-500">Đang tải…</td></tr>
                 )}
               </tbody>
               <tfoot>
                 <tr className="bg-amber-50 border-t-2 border-gray-800">
-                  <td colSpan={2} className="border border-gray-800 px-2 py-2.5 font-bold text-sm">Tổng</td>
+                  <td colSpan={1} className="border border-gray-800 px-2 py-2.5 font-bold text-sm sm:hidden">Tổng ({tickets.length} ngày)</td>
+                  <td colSpan={2} className="hidden sm:table-cell border border-gray-800 px-2 py-2.5 font-bold text-sm">Tổng ({tickets.length} ngày)</td>
                   <td className="border border-gray-800 px-2 py-2.5 text-right whitespace-nowrap">
                     <span className="text-slate-900 font-bold text-sm">{formatVnd(grandTotal)}</span>
                   </td>
@@ -395,31 +403,16 @@ export default function SoS1aHKD({ onBack }) {
                     </td>
                   </tr>
                 ))}
-              </tbody>
-              <tfoot>
-                <tr className="bg-amber-50 border-t-2 border-gray-800">
+              <tr className="bg-amber-50 border-t-2 border-gray-800">
                   <td colSpan={2} className="border border-gray-800 px-2 py-2.5 font-bold text-sm">TỔNG</td>
                   <td className="s1a-td-amount border border-gray-800 px-2 py-2.5 text-right whitespace-nowrap">
                     <span className="text-slate-900 font-bold text-sm">{formatVnd(grandTotal)}</span>
                   </td>
                 </tr>
-              </tfoot>
+              </tbody>
+            
             </table>
           </div>
-
-          {/* ── 2c. Preview note (screen only) ── */}
-          {isLimited && (
-            <div className="s1a-screen-only mt-3 flex items-start gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2.5">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-px shrink-0 text-brand-600">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="8" x2="12" y2="8" />
-                <line x1="12" y1="12" x2="12" y2="16" />
-              </svg>
-              <p className="text-xs leading-relaxed text-brand-700">
-                Đang hiển thị bản xem trước <strong>{PREVIEW_LIMIT} dòng đầu</strong>. Toàn bộ dữ liệu sẽ được in đầy đủ khi bấm nút In.
-              </p>
-            </div>
-          )}
 
           {/* ── Footer ký tên — structured 2-column ─────────── */}
           <div className="s1a-signature-block flex mt-6">
@@ -427,7 +420,7 @@ export default function SoS1aHKD({ onBack }) {
             <div className="w-[52%]"></div>
             {/* Right signature column (~48%) */}
             <div className="s1a-signature w-[48%] text-center">
-              <p className="text-sm text-gray-600 mb-5">Ngày 30 tháng {String(month).padStart(2, '0')} năm {year}</p>
+              <p className="text-sm text-gray-600 mb-5">Ngày {String(lastDayOfMonth).padStart(2, '0')} tháng {String(month).padStart(2, '0')} năm {year}</p>
               <p className="text-sm font-semibold text-gray-800 mb-0.5">NGƯỜI ĐẠI DIỆN HỘ KINH DOANH</p>
               <p className="text-xs text-gray-400 italic">(Ký, họ tên và đóng dấu nếu có)</p>
             </div>
@@ -578,6 +571,14 @@ export default function SoS1aHKD({ onBack }) {
           /* Column proportions: 22 / 55 / 23 ── */
           #s1a-print-document table.s1a-print-table-el th.s1a-th-date {
             width: 22% !important;
+          }
+          .s1a-ledger-root {
+            background: #ffffff !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+          }
+          #s1a-print-document table.s1a-print-table-el tr {
+            break-inside: avoid !important;
           }
           #s1a-print-document table.s1a-print-table-el th.s1a-th-dien-giai {
             width: 55% !important;

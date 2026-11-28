@@ -6,6 +6,9 @@ import { formatVndExact } from '../components/FormatNumber'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useToast } from '../components/Toast'
 import ZoomableImageViewer from '../components/ZoomableImageViewer'
+import EditInvoiceDialog from '../components/EditInvoiceDialog'
+import { deleteInvoiceAtomic, fetchAllRows, friendlyInvoiceError } from '../lib/invoiceSave'
+import { normalizeSearch } from '../lib/priceBook'
 
 const PAGE_SIZE = 10
 
@@ -15,6 +18,13 @@ const IconTrash = ({ size = 15 }) => (
     <polyline points="3 6 5 6 21 6" />
     <path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6" />
     <path d="M10 11v6M14 11v6M9 6V4h6v2" />
+  </svg>
+)
+
+const IconPencil = ({ size = 15 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" />
   </svg>
 )
 
@@ -273,10 +283,17 @@ function calculateSmartRetailPrice(price) {
   return Math.ceil(price * 1.15 / 100) * 100
 }
 
-function generateMonthOptions() {
-  const options = []
+// Months from now back to the oldest invoice (previously only the last 12
+// months were selectable, so older invoices could not be found).
+function generateMonthOptions(oldestIsoDate) {
+  const options = [{ value: 'ALL', label: 'Tất cả thời gian' }]
   const now = new Date()
-  for (let i = 0; i < 12; i++) {
+  let count = 12
+  if (oldestIsoDate) {
+    const [y, m] = oldestIsoDate.split('-').map(Number)
+    count = Math.max(12, (now.getFullYear() - y) * 12 + (now.getMonth() + 1 - m) + 1)
+  }
+  for (let i = 0; i < count; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
     const month = d.getMonth() + 1
     const year = d.getFullYear()
@@ -288,16 +305,20 @@ function generateMonthOptions() {
   return options
 }
 
-const MONTH_OPTIONS = generateMonthOptions()
 
 async function loadLiveInvoices({ linkedInvoiceId, filterMonth, filterType }) {
+  return fetchAllRows(() => buildInvoiceQuery({ linkedInvoiceId, filterMonth, filterType }))
+}
+
+function buildInvoiceQuery({ linkedInvoiceId, filterMonth, filterType }) {
   let query = supabase
     .from('invoices')
     .select('id, serial_number, invoice_number, issue_date, invoice_type, total_amount, notes, image_url, supplier_id, suppliers(company_name, tax_code)')
     .order('issue_date', { ascending: false })
+    .order('id', { ascending: false })
   if (linkedInvoiceId) {
     query = query.eq('id', linkedInvoiceId)
-  } else if (filterMonth) {
+  } else if (filterMonth && filterMonth !== 'ALL') {
     const [year, month] = filterMonth.split('-')
     const startDate = `${year}-${month}-01`
     const endDate = month === '12' ? `${parseInt(year) + 1}-01-01` : `${year}-${String(parseInt(month) + 1).padStart(2, '0')}-01`
@@ -305,9 +326,12 @@ async function loadLiveInvoices({ linkedInvoiceId, filterMonth, filterType }) {
   }
   if (!linkedInvoiceId && filterType === 'VAT') query = query.eq('invoice_type', 'VAT')
   else if (!linkedInvoiceId && filterType === 'RETAIL') query = query.eq('invoice_type', 'RETAIL')
-  const { data, error } = await query
-  if (error) throw error
-  return data || []
+  return query
+}
+
+async function loadOldestInvoiceDate() {
+  const { data } = await supabase.from('invoices').select('issue_date').order('issue_date', { ascending: true }).limit(1)
+  return data?.[0]?.issue_date || null
 }
 
 async function loadLiveInvoiceProducts(invoiceId) {
@@ -333,10 +357,13 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(0)
   const [filterMonth, setFilterMonth] = useState(() => {
+    // Report drill-down links open a specific month (?month=YYYY-MM).
+    const requested = searchParams.get('month')
+    if (requested === 'ALL' || /^\d{4}-(0[1-9]|1[0-2])$/.test(requested || '')) return requested
     const now = new Date()
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   })
-  const [filterType, setFilterType] = useState('ALL')
+  const [filterType, setFilterType] = useState(() => (['VAT', 'RETAIL'].includes(searchParams.get('type')) ? searchParams.get('type') : 'ALL'))
   const [expandedInvoiceId, setExpandedInvoiceId] = useState(null)
   const [invoiceProducts, setInvoiceProducts] = useState([])
   const [isLoadingProducts, setIsLoadingProducts] = useState(false)
@@ -345,6 +372,13 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
   const [viewerImage, setViewerImage] = useState(null)
   const [linkedInvoiceUnavailable, setLinkedInvoiceUnavailable] = useState(false)
   const [invoiceLoadError, setInvoiceLoadError] = useState(null)
+  const [monthOptions, setMonthOptions] = useState(() => generateMonthOptions(null))
+  const [editingInvoice, setEditingInvoice] = useState(null)
+
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return
+    loadOldestInvoiceDate().then(oldest => setMonthOptions(generateMonthOptions(oldest))).catch(() => {})
+  }, [])
 
   const { showToast, ToastContainer } = useToast()
 
@@ -370,21 +404,20 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
 
   useEffect(() => { fetchInvoices() }, [fetchInvoices])
 
+  // Accent-insensitive, every word must match ("anh duong 512" finds "Ánh Dương … 0000512").
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase()
+    const words = normalizeSearch(query).split(/\s+/).filter(Boolean)
+    if (!words.length) return invoices
     return invoices.filter((row) => {
-      if (!q) return true
       const s = row.suppliers || {}
-      return (
-        (row.serial_number || '').toLowerCase().includes(q) ||
-        (row.invoice_number || '').toLowerCase().includes(q) ||
-        (row.invoice_type || '').toLowerCase().includes(q) ||
-        (s.company_name || '').toLowerCase().includes(q) ||
-        (s.tax_code || '').toLowerCase().includes(q) ||
-        (row.notes || '').toLowerCase().includes(q)
-      )
+      const haystack = normalizeSearch([
+        row.serial_number, row.invoice_number, row.invoice_type === 'RETAIL' ? 'ban le' : 'vat',
+        s.company_name, s.tax_code, row.notes, formatDateDisplay(row.issue_date || ''),
+      ].filter(Boolean).join(' '))
+      return words.every(word => haystack.includes(word))
     })
   }, [invoices, query])
+  const filteredTotal = useMemo(() => filtered.reduce((sum, row) => sum + (Number(row.total_amount) || 0), 0), [filtered])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const pageItems = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
@@ -416,13 +449,14 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
     try {
       const invoice = invoices.find(i => i.id === deleteId)
       const display = invoice?.invoice_number || invoice?.serial_number || `HĐ ${deleteId.slice(0, 8)}`
-      await supabase.from('price_history').delete().eq('invoice_id', deleteId)
-      const { error } = await supabase.from('invoices').delete().eq('id', deleteId)
-      if (error) throw error
+      // One transaction: price rows + invoice, then each product's current price
+      // is restored from its remaining purchases.
+      await deleteInvoiceAtomic(supabase, deleteId)
       setInvoices(prev => prev.filter(i => i.id !== deleteId))
-      showToast(`Đã xóa hóa đơn ${display}`, 'success')
-    } catch {
-      showToast('Không thể xóa hóa đơn. Vui lòng thử lại.', 'error')
+      if (expandedInvoiceId === deleteId) { setExpandedInvoiceId(null); setInvoiceProducts([]) }
+      showToast(`Đã xóa hóa đơn ${display}. Giá nhập hiện hành đã được tính lại.`, 'success')
+    } catch (err) {
+      showToast(`Không xóa được hóa đơn: ${friendlyInvoiceError(err)}`, 'error')
     } finally {
       setDeleting(false); setDeleteId(null)
     }
@@ -466,7 +500,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
             <IconChevronLeft size={15} /> Quay lại tra cứu giá
           </button>
         )}
-        <h1 className="m-0 text-xl font-bold text-brand-700 lg:text-2xl">Nhật ký hóa đơn</h1>
+        <h1 className="m-0 hidden text-2xl font-bold text-slate-900 md:block">Hóa đơn đã nhập</h1>
       </div>
 
       <div className="card">
@@ -507,13 +541,13 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
           <div className="flex flex-wrap items-center gap-2">
 
             {/* Month dropdown */}
-            <div className="relative flex-1 sm:flex-none">
+            <div className="relative basis-full sm:basis-auto">
               <select
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(e.target.value)}
                 className="w-full sm:w-auto appearance-none pl-3 pr-8 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 font-medium outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] hover:border-slate-300 transition cursor-pointer"
               >
-                {MONTH_OPTIONS.map(opt => (
+                {monthOptions.map(opt => (
                   <option key={opt.value} value={opt.value}>{opt.label}</option>
                 ))}
               </select>
@@ -549,18 +583,28 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               type="button"
               onClick={fetchInvoices}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#1e3a5f] hover:bg-[#16304f] transition-all shadow-sm disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
+              aria-label="Tải lại"
+              title="Tải lại"
+              className="hk-icon-btn h-10 w-10"
             >
               <IconRefresh />
-              Làm mới
             </button>
           </div>
         </div>
 
-        {/* Results count */}
-        <div className="text-xs text-slate-400 font-medium mb-3">
-          {loading ? 'Đang tải...' : `${filtered.length} hóa đơn`}
+        {/* Results summary */}
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <span className="text-slate-500">{loading ? 'Đang tải…' : `${filtered.length} hóa đơn`}</span>
+          {!loading && !invoiceLoadError && filtered.length > 0 && (
+            <span className="text-slate-600">Tổng tiền: <strong className="tabular-nums text-slate-900">{formatVndExact(filteredTotal)} ₫</strong></span>
+          )}
         </div>
+        {invoiceLoadError && !loading && (
+          <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-800">
+            <span>Không tải được danh sách hóa đơn. Kiểm tra mạng rồi thử lại.</span>
+            <button type="button" onClick={fetchInvoices} className="hk-btn-secondary h-9">Thử lại</button>
+          </div>
+        )}
 
         {/* ══ DESKTOP TABLE ══ */}
         <div className="hidden md:block overflow-x-auto rounded-xl border border-slate-200">
@@ -602,7 +646,9 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                       <td className="px-4 py-3.5 text-slate-800 font-medium max-w-[220px]">
                         {displayName
                           ? <span className="line-clamp-1 text-sm">{displayName}</span>
-                          : <span className="text-slate-400 italic text-xs font-normal">Mua lẻ / Không có thông tin</span>
+                          : cleanStr(row.notes)
+                            ? <span className="line-clamp-1 text-sm">{row.notes}</span>
+                            : <span className="text-slate-400 italic text-xs font-normal">Mua lẻ (không ghi nơi mua)</span>
                         }
                       </td>
                       <td className="px-4 py-3.5 text-center text-slate-500 text-xs tabular-nums whitespace-nowrap">
@@ -623,6 +669,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                             type="button"
                             onClick={() => handleToggleExpand(row.id)}
                             title="Xem chi tiết"
+                            aria-label="Xem chi tiết hóa đơn"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-[#1e3a5f] hover:bg-blue-50 transition-all"
                           >
                             <IconChevronDown />
@@ -632,6 +679,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                               type="button"
                               onClick={() => setViewerImage(row.image_url)}
                               title="Xem ảnh hóa đơn"
+                              aria-label="Xem ảnh hóa đơn"
                               className="p-1.5 rounded-lg text-slate-400 hover:text-[#1e3a5f] hover:bg-blue-50 transition-all"
                             >
                               <IconImage />
@@ -639,8 +687,18 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                           )}
                           <button
                             type="button"
+                            onClick={() => setEditingInvoice(row)}
+                            title="Sửa thông tin hóa đơn"
+                            aria-label="Sửa thông tin hóa đơn"
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#1e3a5f] hover:bg-blue-50 transition-all"
+                          >
+                            <IconPencil />
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setDeleteId(row.id)}
                             title="Xóa hóa đơn"
+                            aria-label="Xóa hóa đơn"
                             className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all"
                           >
                             <IconTrash />
@@ -657,9 +715,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               ) : (
                 <tr>
                   <td colSpan={8} className="px-4 py-14 text-center text-slate-400 text-sm">
-                    {isSupabaseConfigured()
-                      ? 'Không có hóa đơn nào trong tháng này.'
-                      : 'Chưa kết nối Supabase. Vui lòng cấu hình .env.local'}
+                    {invoiceLoadError ? '—' : query ? 'Không có hóa đơn khớp từ khóa.' : 'Không có hóa đơn nào trong kỳ này.'}
                   </td>
                 </tr>
               )}
@@ -695,7 +751,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                   {/* Body */}
                   <div className="px-4 py-3 space-y-2">
                     <div className="font-semibold text-slate-900 text-sm leading-snug">
-                      {displayName || <span className="text-slate-400 italic font-normal text-xs">Mua lẻ / Không có thông tin</span>}
+                      {displayName || cleanStr(row.notes) || <span className="text-slate-400 italic font-normal text-xs">Mua lẻ (không ghi nơi mua)</span>}
                     </div>
                     <div className="flex items-center gap-2 flex-wrap">
                       {displayInvoiceNumber && (
@@ -725,6 +781,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                           type="button"
                           onClick={() => setViewerImage(row.image_url)}
                           title="Xem ảnh"
+                          aria-label="Xem ảnh hóa đơn"
                           className="p-2 rounded-lg text-slate-400 hover:text-[#1e3a5f] hover:bg-blue-50 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
                         >
                           <IconImage />
@@ -732,8 +789,18 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
                       )}
                       <button
                         type="button"
+                        onClick={() => setEditingInvoice(row)}
+                        title="Sửa thông tin"
+                        aria-label="Sửa thông tin hóa đơn"
+                        className="p-2 rounded-lg text-slate-400 hover:text-[#1e3a5f] hover:bg-blue-50 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
+                      >
+                        <IconPencil />
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => setDeleteId(row.id)}
                         title="Xóa"
+                        aria-label="Xóa hóa đơn"
                         className="p-2 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all min-h-[40px] min-w-[40px] flex items-center justify-center"
                       >
                         <IconTrash />
@@ -751,7 +818,7 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               )
             })
           ) : (
-            <div className="py-12 text-center text-slate-400 text-sm">Không có hóa đơn nào trong tháng này.</div>
+            <div className="py-12 text-center text-slate-400 text-sm">{invoiceLoadError ? '' : query ? 'Không có hóa đơn khớp từ khóa.' : 'Không có hóa đơn nào trong kỳ này.'}</div>
           )}
         </div>
 
@@ -793,8 +860,23 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
         loading={deleting}
       >
         <p className="mb-2">Bạn có chắc chắn muốn xóa hóa đơn{deleteDialogDisplay ? ` số ${deleteDialogDisplay}` : ''}?</p>
-        <p className="text-sm text-amber-600">Hành động này sẽ xóa toàn bộ sản phẩm đi kèm. Không thể hoàn tác.</p>
+        <p className="text-sm text-amber-600">Các dòng giá nhập của hóa đơn này cũng bị xóa; giá hiện hành của sản phẩm sẽ quay về lần nhập gần nhất còn lại. Không thể hoàn tác.</p>
       </ConfirmDialog>
+
+      <EditInvoiceDialog
+        invoice={editingInvoice}
+        onClose={() => setEditingInvoice(null)}
+        onSaved={(saved) => {
+          setEditingInvoice(null)
+          const movedMonth = saved?.issue_date?.slice(0, 7)
+          if (movedMonth && filterMonth !== 'ALL' && movedMonth !== filterMonth) {
+            showToast(`Đã cập nhật hóa đơn và chuyển sang tháng ${movedMonth.slice(5)}/${movedMonth.slice(0, 4)}.`, 'success')
+          } else {
+            showToast('Đã cập nhật hóa đơn.', 'success')
+          }
+          fetchInvoices()
+        }}
+      />
 
       <ToastContainer />
 

@@ -9,7 +9,10 @@ import { useEffect } from 'react'
  * @param {React.ReactNode} children - Nội dung (đoạn mô tả hoặc JSX)
  * @param {string} confirmLabel - Nhãn nút xác nhận (mặc định "Xác nhận")
  * @param {string} cancelLabel - Nhãn nút hủy (mặc định "Hủy")
- * @param {string} variant - 'default' | 'warning' (màu nhấn cho nút xác nhận)
+ * @param {string} variant - 'default' | 'warning' | 'danger' (màu nhấn cho nút xác nhận)
+ * @param {boolean} loading - Đang xử lý: khóa nút, không cho đóng
+ * Nếu onConfirm trả về Promise, dialog giữ nguyên cho tới khi người gọi tự đóng
+ * (để hiển thị trạng thái đang xử lý / lỗi thay vì đóng ngay).
  */
 export default function ConfirmDialog({
   open,
@@ -20,11 +23,12 @@ export default function ConfirmDialog({
   confirmLabel = 'Xác nhận',
   cancelLabel = 'Hủy',
   variant = 'default',
+  loading = false,
 }) {
   useEffect(() => {
     if (!open) return
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key === 'Escape' && !loading) onClose()
     }
     window.addEventListener('keydown', handleKey)
     document.body.style.overflow = 'hidden'
@@ -32,14 +36,14 @@ export default function ConfirmDialog({
       window.removeEventListener('keydown', handleKey)
       document.body.style.overflow = ''
     }
-  }, [open, onClose])
+  }, [open, onClose, loading])
 
   if (!open) return null
 
   return (
     <div
       className="confirm-dialog-overlay"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      onClick={(e) => e.target === e.currentTarget && !loading && onClose()}
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
@@ -50,18 +54,19 @@ export default function ConfirmDialog({
         </h3>
         <div className="confirm-dialog-body">{children}</div>
         <div className="confirm-dialog-actions">
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={onClose} disabled={loading}>
             {cancelLabel}
           </button>
           <button
             type="button"
             className={'btn btn-primary confirm-dialog-confirm confirm-dialog-confirm--' + variant}
+            disabled={loading}
             onClick={() => {
-              onConfirm()
-              onClose()
+              const result = onConfirm()
+              if (!result || typeof result.then !== 'function') onClose()
             }}
           >
-            {confirmLabel}
+            {loading ? 'Đang xử lý…' : confirmLabel}
           </button>
         </div>
       </div>
