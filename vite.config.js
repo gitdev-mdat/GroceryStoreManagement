@@ -1,10 +1,24 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
-export default defineConfig({
+// Open the TLS connection to Supabase while the app script is still
+// downloading: the first data request no longer pays the connection setup
+// (measured ~1.0 s extra for the first request from Vietnam).
+function preconnectSupabase(url) {
+  return {
+    name: 'hk-preconnect-supabase',
+    transformIndexHtml() {
+      if (!/^https:\/\//.test(url || '')) return []
+      return [{ tag: 'link', attrs: { rel: 'preconnect', href: new URL(url).origin, crossorigin: '' }, injectTo: 'head-prepend' }]
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    preconnectSupabase(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_URL),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'maskable-icon.png'],
@@ -33,4 +47,4 @@ export default defineConfig({
       }
     })
   ]
-})
+}))

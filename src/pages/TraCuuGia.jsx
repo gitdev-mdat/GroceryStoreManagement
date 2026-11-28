@@ -5,6 +5,7 @@ import { formatVndExact } from '../components/FormatNumber'
 import { formatDateDisplay } from '../components/FormatDate'
 import { useToast } from '../components/Toast'
 import { queryPriceBook, filterPriceBook, formatStoredVnd } from '../lib/priceBook'
+import { fetchQuery, getQueryState, removeQueries } from '../lib/queryCache'
 import { canonicalNameKey, normalizeCanonicalName, normalizeProductCode, normalizeUnitDisplay, normalizeUnitKey } from '../lib/productResolver'
 import { createSupabaseProductVisibilityRepository, PRODUCT_STATUS, setProductVisibility } from '../lib/productVisibility'
 import { invoiceDetailHref, queryProductVatSources } from '../lib/vatSources'
@@ -282,23 +283,30 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
 
   const { showToast, ToastContainer } = useToast()
 
-  const fetchPriceBookFromSupabase = useCallback(async () => {
+  // The catalogue (~650 products, ~500 KB) is kept for the session: reopening
+  // this screen shows it at once and re-reads it in the background when stale.
+  const priceBookKey = loadPriceBook === loadLivePriceBook ? `price-book:${visibilityFilter}` : null
+  const fetchPriceBookFromSupabase = useCallback(async (force = false) => {
     if (!isSupabaseConfigured()) { setLoading(false); return }
     const requestId = ++loadRequestRef.current
-    setLoading(true)
+    const cached = priceBookKey ? getQueryState(priceBookKey).data : null
+    if (cached && force !== true) { setProducts(cached); setLoading(false) } else setLoading(true)
     setLoadError(null)
     try {
-      const nextProducts = await loadPriceBook(visibilityFilter)
+      const nextProducts = priceBookKey
+        ? await fetchQuery(priceBookKey, () => loadPriceBook(visibilityFilter), { staleMs: 60_000, force: force === true })
+        : await loadPriceBook(visibilityFilter)
       if (requestId === loadRequestRef.current) setProducts(nextProducts)
     } catch (err) {
       if (requestId !== loadRequestRef.current) return
       console.error('Lỗi fetch price book:', err)
+      if (cached && force !== true) return // keep the list on screen; the cache retries later
       setLoadError(err)
       showToast('Không thể tải danh mục giá. Vui lòng thử lại.', 'error')
     } finally {
       if (requestId === loadRequestRef.current) setLoading(false)
     }
-  }, [loadPriceBook, visibilityFilter])
+  }, [loadPriceBook, visibilityFilter, priceBookKey])
 
   useEffect(() => { fetchPriceBookFromSupabase() }, [fetchPriceBookFromSupabase])
 
@@ -453,7 +461,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
       showToast('Cập nhật sản phẩm thành công!', 'success')
       setIsEditModalOpen(false)
       setEditingProduct(null)
-      fetchPriceBookFromSupabase()
+      fetchPriceBookFromSupabase(true)
     } catch (err) {
       console.error('Lỗi cập nhật:', err)
       showToast('Không thể cập nhật sản phẩm.', 'error')
@@ -469,6 +477,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
       const repository = createSupabaseProductVisibilityRepository(supabase)
       await setProductVisibility(repository, product.id, status)
       setProducts(prev => prev.filter(item => item.id !== product.id))
+      removeQueries('price-book:') // both the visible and hidden lists changed
       showToast(status === PRODUCT_STATUS.ACTIVE ? 'Đã khôi phục sản phẩm.' : 'Đã ẩn sản phẩm khỏi danh mục.', 'success')
     } catch (err) {
       console.error('Lỗi cập nhật trạng thái:', err)
@@ -540,7 +549,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
             </span>
             <button
               type="button"
-              onClick={fetchPriceBookFromSupabase}
+              onClick={() => fetchPriceBookFromSupabase(true)}
               disabled={loading}
               className={`${forceMobile ? 'w-full' : 'w-full sm:w-auto'} inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 hover:text-[#1e3a5f] transition-all disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap`}
             >

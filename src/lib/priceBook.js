@@ -60,11 +60,23 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
 
 // Every word must appear in the name or code, in any order:
 // "dau an 1l" finds "Dầu ăn Tường An 1L".
+// The accent-free text of each product is computed once per loaded item, not
+// on every keystroke (O(n) per search instead of O(n) normalisations per key).
+const searchKeys = new WeakMap()
+function searchKeyOf(item) {
+  let key = searchKeys.get(item)
+  if (key === undefined) {
+    key = `${normalizeSearch(item.product_name)} ${normalizeSearch(item.product_code)}`
+    searchKeys.set(item, key)
+  }
+  return key
+}
+
 export function filterPriceBook(items, query) {
   const words = normalizeSearch(query).split(/\s+/).filter(Boolean)
   if (!words.length) return items
   return items.filter(item => {
-    const haystack = `${normalizeSearch(item.product_name)} ${normalizeSearch(item.product_code)}`
+    const haystack = searchKeyOf(item)
     return words.every(word => haystack.includes(word))
   })
 }

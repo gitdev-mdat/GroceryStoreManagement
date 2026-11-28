@@ -1,4 +1,4 @@
-import { Fragment, useState, useMemo, useEffect, useCallback } from 'react'
+import { Fragment, useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { formatDateDisplay } from '../components/FormatDate'
@@ -9,6 +9,7 @@ import ZoomableImageViewer from '../components/ZoomableImageViewer'
 import EditInvoiceDialog from '../components/EditInvoiceDialog'
 import { deleteInvoiceAtomic, fetchAllRows, friendlyInvoiceError } from '../lib/invoiceSave'
 import { normalizeSearch } from '../lib/priceBook'
+import { fetchQuery, getQueryState } from '../lib/queryCache'
 
 const PAGE_SIZE = 10
 
@@ -377,28 +378,42 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return
-    loadOldestInvoiceDate().then(oldest => setMonthOptions(generateMonthOptions(oldest))).catch(() => {})
+    fetchQuery('invoices:oldest', loadOldestInvoiceDate, { staleMs: 5 * 60_000 }).then(oldest => setMonthOptions(generateMonthOptions(oldest))).catch(() => {})
   }, [])
 
   const { showToast, ToastContainer } = useToast()
 
+  const fetchRequest = useRef(0)
   const fetchInvoices = useCallback(async () => {
     if (!isSupabaseConfigured()) { setLoading(false); return }
-    setLoading(true)
-    setInvoiceLoadError(null)
-    try {
-      const data = await loadInvoices({ linkedInvoiceId, filterMonth, filterType })
+    const requestId = ++fetchRequest.current // latest filter wins
+    // A month already opened in this session shows at once and is re-read in
+    // the background when stale; any invoice write clears these entries.
+    const key = loadInvoices === loadLiveInvoices ? `invoices:${linkedInvoiceId}|${filterMonth}|${filterType}` : null
+    const cached = key ? getQueryState(key).data : null
+    const show = (data) => {
       setInvoices(data)
       setLinkedInvoiceUnavailable(Boolean(linkedInvoiceId && !data.some(invoice => invoice.id === linkedInvoiceId)))
-      setPage(0)
-      setExpandedInvoiceId(null)
-      setInvoiceProducts([])
+    }
+    setPage(0)
+    setExpandedInvoiceId(null)
+    setInvoiceProducts([])
+    if (cached) { show(cached); setLoading(false) } else setLoading(true)
+    setInvoiceLoadError(null)
+    try {
+      const data = key
+        ? await fetchQuery(key, () => loadInvoices({ linkedInvoiceId, filterMonth, filterType }), { staleMs: 30_000 })
+        : await loadInvoices({ linkedInvoiceId, filterMonth, filterType })
+      if (requestId !== fetchRequest.current) return
+      // A background refresh only swaps the rows; it keeps the page and any open invoice.
+      if (data !== cached) show(data)
     } catch (err) {
+      if (requestId !== fetchRequest.current || cached) return // keep the cached list; it is retried on the next visit
       console.error('Lỗi fetch hóa đơn:', err)
       setInvoiceLoadError(err)
       showToast('Không thể tải danh sách hóa đơn.', 'error')
     } finally {
-      setLoading(false)
+      if (requestId === fetchRequest.current) setLoading(false)
     }
   }, [filterMonth, filterType, linkedInvoiceId, loadInvoices])
 

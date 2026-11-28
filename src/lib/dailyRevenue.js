@@ -46,6 +46,13 @@ export function shiftMonth(ym, delta) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`
 }
 
+/** Same day number in another month, clamped (31/10 → 30/11). Used by the month arrows. */
+export function shiftMonthKeepDay(isoDate, delta) {
+  const ym = shiftMonth(monthOf(isoDate), delta)
+  const [y, m] = ym.split('-').map(Number)
+  return isoFromParts(y, m, Math.min(Number(isoDate.slice(8, 10)), daysInMonth(y, m)))
+}
+
 /** Half-open range [from, to) covering a whole month, for range queries. */
 export function monthRange(ym) {
   return { from: `${ym}-01`, to: `${shiftMonth(ym, 1)}-01` }
@@ -138,6 +145,42 @@ function asError(error) {
 }
 
 const REVENUE_FIELDS = 'id, sale_date, total_amount, notes'
+
+/**
+ * Index one month of rows by date for O(1) lookups (built once per load, O(n)).
+ * More than one row for a date breaks the one-day-one-row rule; such dates are
+ * reported in `conflicts` and never silently collapsed into one value.
+ */
+export function indexMonthRows(ym, rows = []) {
+  const byDate = new Map()
+  const conflicts = []
+  for (const row of rows) {
+    if (!row?.sale_date) continue
+    if (byDate.has(row.sale_date)) {
+      if (!conflicts.includes(row.sale_date)) conflicts.push(row.sale_date)
+      continue
+    }
+    byDate.set(row.sale_date, row)
+  }
+  return { ym, rows, byDate, conflicts }
+}
+
+/** Replace (or add) the confirmed row of one day in an indexed month. */
+export function withSavedRow(month, saved) {
+  const others = (month?.rows || []).filter(row => row.sale_date !== saved.sale_date)
+  const rows = [...others, saved].sort((a, b) => a.sale_date.localeCompare(b.sale_date))
+  return indexMonthRows(month?.ym || monthOf(saved.sale_date), rows)
+}
+
+export function withoutDay(month, isoDate) {
+  return indexMonthRows(month.ym, month.rows.filter(row => row.sale_date !== isoDate))
+}
+
+export const revenueMonthKey = (ym) => `sales-month:${ym}`
+
+export async function loadRevenueMonth(client, ym) {
+  return indexMonthRows(ym, await fetchMonthRevenue(client, ym))
+}
 
 export async function fetchMonthRevenue(client, ym) {
   const { from, to } = monthRange(ym)
