@@ -181,9 +181,9 @@ export default function DailyRevenueHome({ onOpen }) {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-start">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:grid-rows-[auto_1fr] lg:items-start">
         {/* Entry card */}
-        <form onSubmit={handleSave} className="rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:p-5 lg:sticky lg:top-4" aria-label="Ghi doanh thu">
+        <form onSubmit={handleSave} className="rounded-xl border border-slate-200 bg-white p-4 shadow-card sm:p-5 lg:col-start-1 lg:row-start-1" aria-label="Ghi doanh thu">
           <div className="flex items-center gap-2">
             <button type="button" aria-label="Ngày trước" onClick={() => selectDate(shiftDate(date, -1))} className="hk-icon-btn">
               <ChevronLeft size={20} />
@@ -304,8 +304,32 @@ export default function DailyRevenueHome({ onOpen }) {
           </div>
         </form>
 
+        {/* Wide screens: the days still to enter, one click away (same month data). */}
+        {dayReady && (
+          <section className="hidden rounded-xl border border-slate-200 bg-white p-4 shadow-card lg:col-start-1 lg:row-start-2 lg:block" aria-label="Ngày chưa ghi">
+            <h2 className="text-sm font-semibold text-slate-900">
+              {calendar.missing > 0 ? `Còn ${calendar.missing} ngày chưa ghi trong ${formatMonthVn(viewMonth).toLowerCase()}` : `Đã ghi đủ các ngày đã qua của ${formatMonthVn(viewMonth).toLowerCase()}`}
+            </h2>
+            {calendar.missing > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {calendar.days.filter(d => d.status === 'missing').map(d => (
+                  <button
+                    key={d.iso}
+                    type="button"
+                    onClick={() => selectDate(d.iso)}
+                    aria-pressed={d.iso === date}
+                    className={`h-9 rounded-lg border px-3 text-sm font-semibold tabular-nums ${d.iso === date ? 'border-brand-500 bg-brand-50 text-brand-700' : 'border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100'}`}
+                  >
+                    {formatDayVn(d.iso).slice(0, 5)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Month overview: always the month of the selected day. */}
-        <section className="rounded-xl border border-slate-200 bg-white shadow-card" aria-label="Doanh thu trong tháng">
+        <section className="rounded-xl border border-slate-200 bg-white shadow-card lg:col-start-2 lg:row-span-2 lg:row-start-1" aria-label="Doanh thu trong tháng">
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2">
             <button type="button" aria-label="Tháng trước" onClick={() => selectDate(shiftMonthKeepDay(date, -1))} className="hk-icon-btn">
               <ChevronLeft size={18} />
