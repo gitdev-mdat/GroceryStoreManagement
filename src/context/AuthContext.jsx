@@ -42,6 +42,9 @@ export function AuthProvider({ children }) {
   const userRef = useRef(null)
 
   const applyUser = useCallback((next) => {
+    // Same profile → keep the same object, so screens that depend on `user`
+    // (e.g. Tài khoản re-reading the profile on change) do not loop or re-render.
+    if (next && userRef.current && JSON.stringify(next) === JSON.stringify(userRef.current)) return
     userRef.current = next
     setUser(next)
     writeCachedProfile(next)
