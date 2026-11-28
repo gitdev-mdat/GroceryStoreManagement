@@ -5,6 +5,7 @@
 // or not at all.
 
 import { PRODUCT_RESOLUTION, canonicalNameKey, normalizeProductCode, normalizeUnitKey, preflightProductItems } from './productResolver.js'
+import { removeQueries } from './queryCache.js'
 
 export const PAGE_SIZE = 1000
 
@@ -103,6 +104,12 @@ export async function findDuplicateInvoice(client, invoiceNumber, totalAmount) {
   return data?.[0] || null
 }
 
+// Invoices feed the price list, the report and the invoice history: after a
+// confirmed write those cached screens are re-read (only the ones affected).
+function afterInvoiceWrite() {
+  removeQueries(key => key.startsWith('price-book:') || key.startsWith('report:') || key.startsWith('invoices:'))
+}
+
 export async function saveInvoiceAtomic(client, invoice, lines, { allowDuplicate = false } = {}) {
   const { data, error } = await client.rpc('save_invoice', {
     p_invoice: invoice,
@@ -111,6 +118,7 @@ export async function saveInvoiceAtomic(client, invoice, lines, { allowDuplicate
   })
   if (error) throw toError(error)
   if (!data || !['SAVED', 'DUPLICATE'].includes(data.status)) throw new Error('Máy chủ không xác nhận đã lưu hóa đơn.')
+  afterInvoiceWrite()
   return data
 }
 
@@ -118,6 +126,7 @@ export async function deleteInvoiceAtomic(client, invoiceId) {
   const { data, error } = await client.rpc('delete_invoice', { p_invoice_id: invoiceId })
   if (error) throw toError(error)
   if (data?.status !== 'DELETED') throw new Error('Máy chủ không xác nhận đã xóa hóa đơn.')
+  afterInvoiceWrite()
   return data
 }
 
@@ -125,6 +134,7 @@ export async function updateInvoiceHeader(client, invoiceId, header) {
   const { data, error } = await client.rpc('update_invoice_header', { p_invoice_id: invoiceId, p_invoice: header })
   if (error) throw toError(error)
   if (data?.status !== 'UPDATED') throw new Error('Máy chủ không xác nhận đã cập nhật hóa đơn.')
+  afterInvoiceWrite()
   return data
 }
 

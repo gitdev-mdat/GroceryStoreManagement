@@ -2,6 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, FileInput, Info, RefreshCw, ShoppingBag } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchFinancialSummary, formatReportCurrency, periodBounds, previousPeriod } from '../services/reportService';
+import { fetchQuery, getQueryState } from '../lib/queryCache';
+
+const reportKey = (p) => `report:${p.mode}:${p.value}`;
+const cachedSummary = (p, force = false) => fetchQuery(reportKey(p), () => fetchFinancialSummary(p), { staleMs: 30_000, force });
 
 const MODES = [['day', 'Ngày'], ['month', 'Tháng'], ['year', 'Năm']];
 const today = new Date();
@@ -41,19 +45,32 @@ export default function BaoCao({ canOpenLedger = true }) {
   const request = useRef(0);
   const selected = values[mode];
   const period = useMemo(() => { try { return periodBounds(mode, selected); } catch { return null; } }, [mode, selected]);
+  const forcedRefresh = useRef(0);
   const load = useCallback(async () => {
     if (!period) return;
     const id = ++request.current;
-    setState(previous => ({ loading: true, data: previous.data, error: false }));
+    const prevPeriod = previousPeriod(period.mode, period.value);
+    // Periods already opened in this session show at once; the cache re-reads
+    // them in the background when stale (and after any revenue save).
+    const cachedNow = getQueryState(reportKey(period)).data;
+    const force = forcedRefresh.current !== refresh;
+    forcedRefresh.current = refresh;
+    if (cachedNow && !force) setState({ loading: false, data: { ...cachedNow, previous: getQueryState(reportKey(prevPeriod)).data || null }, error: false });
+    else setState(previous => ({ loading: true, data: previous.data, error: false }));
     try {
       // Previous period is only for comparison; if it fails the main figures still show.
       const [data, previous] = await Promise.all([
-        fetchFinancialSummary(period),
-        fetchFinancialSummary(previousPeriod(period.mode, period.value)).catch(() => null),
+        cachedSummary(period, force),
+        cachedSummary(prevPeriod, force).catch(() => null),
       ]);
       if (id === request.current) setState({ loading: false, data: { ...data, previous }, error: false });
     }
-    catch { if (id === request.current) setState({ loading: false, data: null, error: true }); }
+    catch {
+      if (id !== request.current) return;
+      // A failed background refresh keeps the figures already on screen.
+      if (cachedNow && !force) setState(previous => ({ ...previous, loading: false }));
+      else setState({ loading: false, data: null, error: true });
+    }
   }, [period, refresh]);
   useEffect(() => { load(); }, [load]);
   const commitValue = (value) => setValues(previous => previous[mode] === value ? previous : { ...previous, [mode]: value });

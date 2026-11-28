@@ -1,19 +1,43 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { lazy, Suspense, useState, useEffect } from 'react'
 import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, ClipboardList, CalendarDays, Users } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
-import TonKhoDauNam from './pages/TonKhoDauNam'
 import HoSoS1A from './pages/HoSoS1A'
-import BaoCao from './pages/BaoCao'
-import HoaDonVAT from './pages/HoaDonVAT'
-import BangKeMuaVao from './pages/BangKeMuaVao'
-import NhatKyHoaDon from './pages/NhatKyHoaDon'
-import TraCuuGia from './pages/TraCuuGia'
-import TongHopThang from './pages/TongHopThang'
 import LoginPage from './pages/LoginPage'
 import RoleGuard from './components/RoleGuard'
-import AdminUsers from './pages/AdminUsers'
+
+// S1A (the owner's start screen) ships in the main bundle; every other screen
+// is downloaded the first time it is opened, then kept by the PWA cache.
+const loadBaoCao = () => import('./pages/BaoCao')
+const loadHoaDonVAT = () => import('./pages/HoaDonVAT')
+const loadNhatKyHoaDon = () => import('./pages/NhatKyHoaDon')
+const loadTraCuuGia = () => import('./pages/TraCuuGia')
+const TonKhoDauNam = lazy(() => import('./pages/TonKhoDauNam'))
+const BaoCao = lazy(loadBaoCao)
+const HoaDonVAT = lazy(loadHoaDonVAT)
+const BangKeMuaVao = lazy(() => import('./pages/BangKeMuaVao'))
+const NhatKyHoaDon = lazy(loadNhatKyHoaDon)
+const TraCuuGia = lazy(loadTraCuuGia)
+
+// Once the first screen is up and the phone is idle, fetch the code of the
+// other daily screens so opening them later does not wait for a download.
+function preloadDailyScreens() {
+  const run = () => [loadTraCuuGia, loadHoaDonVAT, loadNhatKyHoaDon, loadBaoCao].forEach(load => load().catch(() => {}))
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 5000 })
+  else setTimeout(run, 2000)
+}
+const TongHopThang = lazy(() => import('./pages/TongHopThang'))
+const AdminUsers = lazy(() => import('./pages/AdminUsers'))
+
+function PageLoading() {
+  return (
+    <div className="flex items-center justify-center gap-2 py-16 text-sm text-slate-500" role="status">
+      <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg>
+      Đang mở…
+    </div>
+  )
+}
 
 // Navigation is ordered by how often the household uses each screen.
 // Legacy S2A/inventory screens stay reachable under "Khác" for historical access.
@@ -118,6 +142,8 @@ function Dashboard() {
 
   useEffect(() => {
     setMobileOpen(false)
+    const timer = setTimeout(preloadDailyScreens, 1500)
+    return () => clearTimeout(timer)
   }, [])
 
   const toggleCollapse = () => {
@@ -241,6 +267,7 @@ function Dashboard() {
           <div className="app-body">
             <MobileTopbar onMenu={() => setMobileOpen(true)} />
 
+            <Suspense fallback={<PageLoading />}>
             <Routes>
               <Route path="/" element={<Navigate to={userRole === 'ADMIN' ? '/s1a' : '/hoa-don'} replace />} />
               <Route path="/ton-kho" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TonKhoDauNam /></RoleGuard>} />
@@ -254,6 +281,7 @@ function Dashboard() {
               <Route path="*" element={<Navigate to="/" replace />} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />
             </Routes>
+            </Suspense>
           </div>
           <MobileTabBar role={userRole} />
         </div>
@@ -274,7 +302,7 @@ export default function App() {
     return (
       <BrowserRouter>
         <main className="min-h-screen bg-slate-50 p-4 sm:p-6 lg:p-8">
-          <BaoCao />
+          <Suspense fallback={<PageLoading />}><BaoCao /></Suspense>
         </main>
       </BrowserRouter>
     )
