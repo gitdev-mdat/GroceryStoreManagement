@@ -3,6 +3,41 @@ import { useAuth } from '../context/AuthContext'
 import { getAllProfiles, createEmployee, updateProfileAsAdmin, updateProfile } from '../lib/supabase'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+// Same wording as the sidebar profile.
+const roleLabel = (role) => (role === 'ADMIN' ? 'Chủ hộ' : 'Nhân viên')
+
+// Phone layout: one card per account instead of a sideways-scrolling table.
+function UserCard({ user, currentUserId, onEdit, onToggleActive }) {
+  const isSelf = user.id === currentUserId
+  return (
+    <li className={`flex items-center gap-3 px-4 py-3 ${!user.is_active ? 'opacity-60' : ''}`}>
+      <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold text-white flex-shrink-0 ${user.role === 'ADMIN' ? 'bg-[#1e3a5f]' : 'bg-slate-400'}`}>
+        {user.full_name ? user.full_name.charAt(0).toUpperCase() : '?'}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm font-semibold text-slate-800">
+          {user.full_name || '(Không có tên)'}{isSelf && <span className="ml-1.5 text-xs font-medium text-sky-600">Bạn</span>}
+        </div>
+        <div className="truncate text-xs text-slate-500">{user.email}</div>
+        <div className="mt-0.5 text-xs text-slate-500">
+          {roleLabel(user.role)} · <span className={user.is_active ? 'text-emerald-700' : 'text-red-600'}>{user.is_active ? 'Hoạt động' : 'Đã khóa'}</span>
+        </div>
+      </div>
+      <button type="button" onClick={() => onEdit(user)} aria-label={`Sửa ${user.full_name || user.email}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100">✏️</button>
+      {!isSelf && (
+        <button
+          type="button"
+          onClick={() => onToggleActive(user)}
+          aria-label={user.is_active ? `Khóa ${user.full_name || user.email}` : `Mở khóa ${user.full_name || user.email}`}
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100"
+        >
+          {user.is_active ? '🔒' : '🔓'}
+        </button>
+      )}
+    </li>
+  )
+}
+
 function UserRow({ user, currentUserId, onEdit, onToggleActive }) {
   const isSelf = user.id === currentUserId
   return (
@@ -25,7 +60,7 @@ function UserRow({ user, currentUserId, onEdit, onToggleActive }) {
             ? 'bg-[#1e3a5f]/10 text-[#1e3a5f]'
             : 'bg-slate-100 text-slate-500'
         }`}>
-          {user.role === 'ADMIN' ? '⭐ ADMIN' : '👤 STAFF'}
+          {roleLabel(user.role)}
         </span>
       </td>
       <td className="px-4 py-3">
@@ -116,11 +151,11 @@ function EditUserModal({ user, onClose, onSave }) {
             <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5 rounded-xl">{error}</div>
           )}
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Email</label>
+            <label className="block text-sm font-medium text-slate-600 mb-1">Email</label>
             <div className="text-sm text-slate-700 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">{user.email}</div>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Họ và tên</label>
+            <label className="block text-sm font-medium text-slate-600 mb-1">Họ và tên</label>
             <input
               type="text"
               value={fullName}
@@ -130,18 +165,18 @@ function EditUserModal({ user, onClose, onSave }) {
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Vai trò</label>
+            <label className="block text-sm font-medium text-slate-600 mb-1">Vai trò</label>
             <select
               value={role}
               onChange={(e) => setRole(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20 bg-white"
             >
-              <option value="STAFF">👤 STAFF</option>
-              <option value="ADMIN">⭐ ADMIN</option>
+              <option value="STAFF">Nhân viên</option>
+              <option value="ADMIN">Chủ hộ (quản trị)</option>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Trạng thái</label>
+            <label className="block text-sm font-medium text-slate-600 mb-1">Trạng thái</label>
             <select
               value={String(isActive)}
               onChange={(e) => setIsActive(e.target.value === 'true')}
@@ -201,29 +236,29 @@ function CreateEmployeeModal({ onClose, onCreated }) {
               <div className="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-2.5 rounded-xl">{error}</div>
             )}
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Họ và tên</label>
+              <label className="block text-sm font-medium text-slate-600 mb-1">Họ và tên</label>
               <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20"
                 placeholder="Nguyễn Văn A" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-slate-600 mb-1">Email</label>
               <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20"
                 placeholder="nv@example.com" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Mật khẩu</label>
+              <label className="block text-sm font-medium text-slate-600 mb-1">Mật khẩu</label>
               <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20"
                 placeholder="Tối thiểu 6 ký tự" minLength={6} />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5">Vai trò</label>
+              <label className="block text-sm font-medium text-slate-600 mb-1">Vai trò</label>
               <select value={role} onChange={(e) => setRole(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20 bg-white">
-                <option value="STAFF">👤 STAFF</option>
-                <option value="ADMIN">⭐ ADMIN</option>
+                <option value="STAFF">Nhân viên</option>
+                <option value="ADMIN">Chủ hộ (quản trị)</option>
               </select>
             </div>
           </div>
@@ -317,19 +352,19 @@ export default function AdminUsers() {
   }
 
   return (
-    <div className="p-6 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
+    <div className="max-w-5xl mx-auto sm:pt-2">
+      {/* Header (phone header already shows "Tài khoản") */}
+      <div className="flex items-center justify-between gap-3 mb-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-800">Quản lý người dùng</h1>
-          <p className="text-sm text-slate-400 mt-0.5">{allUsers.length} tài khoản</p>
+          <h1 className="hidden text-2xl font-bold text-slate-900 sm:block">Tài khoản</h1>
+          <p className="text-sm text-slate-500 sm:mt-0.5">{allUsers.length} tài khoản</p>
         </div>
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#1e3a5f] text-white text-sm font-bold hover:bg-[#16304f] transition-colors shadow-sm"
+          className="flex min-h-11 items-center gap-2 whitespace-nowrap px-4 py-2.5 rounded-xl bg-[#1e3a5f] text-white text-sm font-bold hover:bg-[#16304f] transition-colors shadow-sm"
         >
-          <span>＋</span> Tạo nhân viên
+          <span>＋</span> Thêm nhân viên
         </button>
       </div>
 
@@ -348,7 +383,7 @@ export default function AdminUsers() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Tìm theo tên hoặc email..."
-          className="w-full max-w-sm rounded-xl border border-slate-200 px-4 py-2.5 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20"
+          className="h-11 w-full sm:max-w-sm rounded-xl border border-slate-200 px-4 text-sm outline-none focus:border-[#1e3a5f] focus:ring-1 focus:ring-[#1e3a5f]/20"
         />
       </div>
 
@@ -365,7 +400,13 @@ export default function AdminUsers() {
             <span>{search ? 'Không tìm thấy kết quả phù hợp.' : 'Chưa có tài khoản nào.'}</span>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <>
+          <ul className="divide-y divide-slate-100 md:hidden">
+            {filtered.map((u) => (
+              <UserCard key={u.id} user={u} currentUserId={currentUser?.id} onEdit={setEditTarget} onToggleActive={setConfirmTarget} />
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200">
@@ -390,6 +431,7 @@ export default function AdminUsers() {
               </tbody>
             </table>
           </div>
+          </>
         )}
       </div>
 

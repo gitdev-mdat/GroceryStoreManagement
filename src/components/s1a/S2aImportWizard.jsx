@@ -608,10 +608,10 @@ export default function S2aImportWizard({ onBack }) {
         </button>
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Nhập dữ liệu lịch sử
+            Nhập sổ cũ
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Chuyển dữ liệu từ sổ S2A cũ sang S1A
+            Đọc file PDF sổ S2A cũ thành doanh thu từng ngày. File gốc không bị thay đổi.
           </p>
         </div>
       </div>
@@ -638,21 +638,11 @@ export default function S2aImportWizard({ onBack }) {
 
       {step === STEP.SELECT_FILES && (
         <>
-          {/* Introduction */}
-          <div className="mb-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
-            <p className="text-sm text-slate-600">
-              Ứng dụng sẽ đọc các file sổ S2A cũ và tổng hợp thành doanh thu theo ngày trong S1A.
-            </p>
-            <p className="mt-2 text-xs text-slate-400">
-              File gốc của bạn không bị thay đổi.
-            </p>
-          </div>
-
           {/* Upload area */}
           <div
             className={`
               relative mb-5 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed
-              p-8 text-center transition-all duration-200 cursor-pointer select-none
+              p-6 text-center transition-all duration-200 cursor-pointer select-none
               ${isDragOver
                 ? 'border-brand-400 bg-brand-50'
                 : 'border-slate-200 bg-white hover:border-brand-300 hover:bg-brand-50/30'
@@ -685,7 +675,7 @@ export default function S2aImportWizard({ onBack }) {
 
             <p className="text-sm font-semibold text-slate-700">Chọn tệp PDF</p>
             <p className="mt-1 text-xs text-slate-400">
-              Bạn cũng có thể kéo thả tệp vào đây khi dùng máy tính.
+              hoặc kéo thả tệp vào đây
             </p>
           </div>
 
@@ -751,7 +741,7 @@ export default function S2aImportWizard({ onBack }) {
           )}
 
           {/* Primary action */}
-          <div className="rounded-2xl border border-slate-200 bg-white p-4">
+          <div>
             <button
               type="button"
               disabled={!hasFiles}
@@ -765,10 +755,7 @@ export default function S2aImportWizard({ onBack }) {
               `}
               aria-disabled={!hasFiles}
             >
-              <span className="text-sm font-semibold">Phân tích dữ liệu</span>
-              <span className="text-xs text-brand-200">
-                {files.length} tệp PDF
-              </span>
+              <span className="text-sm font-semibold">Đọc dữ liệu{hasFiles ? ` (${files.length} tệp)` : ''}</span>
             </button>
           </div>
         </>

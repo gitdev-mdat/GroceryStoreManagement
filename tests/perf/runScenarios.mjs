@@ -147,7 +147,7 @@ async function main() {
     await page.waitForFunction(() => /Thử lại/.test(document.body.innerText), null, { timeout: 15000 })
     const v = await amountValue(page)
     const body = await text(page)
-    check('F1 failed month load is not shown as "no revenue"', !/Ngày này chưa có doanh thu/.test(body) && v.disabled, `disabled=${v.disabled}`)
+    check('F1 failed month load is not shown as "no revenue"', !/chưa (có|ghi) doanh thu/i.test(body) && v.disabled, `disabled=${v.disabled}`)
     offline = false
     await page.click('button:has-text("Thử lại")')
     await waitReady(page)

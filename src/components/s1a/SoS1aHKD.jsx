@@ -137,16 +137,16 @@ export default function SoS1aHKD({ onBack, initialMonth, initialPeriod: mode, in
         {period.mode !== 'year' && (
           <p className="flex items-start gap-2 text-xs text-slate-500">
             <Info size={14} className="mt-0.5 shrink-0" />
-            Doanh thu được thông báo với cơ quan thuế theo năm. Sổ tháng, quý dùng để theo dõi và đối chiếu.
+            Sổ tháng, quý để theo dõi. Thông báo thuế làm theo năm.
           </p>
         )}
         {ready && completeness && completeness.missing > 0 && !isFuturePeriod && (
           <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <span>
-              Còn {completeness.missing} ngày chưa ghi doanh thu trong kỳ này
-              {completeness.first.length ? ` (ví dụ ${completeness.first.map(d => d.slice(8, 10) + '/' + d.slice(5, 7)).join(', ')}${completeness.missing > completeness.first.length ? '…' : ''})` : ''}.
-              Sổ chỉ in những ngày đã ghi.
+              Còn {completeness.missing} ngày chưa ghi
+              {completeness.first.length ? ` (${completeness.first.map(d => d.slice(8, 10) + '/' + d.slice(5, 7)).join(', ')}${completeness.missing > completeness.first.length ? '…' : ''})` : ''}.
+              Sổ chỉ in ngày đã ghi.
             </span>
           </p>
         )}

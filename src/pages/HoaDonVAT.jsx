@@ -49,11 +49,11 @@ function sanitizeErrorMessage(err) {
   }
   // 429 / Rate limit
   if (/429|RATE_LIMIT|Too Many Requests/i.test(raw)) {
-    return 'Hệ thống Gemini đang quá tải (Mã: 429). Vui lòng đợi vài giây và thử lại.'
+    return 'Máy chủ đọc hóa đơn đang quá tải (mã 429). Đợi vài giây rồi thử lại.'
   }
   // 503 / Overload
   if (/503|UNAVAILABLE|overloaded|high demand|busy/i.test(raw)) {
-    return 'Máy chủ Gemini đang bận (Mã: 503). Hệ thống đang tự động thử lại...'
+    return 'Máy chủ đọc hóa đơn đang bận (mã 503). Đang tự thử lại...'
   }
   // Abort / timeout
   if (/abort|timeout|Quét OCR bị gián đoạn/i.test(raw)) {
@@ -230,17 +230,17 @@ function dataUrlToBlob(dataUrl) {
 
 const OCR_STATUS_TEXTS = [
   'Đang nén ảnh...',
-  'Đang gửi hóa đơn cho Gemini...',
-  'Gemini đang bóc tách sản phẩm...',
-  'Đang tính toán biến động giá...',
+  'Đang gửi ảnh...',
+  'Đang đọc các dòng hàng...',
+  'Đang so giá...',
 ]
 
 function getOcrStatusText(attempt, stage) {
   if (stage === 'retry') {
-    return `Hệ thống đang bận, đang tự động thử lại lần ${attempt}/${MAX_RETRIES}...`
+    return `Máy chủ bận, đang thử lại (${attempt}/${MAX_RETRIES})...`
   }
   if (stage === 'fallback') {
-    return '🤖 Hệ thống bận, đang chuyển sang bộ não dự phòng để quét lại hóa đơn...'
+    return 'Máy chủ bận, đang thử đọc lại...'
   }
   const idx = Math.max(0, Math.min(OCR_STATUS_TEXTS.length - 1, attempt - 1))
   return OCR_STATUS_TEXTS[idx]
@@ -750,7 +750,7 @@ export default function HoaDonVAT() {
 
     setIsLoadingOCR(true)
     setError('')
-    setOcrMessage('Đang quét hóa đơn bằng AI...')
+    setOcrMessage('Đang đọc hóa đơn...')
     setRetryableError(null)
 
     let lastError = null
@@ -1111,8 +1111,9 @@ export default function HoaDonVAT() {
     <div className="flex flex-col h-full">
 
       {/* ── PAGE HEADER ── */}
-      <div className="flex flex-col gap-3 mb-4 flex-shrink-0 lg:flex-row lg:items-center lg:justify-between">
-        <h1 className="text-xl font-bold text-brand-700 m-0 lg:text-2xl">Nhập hóa đơn</h1>
+      <div className="flex flex-col gap-3 mb-3 flex-shrink-0 sm:mb-4 lg:flex-row lg:items-center lg:justify-between">
+        {/* Phone header already shows the page name. */}
+        <h1 className="hidden text-2xl font-bold text-slate-900 m-0 sm:block">Nhập hóa đơn</h1>
 
         {/* Tab Switcher — Invoice Type */}
         <div className="flex items-center gap-2">
@@ -1154,7 +1155,7 @@ export default function HoaDonVAT() {
           <div
             id="invoice-dropzone"
             className={`relative rounded-2xl border-2 flex flex-col items-center justify-center text-center transition-all duration-200 overflow-hidden
-              h-[200px] lg:h-auto lg:flex-1 lg:min-h-[340px] ${isLoadingOCR
+              h-[120px] sm:h-[200px] lg:h-auto lg:flex-1 lg:min-h-[340px] ${isLoadingOCR
                 ? 'border-blue-300 bg-blue-50/60 animate-pulse'
                 : imageFile
                   ? 'border-slate-200 bg-slate-50'
@@ -1180,9 +1181,9 @@ export default function HoaDonVAT() {
 
             {isLoadingOCR ? (
               <div className="flex flex-col items-center gap-3 px-6">
-                <div className="h-12 w-12 rounded-full border-4 border-blue-100 border-t-[#1e3a5f] animate-spin" />
-                <p className="text-sm font-semibold text-[#1e3a5f]">🤖 Gemini đang phân tích...</p>
-                <p className="text-xs text-slate-400">{ocrMessage || 'Vui lòng đợi trong giây lát'}</p>
+                <div className="h-9 w-9 rounded-full border-4 border-blue-100 border-t-[#1e3a5f] animate-spin sm:h-12 sm:w-12" />
+                <p className="text-sm font-semibold text-[#1e3a5f]">Đang đọc hóa đơn...</p>
+                {ocrMessage && ocrMessage !== 'Đang đọc hóa đơn...' && <p className="text-xs text-slate-500">{ocrMessage}</p>}
               </div>
             ) : imageFile ? (
               <div className="flex flex-col items-center gap-3 w-full h-full p-3">
@@ -1218,15 +1219,14 @@ export default function HoaDonVAT() {
                 </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center gap-3 px-8">
-                <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center text-3xl shadow-inner">
-                  📤
+              <div className="flex flex-col items-center gap-2 px-6 sm:gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-2xl shadow-inner sm:h-16 sm:w-16 sm:rounded-2xl sm:text-3xl">
+                  📷
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-slate-700">Kéo thả ảnh hóa đơn vào đây</p>
-                  <p className="text-xs text-slate-400 mt-1">hoặc nhấp để chọn file</p>
+                  <p className="text-sm font-semibold text-slate-700">Chụp hoặc chọn ảnh hóa đơn</p>
+                  <p className="text-xs text-slate-400 mt-1 hidden sm:block">hoặc kéo thả ảnh vào đây</p>
                 </div>
-                <span className="text-xs text-slate-400 bg-slate-100 px-3 py-1 rounded-full">JPG · PNG · PDF</span>
               </div>
             )}
           </div>
@@ -1249,9 +1249,9 @@ export default function HoaDonVAT() {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
 
             {/* Card Header */}
-            <div className="px-5 py-3.5 border-b border-slate-100 flex-shrink-0 lg:px-6 lg:py-4">
+            <div className="px-4 py-3 border-b border-slate-100 flex-shrink-0 sm:px-5 sm:py-3.5 lg:px-6 lg:py-4">
               <h2 className="text-base font-bold text-slate-800 m-0">
-                {invoiceType === 'VAT' ? 'Thông tin hóa đơn VAT' : 'Thông tin hóa đơn bán lẻ'}
+                Thông tin hóa đơn
               </h2>
               {isLoadingOCR && (
                 <div className="flex items-center gap-2 mt-2">
@@ -1262,16 +1262,16 @@ export default function HoaDonVAT() {
             </div>
 
             {/* Form Body */}
-            <div className="flex-1 overflow-y-auto px-5 py-4 lg:px-6 lg:py-5">
+            <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5 lg:px-6 lg:py-5">
               <form id="vat-form" onSubmit={handleSaveAll}>
 
                 {/* ─── VAT FORM ─── */}
                 {invoiceType === 'VAT' && (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 lg:gap-4">
 
                     {/* Row 1: Tên NCC — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Tên nhà cung cấp / Công ty
                       </label>
                       {isLoadingOCR
@@ -1293,9 +1293,9 @@ export default function HoaDonVAT() {
                     </div>
 
                     {/* Row 2: MST | Ngày xuất VAT */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3 lg:gap-4">
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
                           Mã số thuế đối tác
                         </label>
                         {isLoadingOCR
@@ -1316,8 +1316,8 @@ export default function HoaDonVAT() {
                         }
                       </div>
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-                          Ngày xuất VAT <span className="text-red-500 normal-case font-bold">*</span>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
+                          Ngày xuất VAT <span className="text-red-500 font-bold">*</span>
                         </label>
                         {isLoadingOCR
                           ? <div className="h-10 rounded-lg bg-slate-200 animate-pulse" />
@@ -1342,9 +1342,9 @@ export default function HoaDonVAT() {
                     </div>
 
                     {/* Row 3: Ký hiệu | Số HĐ */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3 lg:gap-4">
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
                           Ký hiệu hóa đơn
                         </label>
                         {isLoadingOCR
@@ -1365,7 +1365,7 @@ export default function HoaDonVAT() {
                         }
                       </div>
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
                           Số hóa đơn
                         </label>
                         {isLoadingOCR
@@ -1389,7 +1389,7 @@ export default function HoaDonVAT() {
 
                     {/* Row 4: Số tiền — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Số tiền (VND)
                       </label>
                       {isLoadingOCR
@@ -1410,7 +1410,7 @@ export default function HoaDonVAT() {
 
                     {/* Row 5: Ghi chú — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Ghi chú
                       </label>
                       {isLoadingOCR
@@ -1431,11 +1431,11 @@ export default function HoaDonVAT() {
 
                 {/* ─── RETAIL FORM ─── */}
                 {invoiceType === 'RETAIL' && (
-                  <div className="flex flex-col gap-4">
+                  <div className="flex flex-col gap-3 lg:gap-4">
 
                     {/* Row 1: Tên cửa hàng — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Nơi mua hàng / Tên cửa hàng
                       </label>
                       {isLoadingOCR
@@ -1457,9 +1457,9 @@ export default function HoaDonVAT() {
                     </div>
 
                     {/* Row 2: Số phiếu | Ngày xuất */}
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    <div className="grid grid-cols-2 gap-3 lg:gap-4">
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
                           Số phiếu / Mã đơn
                         </label>
                         {isLoadingOCR
@@ -1480,8 +1480,8 @@ export default function HoaDonVAT() {
                         }
                       </div>
                       <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
-                          Ngày xuất hóa đơn <span className="text-red-500 normal-case font-bold">*</span>
+                        <label className="block text-sm font-medium text-slate-600 mb-1">
+                          Ngày xuất hóa đơn <span className="text-red-500 font-bold">*</span>
                         </label>
                         {isLoadingOCR
                           ? <div className="h-10 rounded-lg bg-slate-200 animate-pulse" />
@@ -1507,7 +1507,7 @@ export default function HoaDonVAT() {
 
                     {/* Row 3: Số tiền — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Số tiền (VND)
                       </label>
                       {isLoadingOCR
@@ -1528,7 +1528,7 @@ export default function HoaDonVAT() {
 
                     {/* Row 4: Ghi chú — full width */}
                     <div className={`form-group m-0 ${isLoadingOCR ? 'opacity-50 pointer-events-none' : ''}`}>
-                      <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+                      <label className="block text-sm font-medium text-slate-600 mb-1">
                         Ghi chú
                       </label>
                       {isLoadingOCR
@@ -1559,30 +1559,30 @@ export default function HoaDonVAT() {
             )}
 
             {/* ── Card Footer: Action Buttons ── */}
-            <div className="px-5 py-4 border-t border-slate-100 flex flex-col gap-2 flex-shrink-0 bg-slate-50/50 rounded-b-2xl sm:flex-row sm:items-center sm:justify-end sm:gap-3 lg:px-6">
+            <div className="px-4 py-3 border-t border-slate-100 flex flex-row items-center gap-2 flex-shrink-0 bg-slate-50/50 rounded-b-2xl sm:justify-end sm:gap-3 sm:px-5 sm:py-4 lg:px-6">
               <button
                 type="button"
                 id="btn-cancel"
-                className="w-full sm:w-auto px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all duration-150 shadow-sm min-h-[48px] sm:min-h-0"
+                className="px-5 py-3 sm:py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-all duration-150 shadow-sm min-h-[48px] sm:min-h-0"
                 onClick={resetForm}
                 disabled={isLoadingOCR || isSaving}
               >
-                Hủy bỏ
+                Hủy
               </button>
               <button
                 type="submit"
                 id="btn-save"
                 form="vat-form"
-                className="w-full sm:w-auto px-6 py-3 sm:py-2.5 rounded-xl text-sm font-semibold text-white bg-[#1e3a5f] hover:bg-[#16304f] active:bg-[#0f2340] transition-all duration-150 shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 min-h-[48px] sm:min-h-0"
+                className="flex-1 sm:flex-none px-6 py-3 sm:py-2.5 rounded-xl text-sm font-semibold text-white bg-[#1e3a5f] hover:bg-[#16304f] active:bg-[#0f2340] transition-all duration-150 shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 min-h-[48px] sm:min-h-0"
                 disabled={isLoadingOCR || isSaving}
               >
                 {isSaving ? (
                   <>
                     <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Đang đồng bộ...
+                    Đang lưu...
                   </>
                 ) : (
-                  <>Xác nhận lưu</>
+                  <>Lưu hóa đơn</>
                 )}
               </button>
             </div>
@@ -1595,12 +1595,12 @@ export default function HoaDonVAT() {
         <div className="card mt-5 flex-shrink-0">
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-base font-bold text-slate-800 m-0">
-              Danh sách mặt hàng bóc tách
+              Mặt hàng
               <span className="ml-2 inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#1e3a5f] text-white text-xs font-bold">
                 {editableItems.length}
               </span>
             </h2>
-            <span className="text-xs text-slate-400 hidden sm:block">Chỉnh sửa trực tiếp trước khi lưu</span>
+            <span className="text-xs text-slate-400 hidden sm:block">Sửa trực tiếp trước khi lưu</span>
           </div>
           {/* ── MOBILE CARD LIST (hidden on lg+) ── */}
           <div className="flex flex-col gap-3 lg:hidden">
@@ -1631,27 +1631,27 @@ export default function HoaDonVAT() {
                   <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
                     {/* ĐVT */}
                     <div className="flex flex-col gap-1">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">ĐVT</span>
+                      <span className="text-xs text-slate-500">ĐVT</span>
                       <input
                         type="text"
                         value={item.don_vi_tinh || ''}
                         onChange={(e) => handleProductFieldChange(idx, 'don_vi_tinh', e.target.value)}
-                        className="text-sm font-medium text-slate-700 bg-transparent border-0 outline-none focus:ring-1 focus:ring-[#1e3a5f]/30 rounded px-1 w-full"
+                        className="h-9 text-sm font-medium text-slate-700 bg-transparent border-0 border-b border-dashed border-slate-300 outline-none focus:ring-1 focus:ring-[#1e3a5f]/30 rounded-none px-1 w-full"
                       />
                     </div>
                     {/* Giá nhập */}
                     <div className="flex flex-col gap-1">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Giá nhập</span>
+                      <span className="text-xs text-slate-500">Giá nhập</span>
                       <input
                         type="text"
                         value={price.toLocaleString('vi-VN')}
                         onChange={(e) => handleProductFieldChange(idx, 'don_gia_sau_vat', e.target.value)}
-                        className="text-sm font-medium text-slate-700 bg-transparent border-0 outline-none focus:ring-1 focus:ring-[#1e3a5f]/30 rounded px-1 w-full"
+                        className="h-9 text-sm font-medium text-slate-700 bg-transparent border-0 border-b border-dashed border-slate-300 outline-none focus:ring-1 focus:ring-[#1e3a5f]/30 rounded-none px-1 w-full"
                       />
                     </div>
                     {/* Giá bán đề xuất */}
                     <div className="flex flex-col gap-1">
-                      <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wide">Giá bán</span>
+                      <span className="text-xs text-slate-500">Giá bán</span>
                       <span className="text-sm font-bold text-emerald-600 px-1">
                         {suggested.toLocaleString('vi-VN')}
                       </span>
@@ -1734,6 +1734,17 @@ export default function HoaDonVAT() {
                 })}
               </tbody>
             </table>
+          </div>
+          {/* Long lists push the form's button off screen: repeat the same submit here. */}
+          <div className="mt-3 flex justify-end border-t border-slate-100 pt-3">
+            <button
+              type="submit"
+              form="vat-form"
+              disabled={isLoadingOCR || isSaving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e3a5f] px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-[#16304f] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:py-2.5 min-h-[48px] sm:min-h-0"
+            >
+              {isSaving ? 'Đang lưu...' : 'Lưu hóa đơn'}
+            </button>
           </div>
         </div>
       )}

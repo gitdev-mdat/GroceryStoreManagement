@@ -530,7 +530,8 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
         <div className="flex flex-col gap-3 mb-4 lg:flex-row lg:items-center">
 
           {/* Search — expands on desktop */}
-          <div className="relative lg:flex-1">
+          <div className="flex items-center gap-2 lg:flex-1">
+          <div className="relative flex-1">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
               <IconSearch />
             </span>
@@ -538,8 +539,8 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               type="text"
               value={query}
               onChange={(e) => { setQuery(e.target.value); setPage(0) }}
-              placeholder="Tìm theo tên công ty, MST, số hóa đơn..."
-              className="w-full pl-9 pr-8 py-2.5 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] hover:border-slate-300 transition"
+              placeholder="Tìm công ty, MST, số hóa đơn"
+              className="h-11 w-full pl-9 pr-8 rounded-lg border border-slate-200 bg-white text-sm text-slate-800 placeholder-slate-400 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] hover:border-slate-300 transition"
             />
             {query && (
               <button
@@ -551,12 +552,24 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               </button>
             )}
           </div>
+            {/* Refresh */}
+            <button
+              type="button"
+              onClick={fetchInvoices}
+              disabled={loading}
+              aria-label="Tải lại"
+              title="Tải lại"
+              className="hk-icon-btn h-11 w-11 shrink-0"
+            >
+              <IconRefresh />
+            </button>
+          </div>
 
           {/* Right-side controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-[400px]:flex-nowrap">
 
             {/* Month dropdown */}
-            <div className="relative basis-full sm:basis-auto">
+            <div className="relative min-w-0 basis-full min-[400px]:basis-auto min-[400px]:flex-1 sm:flex-none">
               <select
                 value={filterMonth}
                 onChange={(e) => setFilterMonth(e.target.value)}
@@ -593,17 +606,6 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               ))}
             </div>
 
-            {/* Refresh */}
-            <button
-              type="button"
-              onClick={fetchInvoices}
-              disabled={loading}
-              aria-label="Tải lại"
-              title="Tải lại"
-              className="hk-icon-btn h-10 w-10"
-            >
-              <IconRefresh />
-            </button>
           </div>
         </div>
 
@@ -747,46 +749,37 @@ export default function NhatKyHoaDon({ loadInvoices = loadLiveInvoices, loadInvo
               const s = row.suppliers || {}
               const isExpanded = expandedInvoiceId === row.id
               const displayName = s.company_name || null
-              const displayMst = cleanStr(s.tax_code)
               const displayInvoiceNumber = cleanStr(row.invoice_number) || cleanStr(row.serial_number)
 
               return (
                 <div key={row.id} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
 
-                  {/* Top: Date + Amount */}
-                  <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100 bg-slate-50/60">
-                    <span className="text-xs text-slate-500 tabular-nums font-medium">
-                      {row.issue_date ? formatDateDisplay(row.issue_date) : '—'}
-                    </span>
-                    <span className="text-sm font-bold text-emerald-600 tabular-nums">
-                      {formatVndExact(Number(row.total_amount) || 0)}
-                    </span>
-                  </div>
-
-                  {/* Body */}
-                  <div className="px-4 py-3 space-y-2">
-                    <div className="font-semibold text-slate-900 text-sm leading-snug">
-                      {displayName || cleanStr(row.notes) || <span className="text-slate-400 italic font-normal text-xs">Mua lẻ (không ghi nơi mua)</span>}
+                  {/* Who, how much, when: enough to tell invoices apart at a glance. */}
+                  <div className="px-4 pt-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0 font-semibold text-slate-900 text-sm leading-snug">
+                        {displayName || cleanStr(row.notes) || <span className="text-slate-400 italic font-normal text-xs">Mua lẻ (không ghi nơi mua)</span>}
+                      </div>
+                      <span className="shrink-0 text-sm font-bold text-emerald-600 tabular-nums">
+                        {formatVndExact(Number(row.total_amount) || 0)}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                      <span className="tabular-nums">{row.issue_date ? formatDateDisplay(row.issue_date) : '—'}</span>
                       {displayInvoiceNumber && (
-                        <span className="text-xs text-slate-500">
-                          Số HĐ: <span className="font-semibold text-slate-700 tabular-nums">{displayInvoiceNumber}</span>
-                        </span>
-                      )}
-                      {displayMst && (
-                        <span className="text-xs text-slate-400 tabular-nums">MST: {displayMst}</span>
+                        <span>Số HĐ <span className="font-semibold text-slate-700 tabular-nums">{displayInvoiceNumber}</span></span>
                       )}
                       <TypeBadge type={row.invoice_type} />
                     </div>
                   </div>
 
-                  {/* Footer */}
-                  <div className="flex items-center justify-between px-4 py-2.5 border-t border-slate-100 bg-slate-50/40">
+                  {/* Actions */}
+                  <div className="flex items-center justify-between px-2 pb-1">
                     <button
                       type="button"
                       onClick={() => handleToggleExpand(row.id)}
-                      className="text-xs font-semibold text-[#1e3a5f] hover:text-[#16304f] transition-colors"
+                      aria-expanded={isExpanded}
+                      className="min-h-[40px] px-2 text-xs font-semibold text-[#1e3a5f] hover:text-[#16304f] transition-colors"
                     >
                       {isExpanded ? 'Thu gọn' : 'Xem chi tiết'}
                     </button>
