@@ -1,0 +1,181 @@
+// S1A daily revenue: one calendar day = one row in `sales_tickets`.
+// All date handling works on plain 'YYYY-MM-DD' strings so that no timezone
+// conversion can move a revenue entry to another day.
+
+import { roundToThousands } from './money.js'
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/
+const ISO_MONTH = /^(\d{4})-(\d{2})$/
+
+const pad = (n) => String(n).padStart(2, '0')
+
+export function isoFromParts(year, month, day) {
+  return `${year}-${pad(month)}-${pad(day)}`
+}
+
+export function isValidIsoDate(value) {
+  const match = ISO_DATE.exec(String(value || ''))
+  if (!match) return false
+  const [, y, m, d] = match.map(Number)
+  return m >= 1 && m <= 12 && d >= 1 && d <= daysInMonth(y, m)
+}
+
+export function daysInMonth(year, month) {
+  return new Date(Number(year), Number(month), 0).getDate()
+}
+
+/** Today's date in the device's local time zone (the shop is in Asia/Saigon). */
+export function todayIso(now = new Date()) {
+  return isoFromParts(now.getFullYear(), now.getMonth() + 1, now.getDate())
+}
+
+export function monthOf(isoDate) {
+  return String(isoDate || '').slice(0, 7)
+}
+
+export function shiftDate(isoDate, days) {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  const date = new Date(y, m - 1, d + days)
+  return isoFromParts(date.getFullYear(), date.getMonth() + 1, date.getDate())
+}
+
+export function shiftMonth(ym, delta) {
+  const match = ISO_MONTH.exec(ym)
+  if (!match) throw new Error('INVALID_MONTH')
+  const date = new Date(Number(match[1]), Number(match[2]) - 1 + delta, 1)
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`
+}
+
+/** Half-open range [from, to) covering a whole month, for range queries. */
+export function monthRange(ym) {
+  return { from: `${ym}-01`, to: `${shiftMonth(ym, 1)}-01` }
+}
+
+export function formatDayVn(isoDate) {
+  const match = ISO_DATE.exec(String(isoDate || ''))
+  if (!match) return ''
+  return `${match[3]}/${match[2]}/${match[1]}`
+}
+
+export function formatMonthVn(ym) {
+  const match = ISO_MONTH.exec(String(ym || ''))
+  if (!match) return ''
+  return `Tháng ${match[2]}/${match[1]}`
+}
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy']
+export function weekdayVn(isoDate) {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return WEEKDAYS[new Date(y, m - 1, d).getDay()]
+}
+
+/** Fixed accounting description ("Diễn giải") — users never type it. */
+export function buildRevenueNote(isoDate) {
+  const day = formatDayVn(isoDate)
+  return `Doanh thu bán lẻ tạp hóa ngày ${day} theo bảng kê ngày ${day}`
+}
+
+/** Established ledger rule: amounts are recorded rounded DOWN to whole thousands. */
+export function ledgerAmount(rawAmount) {
+  return roundToThousands(Number(rawAmount) || 0)
+}
+
+/**
+ * Calendar model for one month.
+ * status: 'recorded' | 'missing' (a past or current day without revenue) | 'future'
+ */
+export function buildMonthCalendar(ym, rows = [], today = todayIso()) {
+  const [year, month] = ym.split('-').map(Number)
+  const byDate = new Map(rows.map(row => [row.sale_date, row]))
+  const total = daysInMonth(year, month)
+  const firstWeekday = new Date(year, month - 1, 1).getDay() // 0 = Sunday
+  const leadingBlanks = (firstWeekday + 6) % 7 // weeks start on Monday
+  const days = []
+  let recorded = 0
+  let missing = 0
+  let sum = 0
+  for (let day = 1; day <= total; day += 1) {
+    const iso = isoFromParts(year, month, day)
+    const row = byDate.get(iso) || null
+    let status = 'future'
+    if (row) {
+      status = 'recorded'
+      recorded += 1
+      sum += Number(row.total_amount) || 0
+    } else if (iso <= today) {
+      status = 'missing'
+      missing += 1
+    }
+    days.push({ iso, day, status, row })
+  }
+  return { ym, leadingBlanks, days, recorded, missing, total: sum, daysInMonth: total }
+}
+
+/** Short amount for calendar cells, in thousands of đồng (lossless for ledger amounts). */
+export function formatThousands(amount) {
+  const value = Number(amount) / 1000
+  if (!Number.isFinite(value)) return ''
+  return value.toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+}
+
+export function friendlyRevenueError(error) {
+  const message = String(error?.message || error || '')
+  const closed = /PERIOD_CLOSED:(\d{4})-(\d{2})/.exec(message)
+  if (closed) return `Tháng ${closed[2]}/${closed[1]} đã chốt sổ nên không thể thay đổi doanh thu.`
+  if (/sales_tickets_sale_date_key|duplicate key/i.test(message)) {
+    return 'Ngày này vừa được người khác ghi doanh thu. Đã tải lại số liệu, vui lòng kiểm tra rồi lưu lại.'
+  }
+  if (/Failed to fetch|NetworkError|network/i.test(message)) {
+    return 'Mất kết nối mạng. Doanh thu chưa được lưu, vui lòng thử lại.'
+  }
+  return message ? `Không lưu được: ${message}` : 'Không lưu được doanh thu. Vui lòng thử lại.'
+}
+
+// ── Data access ──────────────────────────────────────────────────────────────
+
+function asError(error) {
+  return error instanceof Error ? error : Object.assign(new Error(error?.message || 'Lỗi không xác định'), error)
+}
+
+const REVENUE_FIELDS = 'id, sale_date, total_amount, notes'
+
+export async function fetchMonthRevenue(client, ym) {
+  const { from, to } = monthRange(ym)
+  const { data, error } = await client
+    .from('sales_tickets')
+    .select(REVENUE_FIELDS)
+    .gte('sale_date', from)
+    .lt('sale_date', to)
+    .order('sale_date', { ascending: true })
+  if (error) throw asError(error)
+  return data || []
+}
+
+/**
+ * Create or update the single revenue row of a day. The database enforces one
+ * row per date (unique index) and blocks closed periods (trigger), so a stale
+ * screen can never write to another day's row or create a duplicate.
+ */
+export async function saveDailyRevenue(client, { date, amount }) {
+  if (!isValidIsoDate(date)) throw new Error('Ngày không hợp lệ.')
+  const total = ledgerAmount(amount)
+  if (total <= 0) throw new Error('Số tiền phải lớn hơn 0.')
+  const { data, error } = await client
+    .from('sales_tickets')
+    .upsert({ sale_date: date, total_amount: total, notes: buildRevenueNote(date) }, { onConflict: 'sale_date' })
+    .select(REVENUE_FIELDS)
+    .single()
+  if (error) throw asError(error)
+  return data
+}
+
+export async function deleteDailyRevenue(client, date) {
+  const { data, error } = await client
+    .from('sales_tickets')
+    .delete()
+    .eq('sale_date', date)
+    .select('id')
+  if (error) throw asError(error)
+  if (!data || data.length === 0) throw new Error('Không tìm thấy doanh thu của ngày này (có thể đã bị xóa).')
+  return data.length
+}
