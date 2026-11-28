@@ -260,6 +260,26 @@
     @apply bg-amber-500 border-amber-500 text-white;
     @apply hover:bg-amber-600 hover:border-amber-600;
   }
+  .confirm-dialog-confirm--danger {
+    @apply bg-rose-600 border-rose-600 text-white;
+    @apply hover:bg-rose-700 hover:border-rose-700;
+  }
+
+  /* === Shared compact controls (Hải Kiều 2026-11) === */
+  .hk-btn-secondary {
+    @apply inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700;
+    @apply hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200;
+    @apply disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .hk-icon-btn {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600;
+    @apply hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-200;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .hk-back-btn {
+    @apply mb-4 inline-flex h-10 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-slate-600;
+    @apply hover:bg-slate-100 hover:text-slate-900;
+  }
 }
 
 /* ==========================================================================
@@ -2045,4 +2065,55 @@
 
 .animate-slide-down {
   animation: slide-down 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* ==========================================================================
+   Mobile top bar title + bottom tab bar (2026-11)
+   ========================================================================== */
+.mobile-topbar-title {
+  margin-left: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-tabbar { display: none; }
+
+@media (max-width: 768px) {
+  .mobile-topbar { margin-bottom: 12px; }
+  .app-body { padding: 12px 12px calc(76px + env(safe-area-inset-bottom)); }
+  .mobile-tabbar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.05);
+  }
+  .mobile-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 60px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #64748b;
+    text-decoration: none;
+  }
+  .mobile-tab.active { color: #1d4ed8; }
+}
+
+@media print {
+  .mobile-tabbar { display: none !important; }
+  html, body, #root, .app-shell, .app-body { background: #fff !important; }
 }

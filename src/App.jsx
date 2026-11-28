@@ -1,6 +1,6 @@
-import { BrowserRouter, Routes, Route, NavLink } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { LogOut } from 'lucide-react'
+import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, ClipboardList, CalendarDays, Users } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import TonKhoDauNam from './pages/TonKhoDauNam'
@@ -15,48 +15,76 @@ import LoginPage from './pages/LoginPage'
 import RoleGuard from './components/RoleGuard'
 import AdminUsers from './pages/AdminUsers'
 
+// Navigation is ordered by how often the household uses each screen.
+// Legacy S2A/inventory screens stay reachable under "Khác" for historical access.
 const NAV_GROUPS = [
   {
-    label: 'Quản lý sổ sách',
-    roles: ['ADMIN'],
+    label: 'Hằng ngày',
     items: [
-      { to: '/', end: true, label: 'Tồn kho đầu năm', icon: '📦', roles: ['ADMIN'] },
-      { to: '/s1a', label: 'Hồ sơ S1A', icon: '📋', roles: ['ADMIN'] },
-      { to: '/bang-ke-mua-vao', label: 'Bảng kê mua vào', icon: '🧾', roles: ['ADMIN'] },
+      { to: '/s1a', label: 'Doanh thu S1A', short: 'Doanh thu', icon: Wallet, roles: ['ADMIN'] },
+      { to: '/hoa-don', label: 'Nhập hóa đơn', short: 'Nhập HĐ', icon: ScanLine, roles: ['ADMIN', 'STAFF'] },
+      { to: '/tra-cuu-gia', label: 'Tra cứu giá', short: 'Tra giá', icon: Search, roles: ['ADMIN', 'STAFF'] },
     ],
   },
   {
-    label: 'Chứng từ đầu vào',
-    roles: ['ADMIN', 'STAFF'],
+    label: 'Sổ sách & báo cáo',
     items: [
-      { to: '/hoa-don', label: 'Nhập hóa đơn', icon: '📄', roles: ['ADMIN', 'STAFF'] },
-      { to: '/nhat-ky-hoa-don', label: 'Nhật ký hóa đơn', icon: '📒', roles: ['ADMIN', 'STAFF'] },
+      { to: '/nhat-ky-hoa-don', label: 'Hóa đơn đã nhập', short: 'Hóa đơn', icon: ReceiptText, roles: ['ADMIN', 'STAFF'] },
+      { to: '/bao-cao', label: 'Báo cáo tài chính', short: 'Báo cáo', icon: BarChart3, roles: ['ADMIN', 'STAFF'] },
     ],
   },
   {
-    label: 'Danh mục & tra cứu',
-    roles: ['ADMIN', 'STAFF'],
+    label: 'Khác',
     items: [
-      { to: '/tra-cuu-gia', label: 'Tra cứu giá sản phẩm', icon: '🔍', roles: ['ADMIN', 'STAFF'] },
-    ],
-  },
-  {
-    label: 'Báo cáo thống kê',
-    roles: ['ADMIN', 'STAFF'],
-    items: [
-      { to: '/bao-cao', label: 'Tổng quan tài chính', icon: '📊', roles: ['ADMIN', 'STAFF'] },
-      { to: '/tong-hop-thang', label: 'Tổng hợp mua vào', icon: '📅', roles: ['ADMIN'] },
-    ],
-  },
-  {
-    label: 'Hệ thống',
-    roles: ['ADMIN'],
-    items: [
-      { to: '/admin/dashboard', label: 'Admin Dashboard', icon: '⚙️', roles: ['ADMIN'] },
-      { to: '/admin/users', label: 'User Management', icon: '👥', roles: ['ADMIN'] },
+      { to: '/ton-kho', label: 'Tồn kho đầu năm', icon: Package, roles: ['ADMIN'] },
+      { to: '/bang-ke-mua-vao', label: 'Bảng kê mua vào (S2A cũ)', icon: ClipboardList, roles: ['ADMIN'] },
+      { to: '/tong-hop-thang', label: 'Tổng hợp mua vào (S2A cũ)', icon: CalendarDays, roles: ['ADMIN'] },
+      { to: '/admin/users', label: 'Tài khoản', icon: Users, roles: ['ADMIN'] },
     ],
   },
 ]
+
+// Phone bottom bar: the four daily destinations, one tap away.
+const MOBILE_TABS = ['/s1a', '/hoa-don', '/tra-cuu-gia', '/bao-cao', '/nhat-ky-hoa-don']
+
+function allNavItems() {
+  return NAV_GROUPS.flatMap(group => group.items)
+}
+
+function usePageTitle() {
+  const { pathname } = useLocation()
+  const item = allNavItems().find(entry => pathname === entry.to || pathname.startsWith(entry.to + '/'))
+  return item?.label || 'Hải Kiều'
+}
+
+function MobileTopbar({ onMenu }) {
+  const title = usePageTitle()
+  return (
+    <div className="mobile-topbar">
+      <button type="button" className="mobile-menu-btn" onClick={onMenu} aria-label="Mở menu">
+        <Menu size={20} />
+      </button>
+      <span className="mobile-topbar-title">{title}</span>
+    </div>
+  )
+}
+
+function MobileTabBar({ role }) {
+  const items = allNavItems()
+    .filter(item => item.roles.includes(role) && MOBILE_TABS.includes(item.to))
+    .sort((a, b) => MOBILE_TABS.indexOf(a.to) - MOBILE_TABS.indexOf(b.to))
+    .slice(0, 4)
+  return (
+    <nav className="mobile-tabbar" aria-label="Điều hướng nhanh">
+      {items.map(({ to, short, label, icon: Icon }) => (
+        <NavLink key={to} to={to} className={({ isActive }) => 'mobile-tab' + (isActive ? ' active' : '')}>
+          <Icon size={20} />
+          <span>{short || label}</span>
+        </NavLink>
+      ))}
+    </nav>
+  )
+}
 
 const SIDEBAR_KEY = 'hk-sidebar-collapsed'
 
@@ -134,11 +162,7 @@ function Dashboard() {
             </button>
 
             <nav className="app-sidebar-nav">
-              {!sidebarCollapsed && (
-                <div className="app-sidebar-section-label">Menu</div>
-              )}
               {NAV_GROUPS
-                .filter(group => group.roles.includes(userRole))
                 .map((group) => {
                   const allowedItems = group.items.filter(item => item.roles.includes(userRole))
 
@@ -149,7 +173,7 @@ function Dashboard() {
                       {!sidebarCollapsed && (
                         <div className="app-sidebar-group-label">{group.label}</div>
                       )}
-                      {allowedItems.map(({ to, end, label, icon }) => (
+                      {allowedItems.map(({ to, end, label, icon: Icon }) => (
                         <NavLink
                           key={to}
                           to={to}
@@ -160,7 +184,7 @@ function Dashboard() {
                           title={sidebarCollapsed ? label : undefined}
                           onClick={() => setMobileOpen(false)}
                         >
-                          <span className="app-sidebar-icon">{icon}</span>
+                          <span className="app-sidebar-icon"><Icon size={18} /></span>
                           {!sidebarCollapsed && (
                             <span className="app-sidebar-text">{label}</span>
                           )}
@@ -179,7 +203,7 @@ function Dashboard() {
                 {!sidebarCollapsed && (
                   <div className="flex flex-col min-w-0 flex-1">
                     <span className="text-sm font-semibold text-white truncate">{user?.full_name || 'Người dùng'}</span>
-                    <span className="text-xs text-white/50">{user?.role === 'ADMIN' ? 'ADMIN' : 'STAFF'}</span>
+                    <span className="text-xs text-white/50">{user?.role === 'ADMIN' ? 'Chủ hộ (quản trị)' : 'Nhân viên'}</span>
                   </div>
                 )}
               </div>
@@ -187,7 +211,7 @@ function Dashboard() {
               {!sidebarCollapsed && (
                 <div className="flex flex-col gap-1 mt-2">
                   <div className="app-sidebar-mst">MST: 051179002157</div>
-                  <div className="app-sidebar-ver">v2025.1</div>
+                  <div className="app-sidebar-ver">v2026.11</div>
                 </div>
               )}
 
@@ -215,19 +239,11 @@ function Dashboard() {
           </aside>
 
           <div className="app-body">
-            <div className="mobile-topbar">
-              <button
-                type="button"
-                className="mobile-menu-btn"
-                onClick={() => setMobileOpen(true)}
-                aria-label="Mở menu"
-              >
-                ☰
-              </button>
-            </div>
+            <MobileTopbar onMenu={() => setMobileOpen(true)} />
 
             <Routes>
-              <Route path="/" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TonKhoDauNam /></RoleGuard>} />
+              <Route path="/" element={<Navigate to={userRole === 'ADMIN' ? '/s1a' : '/hoa-don'} replace />} />
+              <Route path="/ton-kho" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TonKhoDauNam /></RoleGuard>} />
               <Route path="/s1a" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><HoSoS1A /></RoleGuard>} />
               <Route path="/hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><HoaDonVAT /></RoleGuard>} />
               <Route path="/nhat-ky-hoa-don" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><NhatKyHoaDon /></RoleGuard>} />
@@ -235,10 +251,11 @@ function Dashboard() {
               <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
               <Route path="/tong-hop-thang" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><TongHopThang /></RoleGuard>} />
-              <Route path="/admin/dashboard" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><div style={{ padding: '2rem' }}>Admin Dashboard Placeholder</div></RoleGuard>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />
             </Routes>
           </div>
+          <MobileTabBar role={userRole} />
         </div>
       </BrowserRouter>
     </AppProvider>
