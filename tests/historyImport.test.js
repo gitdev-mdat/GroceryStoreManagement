@@ -4,7 +4,7 @@ import { buildImportPlan, runHistoryImport, PLAN_STATUS } from '../src/lib/histo
 
 const day = (saleDate, totalAmount, status = 'ready') => ({ saleDate, displayDate: saleDate, totalAmount, status })
 
-test('plan never overwrites, skips closed months, review rows, zero and non-thousand amounts', () => {
+test('plan never overwrites, skips closed months, review rows, zero and fractional amounts; imports exact đồng', () => {
   const plan = buildImportPlan(
     [
       day('2026-01-01', 1350000),
@@ -12,18 +12,19 @@ test('plan never overwrites, skips closed months, review rows, zero and non-thou
       day('2026-01-03', 900000),
       day('2026-01-04', 500000, 'needsReview'),
       day('2026-01-05', 0),
-      day('2026-01-06', 1234567),
+      day('2026-01-06', 1234567.5),
       day('2025-12-31', 700000),
+      day('2026-01-07', 1234567),
     ],
     [{ sale_date: '2026-01-02', total_amount: 1000000 }, { sale_date: '2026-01-03', total_amount: 950000 }],
     ['2025-12'],
   )
   assert.deepEqual(plan.items.map(i => i.status), [
     PLAN_STATUS.INSERT, PLAN_STATUS.SAME, PLAN_STATUS.CONFLICT, PLAN_STATUS.REVIEW,
-    PLAN_STATUS.ZERO, PLAN_STATUS.NOT_THOUSANDS, PLAN_STATUS.CLOSED,
+    PLAN_STATUS.ZERO, PLAN_STATUS.NOT_THOUSANDS, PLAN_STATUS.CLOSED, PLAN_STATUS.INSERT,
   ])
-  assert.equal(plan.insertCount, 1)
-  assert.equal(plan.insertTotal, 1350000)
+  assert.equal(plan.insertCount, 2)
+  assert.equal(plan.insertTotal, 1350000 + 1234567)
   assert.equal(plan.items[2].existingAmount, 950000)
 })
 

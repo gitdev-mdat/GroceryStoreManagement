@@ -24,6 +24,7 @@ export default function ConfirmDialog({
   cancelLabel = 'Hủy',
   variant = 'default',
   loading = false,
+  confirmDisabled = false,
 }) {
   useEffect(() => {
     if (!open) return
@@ -60,7 +61,7 @@ export default function ConfirmDialog({
           <button
             type="button"
             className={'btn btn-primary confirm-dialog-confirm confirm-dialog-confirm--' + variant}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
             onClick={() => {
               const result = onConfirm()
               if (!result || typeof result.then !== 'function') onClose()

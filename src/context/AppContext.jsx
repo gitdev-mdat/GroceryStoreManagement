@@ -3,12 +3,6 @@ import {
   DEFAULT_INVENTORY_CATEGORIES,
   loadInventory,
   saveInventory,
-  loadS2aSettings,
-  saveS2aSettings,
-  loadFreshFoodPurchases,
-  saveFreshFoodPurchases,
-  loadFreshFoodPurchasesDaily,
-  saveFreshFoodPurchasesDaily,
   loadVatInvoices,
   saveVatInvoices,
   loadCompanies,
@@ -59,77 +53,9 @@ export function AppProvider({ children }) {
   const [inventory, dispatchInventory] = useReducer(inventoryReducer, null, loadInventory)
   const [vatInvoices, dispatchVatInvoices] = useReducer(vatInvoicesReducer, null, loadVatInvoices)
   const [companies, dispatchCompanies] = useReducer(companiesReducer, null, loadCompanies)
-  const [freshFoodPurchases, setFreshFoodPurchasesState] = useState(loadFreshFoodPurchases)
-  const [freshFoodPurchasesDaily, setFreshFoodPurchasesDailyState] = useState(loadFreshFoodPurchasesDaily)
 
   // S1A State - Load tu Supabase thay vi localStorage
   const [closedPeriods, setClosedPeriodsState] = useState([])
-
-  const setFreshFoodPurchaseForMonth = useCallback((month, amount) => {
-    setFreshFoodPurchasesState((prev) => {
-      const next = prev.some((e) => e.month === month)
-        ? prev.map((e) => (e.month === month ? { month, amount } : e))
-        : [...prev, { month, amount }].sort((a, b) => b.month.localeCompare(a.month))
-      saveFreshFoodPurchases(next)
-      return next
-    })
-  }, [])
-
-  const deleteFreshFoodPurchase = useCallback((month) => {
-    setFreshFoodPurchasesState((prev) => {
-      const next = prev.filter((e) => e.month !== month)
-      saveFreshFoodPurchases(next)
-      return next
-    })
-  }, [])
-
-  const setFreshFoodPurchaseForDay = useCallback((date, amount) => {
-    setFreshFoodPurchasesDailyState((prev) => {
-      const next = prev.some((e) => e.date === date)
-        ? prev.map((e) => (e.date === date ? { date, amount } : e))
-        : [...prev, { date, amount }].sort((a, b) => b.date.localeCompare(a.date))
-      saveFreshFoodPurchasesDaily(next)
-      return next
-    })
-  }, [])
-
-  const deleteFreshFoodPurchaseDay = useCallback((date) => {
-    setFreshFoodPurchasesDailyState((prev) => {
-      const next = prev.filter((e) => e.date !== date)
-      saveFreshFoodPurchasesDaily(next)
-      return next
-    })
-  }, [])
-
-  const getFreshFoodPurchaseForMonth = useCallback((ym) => {
-    const monthly = freshFoodPurchases ?? loadFreshFoodPurchases()
-    const daily = freshFoodPurchasesDaily ?? loadFreshFoodPurchasesDaily()
-    const monthEntry = monthly.find((e) => e.month === ym)
-    const dailyInMonth = daily.filter((e) => (e.date || '').slice(0, 7) === ym)
-    if (monthEntry != null) return (monthEntry.amount ?? 0) + dailyInMonth.reduce((s, e) => s + (e.amount ?? 0), 0)
-    if (dailyInMonth.length > 0) return dailyInMonth.reduce((s, e) => s + (e.amount ?? 0), 0)
-    return null
-  }, [freshFoodPurchases, freshFoodPurchasesDaily])
-
-  const getFreshFoodPurchaseForDay = useCallback((dateStr) => {
-    const daily = freshFoodPurchasesDaily ?? loadFreshFoodPurchasesDaily()
-    const monthly = freshFoodPurchases ?? loadFreshFoodPurchases()
-    const dayEntry = daily.find((e) => e.date === dateStr)
-    if (dayEntry != null) return dayEntry.amount ?? 0
-    const ym = (dateStr || '').slice(0, 7)
-    const monthEntry = monthly.find((e) => e.month === ym)
-    if (monthEntry == null) return null
-    const daysInMonth = new Date(parseInt(ym.slice(0, 4), 10), parseInt(ym.slice(5, 7), 10), 0).getDate()
-    return (monthEntry.amount ?? 0) / daysInMonth
-  }, [freshFoodPurchases, freshFoodPurchasesDaily])
-
-  const setS2aSettings = useCallback((data) => {
-    setS2aSettingsState((prev) => {
-      const next = typeof data === 'function' ? data(prev) : { ...prev, ...data }
-      saveS2aSettings(next)
-      return next
-    })
-  }, [])
 
   // Load closed periods tu Supabase
   const loadClosedPeriods = useCallback(async () => {
@@ -154,8 +80,7 @@ export function AppProvider({ children }) {
     if (closedPeriods.includes(key)) return
 
     if (!isSupabaseConfigured()) {
-      onNotify?.({ type: 'error', text: 'Chua ket noi Supabase.' })
-      return
+      throw new Error('Chưa kết nối máy chủ dữ liệu.')
     }
 
     try {
@@ -237,16 +162,6 @@ export function AppProvider({ children }) {
     deleteVatInvoice,
     companies: companies ?? loadCompanies(),
     addCompany,
-    freshFoodPurchases: freshFoodPurchases ?? loadFreshFoodPurchases(),
-    setFreshFoodPurchaseForMonth,
-    deleteFreshFoodPurchase,
-    freshFoodPurchasesDaily: freshFoodPurchasesDaily ?? loadFreshFoodPurchasesDaily(),
-    setFreshFoodPurchaseForDay,
-    deleteFreshFoodPurchaseDay,
-    getFreshFoodPurchaseForMonth,
-    getFreshFoodPurchaseForDay,
-    s2aSettings: loadS2aSettings(),
-    setS2aSettings,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
