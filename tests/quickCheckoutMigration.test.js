@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
+import { calculateMinimumSellingPrice } from '../src/lib/pricingPolicy.js'
 
 const migration = await readFile(new URL('../supabase/migrations/20261129063016_quick_checkout_core.sql', import.meta.url), 'utf8')
 const rollback = await readFile(new URL('../supabase/rollback/quick_checkout_core.sql', import.meta.url), 'utf8')
@@ -25,17 +26,19 @@ test('Quick Checkout migration enforces authenticated append-only, idempotent or
       create table public.price_history (
         id uuid primary key, product_id uuid not null, import_date date not null,
         unit_price_after_vat numeric, suggested_retail_price numeric,
-        is_active_price boolean not null, created_at timestamptz not null
+        is_active_price boolean not null, row_type text, created_at timestamptz not null
       );
       insert into auth.users values ('11111111-1111-4111-8111-111111111111');
+      insert into auth.users values ('99999999-9999-4999-8999-999999999999');
       insert into public.profiles values ('11111111-1111-4111-8111-111111111111', 'STAFF', true);
+      insert into public.profiles values ('99999999-9999-4999-8999-999999999999', 'STAFF', true);
       insert into public.products values ('22222222-2222-4222-8222-222222222222', 'Nước ngọt mẫu 330ml', 'SAMPLE330', 'Lon', 'ACTIVE');
-      insert into public.products values ('33333333-3333-4333-8333-333333333333', 'Hàng mẫu kế tiếp', 'SAMPLE2', 'Chai', 'ACTIVE');
+      insert into public.products values ('33333333-3333-4333-8333-333333333333', 'Nước ngọt mẫu 330ml - tên nguồn khác', 'SAMPLE2', 'Lon', 'ACTIVE');
       insert into public.products values ('497938de-54a0-4841-9971-1621648490ab', 'Sản phẩm NDFC: chiết khấu', null, 'Kỳ', 'ACTIVE');
       insert into public.price_history values (
         '55555555-5555-4555-8555-555555555555',
-        '22222222-2222-4222-8222-222222222222', current_date,
-        3500, 5000, true, now()
+        '33333333-3333-4333-8333-333333333333', current_date,
+        3500, 5000, true, 'MUA', now()
       );
     `)
     await db.exec(migration)
@@ -44,6 +47,10 @@ test('Quick Checkout migration enforces authenticated append-only, idempotent or
     const invalid = await db.query("select public.quick_checkout_is_valid_gtin('036000291453') as valid")
     assert.equal(valid.rows[0].valid, true)
     assert.equal(invalid.rows[0].valid, false)
+    for (const cost of [14_000, 14_775, 14_776, 20_600]) {
+      const sqlPrice = await db.query('select public.quick_checkout_minimum_selling_price($1::numeric) as price', [cost])
+      assert.equal(sqlPrice.rows[0].price, calculateMinimumSellingPrice(cost))
+    }
 
     await db.exec(`set role authenticated; set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';`)
     const mapping = await db.query(
@@ -75,8 +82,11 @@ test('Quick Checkout migration enforces authenticated append-only, idempotent or
     const key = '33333333-3333-4333-8333-333333333333'
     const items = [{
       product_id: '22222222-2222-4222-8222-222222222222', quantity: 2,
-      unit_price_vnd: 3500, expected_purchase_price_vnd: 3500,
-      minimum_price_snapshot_vnd: 1, barcode: '036000291452',
+      product_ids_snapshot: ['22222222-2222-4222-8222-222222222222', '33333333-3333-4333-8333-333333333333'],
+      display_name_snapshot: 'Nước ngọt mẫu 330ml', unit_price_vnd: 3500,
+      purchase_source_product_id: '33333333-3333-4333-8333-333333333333',
+      purchase_source_history_id: '55555555-5555-4555-8555-555555555555',
+      barcode: '036000291452',
     }]
     const completed = await db.query(
       'select public.complete_quick_checkout_order($1, $2::jsonb) as result',
@@ -89,17 +99,23 @@ test('Quick Checkout migration enforces authenticated append-only, idempotent or
       [key, JSON.stringify(items)],
     )
     assert.equal(repeated.rows[0].result.status, 'already_completed')
+    await db.exec("set request.jwt.claim.sub = '99999999-9999-4999-8999-999999999999';")
+    await assert.rejects(
+      db.query('select public.complete_quick_checkout_order($1, $2::jsonb)', [key, JSON.stringify(items)]),
+      /IDEMPOTENCY_KEY_NOT_OWNED/,
+    )
+    await db.exec("set request.jwt.claim.sub = '11111111-1111-4111-8111-111111111111';")
     assert.equal((await db.query('select count(*)::int as count from public.quick_checkout_orders')).rows[0].count, 1)
     assert.equal((await db.query('select count(*)::int as count from public.quick_checkout_order_items')).rows[0].count, 1)
     const snapshots = await db.query('select purchase_price_snapshot_vnd, minimum_price_snapshot_vnd from public.quick_checkout_order_items')
-    assert.equal(snapshots.rows[0].purchase_price_snapshot_vnd, 3500)
-    assert.equal(snapshots.rows[0].minimum_price_snapshot_vnd, 4000)
+    assert.equal(Number(snapshots.rows[0].purchase_price_snapshot_vnd), 3500)
+    assert.equal(Number(snapshots.rows[0].minimum_price_snapshot_vnd), 4000)
     assert.equal((await db.query('select below_minimum from public.quick_checkout_order_items')).rows[0].below_minimum, true)
 
     await assert.rejects(
       db.query('select public.complete_quick_checkout_order($1, $2::jsonb)', [
         '77777777-7777-4777-8777-777777777777',
-        JSON.stringify([{ ...items[0], expected_purchase_price_vnd: 4200 }]),
+        JSON.stringify([{ ...items[0], purchase_source_history_id: '88888888-8888-4888-8888-888888888888' }]),
       ]),
       /CHECKOUT_PRICE_BOOK_CHANGED/,
     )
@@ -107,7 +123,13 @@ test('Quick Checkout migration enforces authenticated append-only, idempotent or
     await assert.rejects(
       db.query('select public.complete_quick_checkout_order($1, $2::jsonb)', [
         '66666666-6666-4666-8666-666666666666',
-        JSON.stringify([{ product_id: '497938de-54a0-4841-9971-1621648490ab', quantity: 1, unit_price_vnd: 1000 }]),
+        JSON.stringify([{
+          product_id: '497938de-54a0-4841-9971-1621648490ab',
+          product_ids_snapshot: ['497938de-54a0-4841-9971-1621648490ab'],
+          display_name_snapshot: 'Sản phẩm NDFC chiết khấu',
+          quantity: 1, unit_price_vnd: 1000,
+          purchase_source_product_id: null, purchase_source_history_id: null,
+        }]),
       ]),
       /CHECKOUT_PRODUCT_UNAVAILABLE/,
     )

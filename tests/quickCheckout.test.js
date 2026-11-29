@@ -14,14 +14,18 @@ import {
 import { ScanEventGate, stopMediaTracks } from '../src/lib/quickCheckout/scanEventGate.js'
 import { parseQuickCheckoutVisionResponse } from '../supabase/functions/_shared/quickCheckoutVision.js'
 import { isDefinitiveCheckoutRejection } from '../src/lib/quickCheckout/repository.js'
+import { mapPriceBook } from '../src/lib/priceBook.js'
 
 const product = {
   id: 'p-1', product_name: 'Mì Hảo Hảo tôm chua cay 75g', unit: 'Gói',
-  status: 'ACTIVE', purchase_price: 3500, suggested_retail_price: 5000,
+  product_ids: ['p-1'], status: 'ACTIVE', purchase_price: 3500, minimum_selling_price: 4000,
 }
 
 test('money uses exact VND, safe bounds, and rounds the minimum price upward', () => {
   assert.equal(minimumSellingPrice(14_000), 15_000)
+  assert.equal(minimumSellingPrice(14_775), 15_000)
+  assert.equal(minimumSellingPrice(14_776), 16_000)
+  assert.equal(minimumSellingPrice('14775.01'), 16_000)
   assert.equal(minimumSellingPrice(1), 1_000)
   assert.equal(minimumSellingPrice(Number.MAX_SAFE_INTEGER), null)
   assert.equal(lineTotal(3, 5_000), 15_000)
@@ -35,10 +39,12 @@ test('money uses exact VND, safe bounds, and rounds the minimum price upward', (
 
 test('cart requires explicit price confirmation and keeps distinct sale-price lines', () => {
   let items = addProductToCart([], product, { idFactory: () => 'line-1' })
-  assert.equal(items[0].unit_price_vnd, 5_000)
+  assert.equal(items[0].unit_price_vnd, null, 'minimum price is never silently used as the retail price')
   assert.equal(items[0].price_confirmed, false)
   assert.equal(items[0].minimum_price_snapshot_vnd, 4_000)
   assert.equal(getCartSummary(items).canComplete, false)
+  assert.throws(() => confirmCartPrice(items, 'line-1'), /SELLING_PRICE_REQUIRED/)
+  items = setCartPrice(items, 'line-1', 5_000)
   items = confirmCartPrice(items, 'line-1')
   assert.equal(getCartSummary(items).canComplete, true)
   items = setCartPrice(items, 'line-1', 3_500)
@@ -48,7 +54,10 @@ test('cart requires explicit price confirmation and keeps distinct sale-price li
   assert.equal(items[0].price_confirmed, false)
   assert.equal(getCartSummary(items).unconfirmedCount, 1)
   items = confirmCartPrice(items, 'line-1')
-  const separate = addProductToCart(items, { ...product, suggested_retail_price: 5_000 }, { idFactory: () => 'line-2' })
+  const repeated = addProductToCart(items, product, { idFactory: () => 'line-repeat' })
+  assert.equal(repeated.length, 1)
+  assert.equal(repeated[0].quantity, 2)
+  const separate = addProductToCart(items, { ...product, actual_selling_price: 6_000 }, { idFactory: () => 'line-2' })
   assert.equal(separate.length, 2)
   assert.throws(() => setCartQuantity(separate, 'line-1', 1_000), /INVALID_QUANTITY/)
 })
@@ -102,6 +111,30 @@ test('image candidate ranking only returns suggestions for operator confirmation
   assert.equal(result.outcome, 'NEEDS_CONFIRMATION')
   assert.equal(result.candidates[0].id, 'p-1')
   assert.ok(result.candidates[0].score > result.candidates[1].score)
+})
+
+test('Quick Checkout consumes shared grouped identity, latest source, and minimum price', () => {
+  const grouped = mapPriceBook([
+    { id: 'group-a', product_name: 'Bánh quy ABC 100g', display_name: 'Bánh quy ABC 100g', product_code: 'ABC100', unit: 'Gói', status: 'ACTIVE' },
+    { id: 'group-b', product_name: 'ABC COOKIE PACK 100G', product_code: 'SUPPLIER-ABC', unit: 'Gói', status: 'ACTIVE' },
+  ], [
+    { id: 'history-a', product_id: 'group-a', import_date: '2026-11-20', unit_price_after_vat: 14_000, row_type: 'MUA', created_at: '2026-11-20T12:00:00Z' },
+    { id: 'history-b', product_id: 'group-b', import_date: '2026-11-28', unit_price_after_vat: 14_776, row_type: 'MUA', created_at: '2026-11-28T12:00:00Z' },
+  ], { groups: [{ productIds: ['group-a', 'group-b'] }] })
+  assert.equal(grouped.length, 1)
+  assert.equal(grouped[0].id, 'group-a')
+  assert.deepEqual(grouped[0].product_ids, ['group-a', 'group-b'])
+  assert.equal(grouped[0].purchase_price, 14_776)
+  assert.equal(grouped[0].minimum_selling_price, 16_000)
+  assert.equal(grouped[0].latest_purchase_source.productId, 'group-b')
+
+  const index = buildCatalogIndex(grouped)
+  assert.equal(searchCatalog(index, 'supplier abc').length, 1)
+  const items = addProductToCart([], index[0], { idFactory: () => 'group-line' })
+  assert.equal(items[0].product_id, 'group-a', 'order keeps the stable representative UUID')
+  assert.deepEqual(items[0].product_ids_snapshot, ['group-a', 'group-b'])
+  assert.equal(items[0].purchase_source_product_id, 'group-b', 'price source stays separate from selling identity')
+  assert.equal(items[0].purchase_source_history_id, 'history-b')
 })
 
 test('scanner event gate accepts once until explicitly rearmed and cleans every track', () => {

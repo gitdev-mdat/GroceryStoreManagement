@@ -1,5 +1,5 @@
-import { minimumSellingPrice, toSafeVnd } from './money.js'
 import { isSellableCatalogProduct } from '../nonProductCatalogEntries.js'
+import { normalizeUnitKey } from '../productResolver.js'
 
 export function normalizeCatalogText(value) {
   return String(value ?? '')
@@ -32,12 +32,14 @@ export function buildCatalogIndex(products = []) {
     .filter(isSellableCatalogProduct)
     .map(product => {
       const name = String(product.display_name || product.product_name || '')
-      const search = normalizeCatalogText([name, product.product_name, product.product_code, product.unit].join(' '))
+      const members = Array.isArray(product.members) && product.members.length ? product.members : [product]
+      const memberText = members.flatMap(member => [member.display_name, member.product_name, member.product_code, member.unit])
+      const search = normalizeCatalogText([name, product.product_name, product.product_code, product.unit, ...memberText].join(' '))
       return {
         ...product,
         display_name: name,
         _search: search,
-        _tokens: new Set(search.split(/\s+/).filter(Boolean)),
+        _tokens: new Set(normalizeCatalogText([name, product.product_name, product.product_code, ...memberText].join(' ')).split(/\s+/).filter(Boolean)),
       }
     })
 }
@@ -77,7 +79,11 @@ function overlapRatio(attribute, candidateTokens) {
 }
 
 function candidateScore(attributes, product) {
-  const candidateSize = normalizedSize(product.display_name + ' ' + product.product_name)
+  const candidateSize = normalizedSize([
+    product.display_name,
+    product.product_name,
+    ...(product.members || []).flatMap(member => [member.display_name, member.product_name]),
+  ].filter(Boolean).join(' '))
   const observedSize = normalizedSize(attributes.size || attributes.visible_text || '')
   if (candidateSize && observedSize && candidateSize !== observedSize) return null
 
@@ -135,16 +141,11 @@ export function resolveVerifiedBarcode(barcodeValue, mappings, productsById) {
   if (!isSellableCatalogProduct(product)) {
     return { outcome: 'NEEDS_CONFIRMATION', reason: 'PRODUCT_UNAVAILABLE', barcode, mapping }
   }
-  if (String(mapping.unit_snapshot || '') !== String(product.unit || '')) {
+  const mappedMember = product.members?.find(member => member.id === mapping.product_id)
+  const mappedUnit = mappedMember?.unit || product.unit
+  if (normalizeUnitKey(mapping.unit_snapshot || '') !== normalizeUnitKey(mappedUnit || '')) {
     return { outcome: 'NEEDS_CONFIRMATION', reason: 'UNIT_CHANGED', barcode, mapping, product }
   }
   return { outcome: 'MATCHED', reason: 'VERIFIED_BARCODE', barcode, mapping, product }
 }
 
-export function mapCheckoutProduct(product) {
-  const purchasePrice = toSafeVnd(product?.purchase_price)
-  return {
-    ...product,
-    minimum_selling_price: minimumSellingPrice(purchasePrice),
-  }
-}

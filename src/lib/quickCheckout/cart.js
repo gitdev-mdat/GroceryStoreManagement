@@ -1,4 +1,4 @@
-import { minimumSellingPrice, orderTotal, toSafeVnd } from './money.js'
+import { orderTotal, toSafePurchasePrice, toSafeVnd } from './money.js'
 import { isSellableCatalogProduct } from '../nonProductCatalogEntries.js'
 
 function createUuid() {
@@ -20,15 +20,16 @@ export function addProductToCart(items, product, { idFactory = createUuid, barco
   if (!isSellableCatalogProduct(product)) {
     throw new Error('PRODUCT_NOT_SELLABLE')
   }
-  const purchasePrice = toSafeVnd(product.purchase_price)
-  const minimumPrice = minimumSellingPrice(purchasePrice)
-  const suggestedPrice = toSafeVnd(product.suggested_retail_price)
-  const startingPrice = suggestedPrice ?? minimumPrice
-  const existing = items.find(item =>
+  const purchasePrice = toSafePurchasePrice(product.purchase_price)
+  const minimumPrice = toSafeVnd(product.minimum_selling_price)
+  const startingPrice = toSafeVnd(product.actual_selling_price ?? product.pricing?.actualSellingPrice)
+  const sameProduct = items.filter(item =>
     item.product_id === product.id
     && item.unit_snapshot === String(product.unit ?? '')
-    && item.unit_price_vnd === startingPrice
   )
+  const existing = sameProduct.find(item =>
+    item.unit_price_vnd === startingPrice
+  ) || (startingPrice == null && sameProduct.length === 1 ? sameProduct[0] : null)
   if (existing) {
     if (existing.quantity >= 999) throw new Error('QUANTITY_LIMIT')
     return items.map(item => item.line_id === existing.line_id ? {
@@ -46,6 +47,7 @@ export function addProductToCart(items, product, { idFactory = createUuid, barco
   return [...items, {
     line_id: idFactory(),
     product_id: product.id,
+    product_ids_snapshot: [...new Set((Array.isArray(product.product_ids) ? product.product_ids : [product.id]).filter(Boolean))],
     product_name_snapshot: canonicalName,
     display_name_snapshot: productName,
     product_code_snapshot: product.product_code || null,
@@ -53,6 +55,8 @@ export function addProductToCart(items, product, { idFactory = createUuid, barco
     quantity: 1,
     purchase_price_snapshot_vnd: purchasePrice,
     minimum_price_snapshot_vnd: minimumPrice,
+    purchase_source_product_id: product.latest_purchase_source?.productId || null,
+    purchase_source_history_id: product.latest_purchase_source?.historyId || null,
     unit_price_vnd: startingPrice,
     price_confirmed: false,
     barcode,
@@ -112,7 +116,7 @@ export function restoreCheckoutDraft(raw, idFactory = createUuid) {
     const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw
     if (!parsed || !Array.isArray(parsed.items)
       || typeof parsed.idempotencyKey !== 'string'
-      || !/^[0-9a-f-]{36}$/i.test(parsed.idempotencyKey)) {
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parsed.idempotencyKey)) {
       return createCheckoutDraft(idFactory)
     }
     const items = parsed.items.filter(item =>
@@ -122,7 +126,16 @@ export function restoreCheckoutDraft(raw, idFactory = createUuid) {
       && typeof item.unit_snapshot === 'string'
       && Number.isSafeInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 999
       && (item.unit_price_vnd == null || toSafeVnd(item.unit_price_vnd) != null)
-    ).slice(0, 200)
+    ).slice(0, 200).map(item => ({
+      ...item,
+      product_ids_snapshot: [...new Set([item.product_id, ...(Array.isArray(item.product_ids_snapshot) ? item.product_ids_snapshot : [])]
+        .filter(id => typeof id === 'string' && id))].slice(0, 100),
+      purchase_price_snapshot_vnd: toSafePurchasePrice(item.purchase_price_snapshot_vnd),
+      minimum_price_snapshot_vnd: toSafeVnd(item.minimum_price_snapshot_vnd),
+      purchase_source_product_id: typeof item.purchase_source_product_id === 'string' ? item.purchase_source_product_id : null,
+      purchase_source_history_id: typeof item.purchase_source_history_id === 'string' ? item.purchase_source_history_id : null,
+      display_name_snapshot: String(item.display_name_snapshot || item.product_name_snapshot).slice(0, 300),
+    }))
     return {
       idempotencyKey: parsed.idempotencyKey,
       items,

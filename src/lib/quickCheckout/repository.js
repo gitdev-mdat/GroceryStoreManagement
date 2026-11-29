@@ -25,9 +25,12 @@ export function createQuickCheckoutRepository(client) {
     async completeOrder(draft) {
       const p_items = draft.items.map(item => ({
         product_id: item.product_id,
+        product_ids_snapshot: item.product_ids_snapshot,
+        display_name_snapshot: item.display_name_snapshot,
         quantity: item.quantity,
         unit_price_vnd: item.unit_price_vnd,
-        expected_purchase_price_vnd: item.purchase_price_snapshot_vnd,
+        purchase_source_product_id: item.purchase_source_product_id,
+        purchase_source_history_id: item.purchase_source_history_id,
         barcode: item.barcode,
       }))
       const { data, error } = await client.rpc('complete_quick_checkout_order', {

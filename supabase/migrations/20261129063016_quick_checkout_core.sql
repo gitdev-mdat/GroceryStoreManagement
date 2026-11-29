@@ -42,20 +42,37 @@ create table public.quick_checkout_order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.quick_checkout_orders(id) on delete restrict,
   product_id uuid not null references public.products(id) on delete restrict,
+  product_ids_snapshot uuid[] not null check (
+    cardinality(product_ids_snapshot) between 1 and 100
+    and product_id = any(product_ids_snapshot)
+  ),
   product_name_snapshot text not null,
+  display_name_snapshot text not null check (length(display_name_snapshot) between 1 and 300),
   product_code_snapshot text,
   unit_snapshot text not null,
   quantity integer not null check (quantity between 1 and 999),
   unit_price_vnd bigint not null check (unit_price_vnd > 0 and unit_price_vnd <= 9007199254740991),
   line_total_vnd bigint not null check (line_total_vnd > 0 and line_total_vnd <= 9007199254740991),
-  purchase_price_snapshot_vnd bigint
-    check (purchase_price_snapshot_vnd is null or purchase_price_snapshot_vnd >= 0),
+  purchase_price_snapshot_vnd numeric
+    check (purchase_price_snapshot_vnd is null or (
+      purchase_price_snapshot_vnd > 0
+      and purchase_price_snapshot_vnd <= 9007199254740991
+      and purchase_price_snapshot_vnd = trunc(purchase_price_snapshot_vnd, 6)
+    )),
   minimum_price_snapshot_vnd bigint
     check (minimum_price_snapshot_vnd is null or minimum_price_snapshot_vnd > 0),
+  -- These source UUIDs are snapshots rather than foreign keys so removing a
+  -- source invoice/history row later cannot be blocked by an internal receipt.
+  purchase_source_product_id uuid,
+  purchase_source_history_id uuid,
   below_minimum boolean not null default false,
   barcode text check (barcode is null or barcode ~ '^[0-9]{8,14}$'),
   created_at timestamptz not null default now(),
-  check (line_total_vnd = quantity::bigint * unit_price_vnd)
+  check (line_total_vnd = quantity::bigint * unit_price_vnd),
+  check ((purchase_source_product_id is null) = (purchase_source_history_id is null)),
+  check (purchase_source_product_id is null or purchase_source_product_id = any(product_ids_snapshot)),
+  check ((purchase_price_snapshot_vnd is null) = (minimum_price_snapshot_vnd is null)),
+  check ((purchase_price_snapshot_vnd is null) = (purchase_source_history_id is null))
 );
 
 create index quick_checkout_order_items_order_idx
@@ -139,6 +156,32 @@ begin
 end;
 $$;
 
+-- Keep the database receipt threshold in parity with pricingPolicy.js. The
+-- shared price-book remains the UI source; this exact SQL calculation records
+-- the same floor from the verified latest source row at completion time.
+create or replace function public.quick_checkout_minimum_selling_price(p_purchase_price numeric)
+returns bigint
+language plpgsql
+immutable
+strict
+set search_path = pg_catalog
+as $$
+declare
+  v_result numeric;
+begin
+  if p_purchase_price <= 0
+     or p_purchase_price > 9007199254740991
+     or p_purchase_price <> trunc(p_purchase_price, 6) then
+    return null;
+  end if;
+  v_result := ceil(p_purchase_price * 200 / (197 * 1000)) * 1000;
+  if v_result > 9007199254740991 then
+    return null;
+  end if;
+  return v_result::bigint;
+end;
+$$;
+
 create or replace function public.complete_quick_checkout_order(
   p_idempotency_key uuid,
   p_items jsonb
@@ -146,7 +189,7 @@ create or replace function public.complete_quick_checkout_order(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -156,20 +199,28 @@ declare
   v_existing public.quick_checkout_orders%rowtype;
   v_item jsonb;
   v_product_id uuid;
+  v_product_ids uuid[];
+  v_group_count integer;
+  v_group_sellable boolean;
   v_product_name text;
+  v_display_name text;
   v_product_code text;
   v_unit text;
   v_status text;
-  v_purchase_price_source numeric;
-  v_expected_purchase_price bigint;
+  v_purchase_price numeric;
+  v_minimum_price bigint;
+  v_expected_source_product_id uuid;
+  v_expected_source_history_id uuid;
+  v_latest_source_product_id uuid;
+  v_latest_source_history_id uuid;
+  v_latest_source_price numeric;
   v_quantity integer;
   v_unit_price bigint;
-  v_purchase_price bigint;
-  v_minimum_price bigint;
   v_line_total bigint;
   v_total bigint := 0;
   v_barcode text;
   v_mapping public.quick_checkout_barcode_mappings%rowtype;
+  v_mapping_unit text;
 begin
   if v_user_id is null then
     raise exception 'AUTHENTICATION_REQUIRED' using errcode = '42501';
@@ -200,6 +251,9 @@ begin
       from public.quick_checkout_orders
      where idempotency_key = p_idempotency_key
      for update;
+    if v_existing.created_by <> v_user_id then
+      raise exception 'IDEMPOTENCY_KEY_NOT_OWNED' using errcode = '42501';
+    end if;
     if v_existing.request_fingerprint <> v_fingerprint then
       raise exception 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_ITEMS' using errcode = '22023';
     end if;
@@ -214,17 +268,41 @@ begin
   for v_item in select value from jsonb_array_elements(p_items) loop
     begin
       v_product_id := (v_item->>'product_id')::uuid;
+      select array_agg(member.product_id::uuid order by member.ordinality)
+        into v_product_ids
+        from jsonb_array_elements_text(v_item->'product_ids_snapshot') with ordinality
+          as member(product_id, ordinality);
+      v_display_name := nullif(trim(v_item->>'display_name_snapshot'), '');
       v_quantity := (v_item->>'quantity')::integer;
       v_unit_price := (v_item->>'unit_price_vnd')::bigint;
-      v_expected_purchase_price := nullif(v_item->>'expected_purchase_price_vnd', '')::bigint;
+      v_expected_source_product_id := nullif(v_item->>'purchase_source_product_id', '')::uuid;
+      v_expected_source_history_id := nullif(v_item->>'purchase_source_history_id', '')::uuid;
       v_barcode := nullif(v_item->>'barcode', '');
     exception when others then
       raise exception 'INVALID_CHECKOUT_ITEM' using errcode = '22023';
     end;
     if v_quantity not between 1 and 999
        or v_unit_price not between 1 and 9007199254740991
-       then
+       or v_display_name is null
+       or coalesce(cardinality(v_product_ids), 0) not between 1 and 100
+       or not (v_product_id = any(v_product_ids)) then
       raise exception 'INVALID_CHECKOUT_ITEM' using errcode = '22023';
+    end if;
+
+    select count(distinct p.id)::integer,
+           coalesce(bool_and(
+             p.id is not null
+             and p.status = 'ACTIVE'
+             and not exists (
+               select 1 from public.quick_checkout_non_sellable_products n
+                where n.product_id = p.id
+             )
+           ), false)
+      into v_group_count, v_group_sellable
+      from unnest(v_product_ids) as requested(product_id)
+      left join public.products p on p.id = requested.product_id;
+    if v_group_count <> cardinality(v_product_ids) or not v_group_sellable then
+      raise exception 'CHECKOUT_PRODUCT_UNAVAILABLE' using errcode = '23503';
     end if;
 
     select p.product_name, p.product_code, p.unit, p.status
@@ -240,24 +318,29 @@ begin
       raise exception 'CHECKOUT_PRODUCT_UNAVAILABLE' using errcode = '23503';
     end if;
 
-    -- Match the existing price book's active-price ordering. Derive cost and
-    -- the warning threshold on the server; client snapshots are not trusted.
-    v_purchase_price := null;
-    v_minimum_price := null;
-    select h.unit_price_after_vat into v_purchase_price_source
+    -- Match the shared priceHistory.js paid-row rule across the logical
+    -- product card returned by priceBook.js (not stale is_active_price flags).
+    select h.product_id, h.id, h.unit_price_after_vat
+      into v_latest_source_product_id, v_latest_source_history_id, v_latest_source_price
       from public.price_history h
-     where h.product_id = v_product_id and h.is_active_price is true
-     order by h.import_date desc, h.created_at desc, h.id desc
+     where h.product_id = any(v_product_ids)
+       and coalesce(upper(trim(h.row_type::text)), '') <> 'KM'
+       and h.unit_price_after_vat > 0
+       and h.unit_price_after_vat <= 9007199254740991
+       and h.unit_price_after_vat = trunc(h.unit_price_after_vat, 6)
+     order by h.import_date desc nulls last, h.created_at desc, h.id desc
      limit 1;
-    if found
-       and v_purchase_price_source = trunc(v_purchase_price_source)
-       and v_purchase_price_source between 1 and 9007199254740991 then
-      v_purchase_price := v_purchase_price_source::bigint;
-      v_minimum_price := (ceil(v_purchase_price_source * 1015 / 1000000) * 1000)::bigint;
+    if not found then
+      v_latest_source_product_id := null;
+      v_latest_source_history_id := null;
+      v_latest_source_price := null;
     end if;
-    if v_expected_purchase_price is distinct from v_purchase_price then
+    if v_expected_source_product_id is distinct from v_latest_source_product_id
+       or v_expected_source_history_id is distinct from v_latest_source_history_id then
       raise exception 'CHECKOUT_PRICE_BOOK_CHANGED' using errcode = '22023';
     end if;
+    v_purchase_price := v_latest_source_price;
+    v_minimum_price := public.quick_checkout_minimum_selling_price(v_purchase_price);
 
     if v_barcode is not null then
       if not public.quick_checkout_is_valid_gtin(v_barcode) then
@@ -266,7 +349,11 @@ begin
       select * into v_mapping
         from public.quick_checkout_barcode_mappings m
        where m.barcode = v_barcode;
-      if not found or v_mapping.product_id <> v_product_id or v_mapping.unit_snapshot <> v_unit then
+      if not found or not (v_mapping.product_id = any(v_product_ids)) then
+        raise exception 'BARCODE_MAPPING_NOT_VERIFIED' using errcode = '23514';
+      end if;
+      select p.unit into v_mapping_unit from public.products p where p.id = v_mapping.product_id;
+      if v_mapping.unit_snapshot <> v_mapping_unit then
         raise exception 'BARCODE_MAPPING_NOT_VERIFIED' using errcode = '23514';
       end if;
     end if;
@@ -279,12 +366,16 @@ begin
 
     insert into public.quick_checkout_order_items (
       order_id, product_id, product_name_snapshot, product_code_snapshot,
-      unit_snapshot, quantity, unit_price_vnd, line_total_vnd,
-      purchase_price_snapshot_vnd, minimum_price_snapshot_vnd, below_minimum, barcode
+      product_ids_snapshot, display_name_snapshot, unit_snapshot, quantity,
+      unit_price_vnd, line_total_vnd, purchase_price_snapshot_vnd,
+      minimum_price_snapshot_vnd, purchase_source_product_id,
+      purchase_source_history_id, below_minimum, barcode
     ) values (
       v_order_id, v_product_id, v_product_name, v_product_code,
-      v_unit, v_quantity, v_unit_price, v_line_total,
-      v_purchase_price, v_minimum_price,
+      v_product_ids, v_display_name, v_unit, v_quantity,
+      v_unit_price, v_line_total, v_purchase_price,
+      v_minimum_price, v_latest_source_product_id,
+      v_latest_source_history_id,
       v_minimum_price is not null and v_unit_price < v_minimum_price,
       v_barcode
     );
@@ -310,7 +401,7 @@ create or replace function public.confirm_quick_checkout_barcode(
 returns jsonb
 language plpgsql
 security definer
-set search_path = public, auth, pg_temp
+set search_path = pg_catalog, public, auth, pg_temp
 as $$
 declare
   v_user_id uuid := auth.uid();
@@ -386,9 +477,11 @@ end;
 $$;
 
 revoke all on function public.quick_checkout_is_valid_gtin(text) from public, anon;
+revoke all on function public.quick_checkout_minimum_selling_price(numeric) from public, anon;
 revoke all on function public.complete_quick_checkout_order(uuid, jsonb) from public, anon;
 revoke all on function public.confirm_quick_checkout_barcode(text, uuid, text) from public, anon;
 grant execute on function public.quick_checkout_is_valid_gtin(text) to authenticated;
+grant execute on function public.quick_checkout_minimum_selling_price(numeric) to authenticated;
 grant execute on function public.complete_quick_checkout_order(uuid, jsonb) to authenticated;
 grant execute on function public.confirm_quick_checkout_barcode(text, uuid, text) to authenticated;
 
@@ -396,6 +489,8 @@ comment on table public.quick_checkout_orders is
   'Itemised internal Quick Checkout receipts; deliberately separate from S1A revenue and legal tax invoices.';
 comment on table public.quick_checkout_barcode_mappings is
   'Retail GTIN barcode to existing product UUID mappings; created only after an authenticated operator confirms identity.';
+comment on table public.quick_checkout_order_items is
+  'Internal receipt lines keep the shared price-book group, display and latest paid purchase source snapshots.';
 
 commit;
 notify pgrst, 'reload schema';

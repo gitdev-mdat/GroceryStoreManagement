@@ -1,3 +1,5 @@
+import { calculateMinimumSellingPrice, parseVndAmount } from '../pricingPolicy.js'
+
 const MAX_SAFE_VND = Number.MAX_SAFE_INTEGER
 
 export function toSafeVnd(value, { allowZero = false } = {}) {
@@ -7,15 +9,14 @@ export function toSafeVnd(value, { allowZero = false } = {}) {
   return number
 }
 
-// Minimum is ceil(cost * 1.015 / 1,000) * 1,000. BigInt keeps the
-// reserve and upward rounding exact for every safe integer VND amount.
+// Compatibility wrapper for the shared owner pricing policy.
 export function minimumSellingPrice(purchasePrice) {
-  const cost = toSafeVnd(purchasePrice)
-  if (cost == null) return null
-  const costVnd = BigInt(cost)
-  const roundedThousands = ((costVnd * 1015n + 999999n) / 1000000n) * 1000n
-  const result = Number(roundedThousands)
-  return Number.isSafeInteger(result) ? result : null
+  return calculateMinimumSellingPrice(purchasePrice)
+}
+
+export function toSafePurchasePrice(value) {
+  const parsed = parseVndAmount(value)
+  return parsed.status === 'VALID' ? parsed.value : null
 }
 
 export function lineTotal(quantity, unitPrice) {

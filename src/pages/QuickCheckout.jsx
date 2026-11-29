@@ -17,15 +17,15 @@ import { captureVideoFrame, startBarcodeScanner } from '../lib/quickCheckout/cam
 import { ScanEventGate, stopMediaTracks } from '../lib/quickCheckout/scanEventGate.js'
 import { recognizeCheckoutImage } from '../lib/quickCheckout/recognition.js'
 import { createQuickCheckoutRepository, isDefinitiveCheckoutRejection } from '../lib/quickCheckout/repository.js'
-import { lineTotal, parseVnd } from '../lib/quickCheckout/money.js'
+import { lineTotal, parseVnd, toSafePurchasePrice } from '../lib/quickCheckout/money.js'
 
 const DRAFT_KEY = 'haikieu.quick-checkout.draft.v1'
 
 const PREVIEW_PRODUCTS = [
-  { id: 'preview-coca-330', product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 9000, suggested_retail_price: 12000 },
-  { id: 'preview-haha-75', product_name: 'Mì Hảo Hảo tôm chua cay 75g', display_name: 'Mì Hảo Hảo tôm chua cay 75g', product_code: 'HH75', unit: 'Gói', status: 'ACTIVE', purchase_price: 3500, suggested_retail_price: 5000 },
-  { id: 'preview-milk-180', product_name: 'Sữa tươi TH true MILK 180ml', display_name: 'Sữa tươi TH true MILK 180ml', product_code: 'TH180', unit: 'Hộp', status: 'ACTIVE', purchase_price: 7000, suggested_retail_price: 9000 },
-  { id: 'preview-no-code', product_name: 'Hàng mẫu chưa có giá', display_name: 'Hàng mẫu chưa có giá', product_code: '', unit: 'Cái', status: 'ACTIVE', purchase_price: null, suggested_retail_price: null },
+  { id: 'preview-coca-330', product_ids: ['preview-coca-330'], product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 9000, minimum_selling_price: 10000 },
+  { id: 'preview-haha-75', product_ids: ['preview-haha-75'], product_name: 'Mì Hảo Hảo tôm chua cay 75g', display_name: 'Mì Hảo Hảo tôm chua cay 75g', product_code: 'HH75', unit: 'Gói', status: 'ACTIVE', purchase_price: 3500, minimum_selling_price: 4000 },
+  { id: 'preview-milk-180', product_ids: ['preview-milk-180'], product_name: 'Sữa tươi TH true MILK 180ml', display_name: 'Sữa tươi TH true MILK 180ml', product_code: 'TH180', unit: 'Hộp', status: 'ACTIVE', purchase_price: 7000, minimum_selling_price: 8000 },
+  { id: 'preview-no-code', product_ids: ['preview-no-code'], product_name: 'Hàng mẫu chưa có giá', display_name: 'Hàng mẫu chưa có giá', product_code: '', unit: 'Cái', status: 'ACTIVE', purchase_price: null, minimum_selling_price: null },
 ]
 
 function formatMoney(value) {
@@ -44,7 +44,7 @@ function errorText(error) {
     return 'Có sản phẩm vừa ngừng bán. Tải lại danh mục rồi kiểm tra đơn.'
   }
   if (/CHECKOUT_PRICE_BOOK_CHANGED/i.test(value)) {
-    return 'Giá vốn vừa thay đổi. Đơn chưa lưu; tải lại danh mục và kiểm tra lại mức giá tham khảo.'
+    return 'Giá nhập mới nhất vừa thay đổi. Đơn chưa lưu; tải lại danh mục rồi thử lại.'
   }
   return 'Chưa lưu được đơn. Đơn vẫn được giữ nguyên; thử lại sau khi kiểm tra kết nối.'
 }
@@ -94,6 +94,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   const [aiResult, setAiResult] = useState(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [priceBookChanged, setPriceBookChanged] = useState(false)
   const [receipt, setReceipt] = useState(null)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
   const videoRef = useRef(null)
@@ -102,7 +103,10 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   const imageRequestRef = useRef(null)
   const gateRef = useRef(null)
   if (!gateRef.current) gateRef.current = new ScanEventGate(draft.idempotencyKey)
-  const productMap = useMemo(() => new Map(products.map(product => [product.id, product])), [products])
+  const productMap = useMemo(() => new Map(products.flatMap(product =>
+    (Array.isArray(product.product_ids) && product.product_ids.length ? product.product_ids : [product.id])
+      .map(productId => [productId, product]),
+  )), [products])
   const index = useMemo(() => buildCatalogIndex(products), [products])
   const barcodeMap = useMemo(() => new Map(barcodeMappings.map(mapping => [mapping.barcode, mapping])), [barcodeMappings])
   const searchResults = useMemo(() => searchCatalog(index, searchText, 25), [index, searchText])
@@ -123,18 +127,17 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
     setCatalogLoading(true)
     Promise.all([
       repository.loadCatalog(),
-      repository.loadBarcodeMappings().catch(error => {
-        if (!cancelled) {
-          setBarcodeAvailable(false)
-          setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
-        }
-        return []
-      }),
-    ]).then(([catalog, mappings]) => {
+      repository.loadBarcodeMappings()
+        .then(mappings => ({ mappings, available: true }))
+        .catch(() => ({ mappings: [], available: false })),
+    ]).then(([catalog, mappingResult]) => {
       if (cancelled) return
       setProducts(catalog || [])
-      setBarcodeMappings(mappings || [])
-      setBarcodeAvailable(true)
+      setBarcodeMappings(mappingResult.mappings || [])
+      setBarcodeAvailable(mappingResult.available)
+      if (!mappingResult.available) {
+        setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
+      }
       setCatalogError('')
     }).catch(error => {
       if (!cancelled) setCatalogError(errorText(error))
@@ -196,6 +199,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
       }))
       setReceipt(null)
       setSaveError('')
+      setPriceBookChanged(false)
     } catch (error) {
       setSaveError(errorText(error))
     }
@@ -278,8 +282,10 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
         ? createCheckoutDraft()
         : current)
       setSaveError('')
+      setPriceBookChanged(false)
     } catch (error) {
       setSaveError(errorText(error))
+      setPriceBookChanged(/CHECKOUT_PRICE_BOOK_CHANGED/i.test(String(error?.message || error)))
       // Keep the exact key and items locked. A timeout may occur after the
       // server committed; retrying this same payload is safe and idempotent.
       if (isDefinitiveCheckoutRejection(error)) {
@@ -297,6 +303,60 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
     setDraft(current => ({ ...current, items: [] }))
     setShowClearConfirm(false)
     setSaveError('')
+    setPriceBookChanged(false)
+  }
+
+  async function refreshPriceBook() {
+    setCatalogLoading(true)
+    try {
+      const [catalog, mappings] = await Promise.all([
+        repository.loadCatalog(),
+        repository.loadBarcodeMappings()
+          .then(value => ({ mappings: value, available: true }))
+          .catch(() => ({ mappings: [], available: false })),
+      ])
+      const nextProducts = catalog || []
+      const productById = new Map(nextProducts.flatMap(product =>
+        (Array.isArray(product.product_ids) && product.product_ids.length ? product.product_ids : [product.id])
+          .map(productId => [productId, product]),
+      ))
+      setProducts(nextProducts)
+      setBarcodeMappings(mappings.mappings || [])
+      setBarcodeAvailable(mappings.available)
+      if (!mappings.available) {
+        setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
+      }
+      setDraft(current => ({
+        ...current,
+        items: current.items.map(item => {
+          const product = productById.get(item.product_id)
+          if (!product) return item
+          const purchasePrice = toSafePurchasePrice(product.purchase_price)
+          const minimumPrice = parseVnd(product.minimum_selling_price)
+          const changed = purchasePrice !== item.purchase_price_snapshot_vnd
+            || minimumPrice !== item.minimum_price_snapshot_vnd
+          return {
+            ...item,
+            product_ids_snapshot: product.product_ids || [product.id],
+            product_name_snapshot: product.product_name,
+            display_name_snapshot: product.display_name || product.product_name,
+            product_code_snapshot: product.product_code || null,
+            unit_snapshot: product.unit,
+            purchase_price_snapshot_vnd: purchasePrice,
+            minimum_price_snapshot_vnd: minimumPrice,
+            purchase_source_product_id: product.latest_purchase_source?.productId || null,
+            purchase_source_history_id: product.latest_purchase_source?.historyId || null,
+            price_confirmed: changed ? false : item.price_confirmed,
+          }
+        }),
+      }))
+      setPriceBookChanged(false)
+      setSaveError('Đã cập nhật giá nhập mới nhất cho mặt hàng còn trong danh mục. Kiểm tra cảnh báo và xác nhận lại giá bán thực tế.')
+    } catch (error) {
+      setSaveError(errorText(error))
+    } finally {
+      setCatalogLoading(false)
+    }
   }
 
   async function confirmMapping(product) {
@@ -487,12 +547,11 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
               <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200" role="listbox" aria-label="Kết quả tìm hàng">
                 {searchResults.length === 0 && <p className="m-0 p-3 text-sm text-slate-500">Không thấy hàng. Kiểm tra từ khóa hoặc thêm bằng ảnh để xem gợi ý.</p>}
                 {searchResults.map(product => {
-                  const suggested = product.suggested_retail_price
                   return (
                     <div className="flex items-center justify-between gap-3 p-3" key={product.id} role="option" aria-selected="false">
                       <div className="min-w-0">
                         <p className="m-0 truncate font-semibold text-slate-900">{product.display_name || product.product_name}</p>
-                        <p className="m-0 mt-1 text-xs text-slate-500">{product.unit}{product.product_code ? ' · ' + product.product_code : ''} · Giá gợi ý {formatMoney(suggested)}</p>
+                        <p className="m-0 mt-1 text-xs text-slate-500">{product.unit}{product.product_code ? ' · ' + product.product_code : ''} · Giá bán tối thiểu {formatMoney(product.minimum_selling_price)}</p>
                       </div>
                       <div className="flex shrink-0 flex-col gap-1">
                         <button type="button" className="btn btn-primary min-h-10 px-3" onClick={() => addProduct(product)} disabled={completionPending}>
@@ -545,7 +604,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
                       <div className="flex items-center justify-between gap-3 p-3" key={product.id}>
                         <div className="min-w-0">
                           <p className="m-0 truncate font-semibold">{product.display_name || product.product_name}</p>
-                          <p className="m-0 mt-1 text-xs text-slate-500">{product.unit} · {formatMoney(product.suggested_retail_price)}</p>
+                          <p className="m-0 mt-1 text-xs text-slate-500">{product.unit} · Giá tối thiểu {formatMoney(product.minimum_selling_price)}</p>
                         </div>
                         <button type="button" className="btn min-h-10" onClick={() => { addProduct(product); setAiResult(null) }} disabled={completionPending}>
                           Chọn hàng
@@ -620,9 +679,9 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
                   <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
                     <span className={item.price_confirmed ? 'font-semibold text-emerald-700' : 'font-medium text-amber-700'}>
                       {item.price_confirmed ? <Check size={14} className="mr-1 inline" /> : <AlertTriangle size={14} className="mr-1 inline" />}
-                      {item.price_confirmed ? 'Đã xác nhận giá bán' : 'Giá gợi ý · cần xác nhận'}
+                      {item.price_confirmed ? 'Đã xác nhận giá bán' : item.unit_price_vnd == null ? 'Chưa nhập giá bán thực tế' : 'Giá thực tế · cần xác nhận'}
                     </span>
-                    <button type="button" className="min-h-9 rounded-md px-3 font-semibold text-blue-800 hover:bg-blue-50" onClick={() => confirmPrice(item.line_id)} disabled={completionPending}>
+                    <button type="button" className="min-h-9 rounded-md px-3 font-semibold text-blue-800 hover:bg-blue-50" onClick={() => confirmPrice(item.line_id)} disabled={completionPending || item.unit_price_vnd == null}>
                       Xác nhận giá
                     </button>
                   </div>
@@ -645,7 +704,10 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
             {summary.unconfirmedCount > 0 && <p className="mb-0 mt-2 text-xs text-amber-200">Còn {summary.unconfirmedCount} dòng cần xác nhận giá.</p>}
           </div>
 
-          {saveError && <p className="mb-0 mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">{saveError}</p>}
+          {saveError && <div className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">
+            <p className="mb-0">{saveError}</p>
+            {priceBookChanged && <button type="button" className="mt-2 min-h-10 rounded-md bg-white px-3 font-semibold text-rose-900" onClick={refreshPriceBook}>Tải lại giá và danh mục</button>}
+          </div>}
           <div className="mt-3 hidden lg:block">{completionButton}</div>
           <p className="mb-0 mt-3 text-center text-xs text-slate-500">Lưu biên nhận bán hàng nội bộ. Không ghi doanh thu S1A và không phát hành hóa đơn thuế.</p>
         </section>
