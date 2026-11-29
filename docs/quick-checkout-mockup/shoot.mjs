@@ -1,5 +1,6 @@
 import { chromium } from 'playwright'
 const out = process.argv[2] || 'quick-checkout-shots'
+import { mkdirSync } from 'node:fs'; mkdirSync(out, { recursive: true })
 const url = new URL('./index.html', import.meta.url).href
 const browser = await chromium.launch()
 const sizes = [[360,640],[375,667],[390,844],[430,932],[768,1024],[1440,900]]
