@@ -38,6 +38,8 @@ test('price book retries the canonical product fields while display_name is not 
 
   assert.deepEqual(queries.map(({ table, selectedFields }) => [table, selectedFields.includes('display_name')]), [
     ['products', true],
+    // Purchase rows are read two pages at a time (~1,025 rows, 1,000 per page).
+    ['price_history', false],
     ['price_history', false],
     ['products', false],
   ])
@@ -51,4 +53,17 @@ test('missing display_name detection is limited to column-specific database erro
   assert.equal(isMissingDisplayNameColumnError({ code: 'PGRST204', message: "Could not find the 'display_name' column in the schema cache" }), true)
   assert.equal(isMissingDisplayNameColumnError({ code: '42703', message: 'column products.unit does not exist' }), false)
   assert.equal(isMissingDisplayNameColumnError({ code: '42501', message: 'permission denied for products' }), false)
+})
+
+test('fetchAllRows with parallel pages keeps every row in order and stops at the first short page', async () => {
+  const { fetchAllRows } = await import('../src/lib/invoiceSave.js')
+  const all = Array.from({ length: 2500 }, (_, index) => index)
+  const ranges = []
+  const makeQuery = () => ({ range: async (from, to) => { ranges.push([from, to]); return { data: all.slice(from, to + 1), error: null } } })
+  const rows = await fetchAllRows(makeQuery, 1000, { parallelPages: 2 })
+  assert.deepEqual(rows, all)
+  assert.deepEqual(ranges, [[0, 999], [1000, 1999], [2000, 2999], [3000, 3999]])
+  ranges.length = 0
+  assert.deepEqual(await fetchAllRows(makeQuery, 1000), all) // default stays one page at a time
+  assert.deepEqual(ranges, [[0, 999], [1000, 1999], [2000, 2999]])
 })

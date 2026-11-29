@@ -5,12 +5,13 @@ import { formatVndExact } from '../components/FormatNumber'
 import { formatDateDisplay } from '../components/FormatDate'
 import { useToast } from '../components/Toast'
 import { queryPriceBook, filterPriceBook, formatStoredVnd, matchesOnlyHiddenName } from '../lib/priceBook'
+import { buildPriceHistory, queryPriceHistory } from '../lib/priceHistory'
 import { fetchQuery, getQueryState, removeQueries } from '../lib/queryCache'
 import { canonicalNameKey, normalizeCanonicalName, normalizeProductCode, normalizeUnitDisplay, normalizeUnitKey } from '../lib/productResolver'
 import { filterByExactProductIdentity } from '../lib/productIdentityGuard'
 import { buildDisplayNameEdit, compareProductsByDisplayName, findAmbiguousDisplayIds, getProductDisplayName, hasCustomDisplayName, isDisplayNameEditUnchanged } from '../lib/productPresentation'
 import { createSupabaseProductVisibilityRepository, PRODUCT_STATUS, setProductVisibility } from '../lib/productVisibility'
-import { invoiceDetailHref, queryProductVatSources } from '../lib/vatSources'
+import { invoiceDetailHref } from '../lib/vatSources'
 
 const PAGE_SIZE = 10
 
@@ -94,149 +95,226 @@ function ProductMeta({ product, showUnit = true, showOriginal = false }) {
   )
 }
 
-function VatSourceActions({ product, onOpenInvoice, onOpenHistory }) {
-  const count = Number(product.vat_source_count || 0)
-  const current = product.current_price_source
-  if (!count) return null
-  if (count === 1 && current && !current.available) {
-    return <div className="mt-2 text-xs text-amber-700">Hóa đơn nguồn không còn khả dụng</div>
-  }
-  if (count === 1 && current) {
-    return (
-      <button type="button" onClick={() => onOpenInvoice(current, product.id)} className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-left text-xs font-semibold text-[#1e3a5f] hover:underline">
-        <IconReceipt /> Xem VAT nguồn{current.invoiceDate ? ` · ${formatDateDisplay(current.invoiceDate)}` : ''}
-      </button>
-    )
-  }
+const IconInfo = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" /><line x1="12" y1="16" x2="12" y2="12" /><line x1="12" y1="8" x2="12.01" y2="8" />
+  </svg>
+)
+
+const IconHistory = ({ size = 14 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 3v5h5" /><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" /><path d="M12 7v5l4 2" />
+  </svg>
+)
+
+const vnd = value => formatStoredVnd(value, formatVndExact)
+const signedVnd = amount => `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${formatVndExact(Math.abs(amount))} ₫`
+const percentText = percent => `${percent > 0 ? '+' : percent < 0 ? '−' : ''}${Math.abs(percent).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`
+
+// Change of the latest purchase versus the one before it. Hidden when there is
+// nothing to compare or the price did not move.
+function PriceChange({ current, previous, className = '' }) {
+  if (current == null || previous == null || !previous) return null
+  const amount = current - previous
+  if (!amount) return null
+  const up = amount > 0
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-      {current && !current.available && <span className="text-xs text-amber-700">Nguồn giá hiện tại không còn khả dụng</span>}
-      {current?.available && (
-        <button type="button" onClick={() => onOpenInvoice(current, product.id)} className="inline-flex min-h-[36px] items-center gap-1.5 text-left text-xs font-semibold text-[#1e3a5f] hover:underline">
-          <IconReceipt /> VAT nguồn{current.invoiceDate ? ` · ${formatDateDisplay(current.invoiceDate)}` : ''}
-        </button>
-      )}
-      <button type="button" onClick={() => onOpenHistory(product)} className="inline-flex min-h-[36px] items-center text-left text-xs font-semibold text-slate-600 hover:text-[#1e3a5f] hover:underline">
-        Xem {count} hóa đơn VAT →
-      </button>
+    <span title={`So với lần nhập trước (${vnd(previous)})`} className={`inline-flex items-center whitespace-nowrap rounded px-1.5 py-px text-[11px] font-semibold tabular-nums ${up ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'} ${className}`}>
+      {up ? '▲' : '▼'} {percentText((amount / previous) * 100)}
+    </span>
+  )
+}
+
+// The two numbers the owner reads at a glance.
+function PriceFigures({ product, compact = false }) {
+  const min = product.minimum_selling_price
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <div className="min-w-0 rounded-lg border border-slate-200 px-3 py-2">
+        <div className="text-[11px] font-medium text-slate-500">Giá nhập mới nhất</div>
+        <div className={`${compact ? 'text-sm' : 'text-base'} font-bold tabular-nums text-slate-800`}>{vnd(product.purchase_price)}</div>
+        {product.latest_purchase_date && (
+          <div className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-slate-500">
+            <span className="tabular-nums">{formatDateDisplay(product.latest_purchase_date)}</span>
+            <PriceChange current={product.purchase_price} previous={product.previous_purchase_price} />
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 rounded-lg border border-blue-100 bg-blue-50/70 px-3 py-2">
+        <div className="text-[11px] font-medium text-[#1e3a5f]/80">Giá bán tối thiểu</div>
+        <div className={`${compact ? 'text-base' : 'text-lg'} font-extrabold leading-tight tabular-nums text-[#1e3a5f]`}>
+          {min != null ? vnd(min) : <span className="text-sm font-semibold text-slate-400">{product.is_non_product ? 'Không áp dụng' : 'Chưa có'}</span>}
+        </div>
+      </div>
     </div>
   )
 }
 
-function VatHistorySheet({ product, sources, loading, error, onClose, onRetry, onOpenInvoice }) {
+// "Lịch sử giá" and the invoice behind the latest price. Both open on demand.
+function CardActions({ product, onOpenInvoice, onOpenHistory, className = '' }) {
+  const source = product.latest_purchase_source
+  const records = Number(product.purchase_record_count || 0)
+  const sourceLabel = source?.invoiceType && source.invoiceType !== 'VAT' ? 'Hóa đơn nguồn' : 'VAT nguồn'
+  if (!records) return null
+  return (
+    <div className={`flex flex-wrap items-center gap-x-4 gap-y-0 ${className}`}>
+      <button type="button" onClick={() => onOpenHistory(product)} aria-label={`Lịch sử giá ${getProductDisplayName(product)}`} className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-[#1e3a5f] hover:underline">
+        <IconHistory /> Lịch sử giá{records > 1 ? ` (${records})` : ''}
+      </button>
+      {source && (source.available ? (
+        <button type="button" onClick={() => onOpenInvoice(source, source.productId)} className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#1e3a5f] hover:underline">
+          <IconReceipt /> {sourceLabel}
+        </button>
+      ) : <span className="text-xs text-amber-700">Hóa đơn nguồn không còn</span>)}
+    </div>
+  )
+}
+
+// Step chart of real purchases: each price holds until the next purchase.
+// Only drawn when it says something (3+ paid purchases, price moved).
+function PriceStepChart({ entries }) {
+  const points = entries.filter(entry => entry.paid && entry.date).slice().reverse()
+  const prices = points.map(point => point.purchasePrice)
+  if (points.length < 3 || new Set(prices).size < 2) return null
+  const width = 320
+  const height = 72
+  const pad = { l: 4, r: 4, t: 8, b: 8 }
+  const times = points.map(point => Date.parse(point.date))
+  const t0 = times[0]
+  const t1 = times[times.length - 1]
+  const lo = Math.min(...prices)
+  const hi = Math.max(...prices)
+  const x = t => pad.l + (t1 === t0 ? 0 : ((t - t0) / (t1 - t0)) * (width - pad.l - pad.r))
+  const y = v => pad.t + (hi === lo ? 0.5 : (hi - v) / (hi - lo)) * (height - pad.t - pad.b)
+  let path = ''
+  points.forEach((point, index) => {
+    const px = x(times[index])
+    const py = y(point.purchasePrice)
+    path += index === 0 ? `M${px},${py}` : `H${px}V${py}`
+  })
+  return (
+    <figure className="rounded-xl border border-slate-200 px-3 pb-2 pt-2.5">
+      <div className="flex items-baseline justify-between text-[11px] text-slate-500">
+        <span>Cao nhất <strong className="tabular-nums text-slate-700">{vnd(hi)}</strong></span>
+        <span>Thấp nhất <strong className="tabular-nums text-slate-700">{vnd(lo)}</strong></span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-1 h-[72px] w-full" role="img" aria-label={`Giá nhập qua ${points.length} lần mua`} preserveAspectRatio="none">
+        <path d={path} fill="none" stroke="#1e3a5f" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        {points.map((point, index) => <circle key={point.historyId} cx={x(times[index])} cy={y(point.purchasePrice)} r="3" fill={index === points.length - 1 ? '#1e3a5f' : '#fff'} stroke="#1e3a5f" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />)}
+      </svg>
+      <figcaption className="flex justify-between text-[11px] tabular-nums text-slate-400">
+        <span>{formatDateDisplay(points[0].date)}</span>
+        <span>{formatDateDisplay(points[points.length - 1].date)}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function PriceHistorySheet({ product, entries, loading, error, onClose, onRetry, onOpenInvoice }) {
+  const closeRef = useRef(null)
+  useEffect(() => {
+    if (!product) return undefined
+    closeRef.current?.focus()
+    const onKey = event => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [product, onClose])
   if (!product) return null
+  const members = product.members || []
+  const grouped = members.length > 1
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 sm:items-center sm:p-4" onClick={onClose}>
-      <section role="dialog" aria-modal="true" aria-labelledby="vat-history-title" className="flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" onClick={event => event.stopPropagation()}>
-        <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
+      <section role="dialog" aria-modal="true" aria-labelledby="price-history-title" className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" onClick={event => event.stopPropagation()}>
+        <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
           <div className="min-w-0">
-            <h2 id="vat-history-title" className="text-base font-bold text-slate-900">VAT liên quan</h2>
-            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{getProductDisplayName(product)}</p>
+            <h2 id="price-history-title" className="text-base font-bold text-slate-900">Lịch sử giá</h2>
+            <p className="mt-0.5 line-clamp-2 break-words text-xs text-slate-500">{getProductDisplayName(product)}{product.unit ? ` · ${product.unit}` : ''}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Đóng lịch sử VAT" className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><IconClose /></button>
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Đóng lịch sử giá" className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><IconClose /></button>
         </header>
-        <div className="overflow-y-auto px-5 py-4">
+        <div className="space-y-3 overflow-y-auto overscroll-contain px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          <PriceFigures product={product} compact />
           {loading ? (
-            <div aria-label="Đang tải lịch sử VAT" className="space-y-3">{[1, 2, 3].map(index => <div key={index} className="h-32 animate-pulse rounded-xl bg-slate-100" />)}</div>
+            <div aria-label="Đang tải lịch sử giá" className="space-y-2">{[1, 2, 3].map(index => <div key={index} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}</div>
           ) : error ? (
             <div className="rounded-xl border border-rose-100 bg-rose-50 p-4 text-center">
-              <p className="text-sm text-rose-700">Không thể tải lịch sử VAT.</p>
+              <p className="text-sm text-rose-700">Không thể tải lịch sử giá.</p>
               <button type="button" onClick={onRetry} className="mt-3 min-h-[40px] rounded-lg bg-white px-4 text-sm font-semibold text-rose-700 shadow-sm">Thử lại</button>
             </div>
-          ) : sources.length ? (
-            <div className="space-y-3">
-              {sources.map(source => (
-                <article key={source.historyId || source.invoiceId} className={`rounded-xl border p-4 ${source.isCurrentPriceSource ? 'border-blue-200 bg-blue-50/40' : 'border-slate-200'}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-sm font-bold text-slate-800">{source.invoiceDate ? formatDateDisplay(source.invoiceDate) : 'Không rõ ngày'}</div>
-                      <div className="mt-1 line-clamp-2 break-words text-sm leading-snug text-slate-700">{source.supplierName || 'Không có thông tin nhà cung cấp'}</div>
+          ) : entries.length ? (
+            <>
+              <PriceStepChart entries={entries} />
+              <ol className="divide-y divide-slate-100 rounded-xl border border-slate-200" aria-label="Các lần nhập, mới nhất trước">
+                {entries.map(entry => (
+                  <li key={entry.historyId} className={`px-3.5 py-2.5 ${entry.isLatest ? 'bg-blue-50/50' : ''}`}>
+                    <div className="flex items-baseline justify-between gap-3">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className="text-sm font-semibold tabular-nums text-slate-800">{entry.date ? formatDateDisplay(entry.date) : 'Không rõ ngày'}</span>
+                        {entry.isLatest && <span className="rounded bg-blue-100 px-1.5 py-px text-[10px] font-bold text-blue-700">Giá đang dùng</span>}
+                        {entry.change && entry.change.amount !== 0 && (
+                          <span className={`text-[11px] font-semibold tabular-nums ${entry.change.amount > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{signedVnd(entry.change.amount)}{entry.change.percent != null ? ` (${percentText(entry.change.percent)})` : ''}</span>
+                        )}
+                      </div>
+                      <span className={`shrink-0 text-sm font-bold tabular-nums ${entry.paid ? 'text-slate-900' : 'text-slate-400'}`}>
+                        {entry.paid ? vnd(entry.purchasePrice) : entry.promo ? 'Hàng tặng' : 'Giá lỗi'}
+                      </span>
                     </div>
-                    {source.isCurrentPriceSource && <span className="shrink-0 rounded-full bg-blue-100 px-2 py-1 text-[11px] font-semibold text-blue-700">Nguồn giá hiện tại</span>}
-                  </div>
-                  <div className="mt-3 space-y-1 text-xs text-slate-500">
-                    <div className="break-all">Số HĐ: <strong className="text-slate-700">{source.invoiceNumber || '—'}</strong></div>
-                    <div>Giá nhập: <strong className="text-slate-800">{formatStoredVnd(source.purchasePrice, formatVndExact)}</strong></div>
-                    {source.quantity != null && <div>Số lượng: <strong className="text-slate-700">{Number(source.quantity).toLocaleString('vi-VN')}</strong></div>}
-                  </div>
-                  {source.available ? (
-                    <button type="button" onClick={() => onOpenInvoice(source, product.id)} className="mt-3 min-h-[40px] w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-[#1e3a5f] hover:bg-blue-50">Xem hóa đơn</button>
-                  ) : (
-                    <div className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">Hóa đơn nguồn không còn khả dụng</div>
-                  )}
-                </article>
+                    <div className="mt-0.5 flex items-end justify-between gap-3">
+                      <div className="min-w-0 text-[11px] leading-snug text-slate-500">
+                        <div className="truncate">{[entry.supplierName, entry.invoiceNumber ? `HĐ ${entry.invoiceNumber}` : ''].filter(Boolean).join(' · ') || 'Không có thông tin hóa đơn'}</div>
+                        {grouped && entry.productName && <div className="truncate text-slate-400" title={entry.productName}>{entry.productName}</div>}
+                        {entry.minimumSellingPrice != null && !entry.isLatest && entry.minimumSellingPrice !== product.minimum_selling_price && <div className="text-slate-400">Tối thiểu theo giá này: <span className="tabular-nums">{vnd(entry.minimumSellingPrice)}</span></div>}
+                      </div>
+                      {entry.available ? (
+                        <button type="button" onClick={() => onOpenInvoice(entry, entry.productId)} className="-mb-1 inline-flex min-h-[36px] shrink-0 items-center gap-1 text-xs font-semibold text-[#1e3a5f] hover:underline">
+                          <IconReceipt size={13} /> Xem HĐ
+                        </button>
+                      ) : <span className="shrink-0 text-[11px] text-amber-700">HĐ không còn</span>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              {entries.some(entry => entry.minimumSellingPrice != null && !entry.isLatest && entry.minimumSellingPrice !== product.minimum_selling_price) && <p className="text-[11px] leading-relaxed text-slate-400">"Tối thiểu theo giá này" là giá tính lại từ giá nhập cũ theo cách tính hiện tại, không phải giá đã bán.</p>}
+            </>
+          ) : <div className="py-8 text-center text-sm text-slate-400">Chưa có lần nhập nào.</div>}
+          <details className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs text-slate-600">
+            <summary className="flex min-h-[32px] cursor-pointer items-center font-semibold text-slate-600">Tên trên hóa đơn{grouped ? ` (${members.length} bản ghi)` : ''}</summary>
+            <ul className="mb-1 mt-1 space-y-1">
+              {(members.length ? members : [product]).map(member => (
+                <li key={member.id} className="break-words leading-snug">{member.product_name}{member.product_code ? <span className="font-mono text-slate-400"> · {member.product_code}</span> : null}</li>
               ))}
-            </div>
-          ) : <div className="py-10 text-center text-sm text-slate-400">Chưa có VAT nguồn.</div>}
+            </ul>
+          </details>
         </div>
       </section>
     </div>
   )
 }
 
-// ── Trend Indicator ───────────────────────────────────────────────────────────
-function TrendIndicator({ trend }) {
-  const status = trend?.status
-  const percent = Number(trend?.percent || 0)
-
-  if (status === 'up') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2 py-0.5 text-xs font-semibold text-rose-600 whitespace-nowrap">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" />
-        </svg>
-        {percent.toFixed(1)}%
-      </span>
-    )
-  }
-  if (status === 'down') {
-    return (
-      <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2 py-0.5 text-xs font-semibold text-sky-600 whitespace-nowrap">
-        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <line x1="7" y1="7" x2="17" y2="17" /><polyline points="17 7 17 17 7 17" />
-        </svg>
-        {percent.toFixed(1)}%
-      </span>
-    )
-  }
+// One explanation for the whole screen instead of a line on every card.
+function PricingInfoSheet({ open, onClose }) {
+  useEffect(() => {
+    if (!open) return undefined
+    const onKey = event => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+  if (!open) return null
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-xs font-medium text-slate-500 whitespace-nowrap">
-      <svg width="12" height="2" viewBox="0 0 12 2" fill="none">
-        <line x1="0" y1="1" x2="12" y2="1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-      Ổn định
-    </span>
-  )
-}
-
-// ── Trend Badge (for mobile cards, slightly more prominent) ───────────────────
-function TrendBadge({ trend }) {
-  const status = trend?.status
-  const percent = Number(trend?.percent || 0)
-
-  if (status === 'up') return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-bold text-rose-600">
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" />
-      </svg>
-      Tăng {percent.toFixed(1)}%
-    </span>
-  )
-  if (status === 'down') return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 border border-sky-200 px-2.5 py-1 text-xs font-bold text-sky-600">
-      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <line x1="7" y1="7" x2="17" y2="17" /><polyline points="17 7 17 17 7 17" />
-      </svg>
-      Giảm {percent.toFixed(1)}%
-    </span>
-  )
-  return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-500">
-      <svg width="12" height="2" viewBox="0 0 12 2" fill="none">
-        <line x1="0" y1="1" x2="12" y2="1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-      Ổn định
-    </span>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/45 sm:items-center sm:p-4" onClick={onClose}>
+      <section role="dialog" aria-modal="true" aria-labelledby="pricing-info-title" className="w-full max-w-md rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl" onClick={event => event.stopPropagation()}>
+        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <h2 id="pricing-info-title" className="text-base font-bold text-slate-900">Giá bán tối thiểu</h2>
+          <button type="button" autoFocus onClick={onClose} aria-label="Đóng" className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><IconClose /></button>
+        </header>
+        <div className="space-y-2.5 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-sm leading-relaxed text-slate-700">
+          <p><strong>Giá nhập mới nhất ÷ 98,5%</strong>, làm tròn lên bội số 1.000 ₫.</p>
+          <p>Luôn để dành 1,5% tiền bán cho thuế, kể cả khi hộ đang được miễn thuế, để sau này không phải đổi giá.</p>
+          <p className="rounded-lg bg-slate-50 px-3 py-2 tabular-nums">Nhập 14.000 ₫ → bán tối thiểu <strong>15.000 ₫</strong>. Để dành 225 ₫, còn 14.775 ₫.</p>
+          <p className="text-xs text-slate-500">Đây là mức sàn để không lỗ vốn hàng, không phải giá bán đề xuất và không phải số thuế phải nộp. Chưa tính điện, mặt bằng, hao hụt.</p>
+        </div>
+      </section>
+    </div>
   )
 }
 
@@ -282,7 +360,9 @@ function SkeletonCard() {
 // ── Main Component ────────────────────────────────────────────────────────────
 const loadLivePriceBook = status => queryPriceBook(supabase, { status })
 
-export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSources = productId => queryProductVatSources(supabase, productId), forceMobile = false }) {
+const loadLivePriceHistory = productIds => queryPriceHistory(supabase, productIds)
+
+export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPriceHistory = loadLivePriceHistory, forceMobile = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -296,10 +376,12 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
   const [hideTarget, setHideTarget] = useState(null)
   const [visibilityFilter, setVisibilityFilter] = useState(() => searchParams.get('status') === PRODUCT_STATUS.INACTIVE ? PRODUCT_STATUS.INACTIVE : PRODUCT_STATUS.ACTIVE)
   const [saving, setSaving] = useState(false)
-  const [vatHistoryProduct, setVatHistoryProduct] = useState(null)
-  const [vatSources, setVatSources] = useState([])
-  const [vatSourcesLoading, setVatSourcesLoading] = useState(false)
-  const [vatSourcesError, setVatSourcesError] = useState(null)
+  const [historyProduct, setHistoryProduct] = useState(null)
+  const [historyEntries, setHistoryEntries] = useState([])
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState(null)
+  const [pricingInfoOpen, setPricingInfoOpen] = useState(false)
+  const historyRequestRef = useRef(0)
   const loadRequestRef = useRef(0)
   const filterStateRef = useRef({ query, visibilityFilter })
 
@@ -435,20 +517,30 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
     navigate(href, { state: { returnTo: `${location.pathname}${location.search}` } })
   }
 
-  const fetchVatHistory = async product => {
-    setVatHistoryProduct(product)
-    setVatSourcesLoading(true)
-    setVatSourcesError(null)
+  // Detailed history loads only when asked for: one request for every record
+  // on the card, cached per card for the session.
+  const openPriceHistory = async product => {
+    const requestId = ++historyRequestRef.current
+    setHistoryProduct(product)
+    setHistoryError(null)
+    const ids = product.product_ids?.length ? product.product_ids : [product.id]
+    const key = `price-history:${[...ids].sort().join(',')}`
+    const cached = getQueryState(key).data
+    if (cached) { setHistoryEntries(cached); setHistoryLoading(false) } else { setHistoryEntries([]); setHistoryLoading(true) }
     try {
-      setVatSources(await loadVatSources(product.id))
+      const names = new Map((product.members || []).map(member => [member.id, member]))
+      const entries = await fetchQuery(key, async () => buildPriceHistory(await loadPriceHistory(ids), { products: names }), { staleMs: 60_000 })
+      if (requestId === historyRequestRef.current) setHistoryEntries(entries)
     } catch (error) {
-      console.error('Lỗi tải lịch sử VAT:', error)
-      setVatSources([])
-      setVatSourcesError(error)
+      if (requestId !== historyRequestRef.current) return
+      console.error('Lỗi tải lịch sử giá:', error)
+      if (!cached) setHistoryError(error)
     } finally {
-      setVatSourcesLoading(false)
+      if (requestId === historyRequestRef.current) setHistoryLoading(false)
     }
   }
+  const closePriceHistory = useCallback(() => { historyRequestRef.current += 1; setHistoryProduct(null) }, [])
+  const closePricingInfo = useCallback(() => setPricingInfoOpen(false), [])
 
   const handleSaveIdentityEdit = async () => {
     if (!editingProduct) return
@@ -565,7 +657,10 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
     setSaving(true)
     try {
       const repository = createSupabaseProductVisibilityRepository(supabase)
-      await setProductVisibility(repository, product.id, status)
+      // A grouped card hides (or restores) every record on it, one by one.
+      for (const id of product.product_ids?.length ? product.product_ids : [product.id]) {
+        await setProductVisibility(repository, id, status)
+      }
       setProducts(prev => prev.filter(item => item.id !== product.id))
       removeQueries('price-book:') // both the visible and hidden lists changed
       showToast(status === PRODUCT_STATUS.ACTIVE ? 'Đã khôi phục sản phẩm.' : 'Đã ẩn sản phẩm khỏi danh mục.', 'success')
@@ -605,9 +700,21 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
             </button>
           ))}
         </div>
-          <span className="text-xs font-medium text-slate-400 tabular-nums whitespace-nowrap">
-            {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
-          </span>
+          <div className="flex items-center gap-1">
+            <span className="text-xs font-medium text-slate-400 tabular-nums whitespace-nowrap">
+              {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
+            </span>
+            {/* One explanation of the minimum price for the whole screen. */}
+            <button
+              type="button"
+              onClick={() => setPricingInfoOpen(true)}
+              aria-label="Cách tính giá bán tối thiểu"
+              title="Cách tính giá bán tối thiểu"
+              className="-mr-2 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 hover:text-[#1e3a5f]"
+            >
+              <IconInfo size={17} />
+            </button>
+          </div>
         </div>
 
         {/* ── TOOLBAR ── */}
@@ -656,8 +763,8 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                 <tr className="bg-slate-50 border-b border-slate-200">
                   <th className="text-left px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide">Tên sản phẩm</th>
                   <th className="text-center px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide">ĐVT</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Giá nhập</th>
-                  <th className="text-right px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Giá bán lẻ gợi ý</th>
+                  <th className="text-right px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Giá nhập mới nhất</th>
+                  <th className="text-right px-4 py-3 text-xs font-bold text-[#1e3a5f] uppercase tracking-wide whitespace-nowrap">Giá bán tối thiểu</th>
                   <th className="text-center px-4 py-3 text-xs font-bold text-slate-600 uppercase tracking-wide w-24">Thao tác</th>
                 </tr>
               </thead>
@@ -684,17 +791,26 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                           </span>
                         </td>
 
-                        {/* Giá nhập */}
-                        <td className="px-4 py-3.5 text-right font-semibold text-slate-800 tabular-nums whitespace-nowrap">
-                          <div>{formatStoredVnd(item.purchase_price, formatVndExact)}</div>
-                          <div className="flex justify-end font-normal"><VatSourceActions product={item} onOpenInvoice={openInvoice} onOpenHistory={fetchVatHistory} /></div>
+                        {/* Giá nhập mới nhất: price, then date and on-demand actions on one line */}
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                          <div className="font-semibold text-slate-800">{vnd(item.purchase_price)}</div>
+                          <div className="flex items-center justify-end gap-x-3 text-xs text-slate-500">
+                            {item.latest_purchase_date && (
+                              <span className="inline-flex items-center gap-1.5">
+                                <PriceChange current={item.purchase_price} previous={item.previous_purchase_price} />
+                                {formatDateDisplay(item.latest_purchase_date)}
+                              </span>
+                            )}
+                            <CardActions product={item} onOpenInvoice={openInvoice} onOpenHistory={openPriceHistory} className="flex-nowrap" />
+                          </div>
                         </td>
 
-                        {/* Giá bán */}
-                        <td className="px-4 py-3.5 text-right font-bold text-[#1e3a5f] tabular-nums whitespace-nowrap">
-                          {formatStoredVnd(item.suggested_retail_price, formatVndExact)}
+                        {/* Giá bán tối thiểu */}
+                        <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap">
+                          {item.minimum_selling_price != null
+                            ? <span className="text-base font-extrabold text-[#1e3a5f]">{vnd(item.minimum_selling_price)}</span>
+                            : <span className="text-sm text-slate-400">{item.is_non_product ? 'Không áp dụng' : 'Chưa có'}</span>}
                         </td>
-
 
                         {/* Thao tác */}
                         <td className="px-4 py-3.5">
@@ -798,24 +914,10 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                     </div>
                   </div>
 
-                  {/* Card Body: Price Grid */}
-                  <div className="px-4 pb-2 pt-1">
-                    {/* Prices */}
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <div className="text-xs text-slate-400 font-medium mb-0.5">Giá nhập</div>
-                        <div className="font-semibold text-slate-800 text-sm tabular-nums">
-                          {formatStoredVnd(item.purchase_price, formatVndExact)}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-[#1e3a5f]/70 font-medium mb-0.5">Giá bán gợi ý</div>
-                        <div className="font-bold text-[#1e3a5f] text-base tabular-nums">
-                          {formatStoredVnd(item.suggested_retail_price, formatVndExact)}
-                        </div>
-                      </div>
-                    </div>
-                    <VatSourceActions product={item} onOpenInvoice={openInvoice} onOpenHistory={fetchVatHistory} />
+                  {/* Card Body: the two prices, then on-demand details */}
+                  <div className="px-4 pb-1.5 pt-2">
+                    <PriceFigures product={item} />
+                    <CardActions product={item} onOpenInvoice={openInvoice} onOpenHistory={openPriceHistory} className="mt-1" />
                   </div>
 
                 </div>
@@ -1029,15 +1131,17 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
         </div>
       )}
 
-      <VatHistorySheet
-        product={vatHistoryProduct}
-        sources={vatSources}
-        loading={vatSourcesLoading}
-        error={vatSourcesError}
-        onClose={() => setVatHistoryProduct(null)}
-        onRetry={() => fetchVatHistory(vatHistoryProduct)}
+      <PriceHistorySheet
+        product={historyProduct}
+        entries={historyEntries}
+        loading={historyLoading}
+        error={historyError}
+        onClose={closePriceHistory}
+        onRetry={() => openPriceHistory(historyProduct)}
         onOpenInvoice={openInvoice}
       />
+
+      <PricingInfoSheet open={pricingInfoOpen} onClose={closePricingInfo} />
 
       <ToastContainer />
     </div>

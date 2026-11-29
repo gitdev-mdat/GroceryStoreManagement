@@ -13,6 +13,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
 import { installMockSupabase, sessionFor, PROJECT_REF, SUPABASE_URL } from '../perf/mockSupabase.mjs'
+import { resolveProductGroups } from '../../src/lib/productGroups.js'
+import { comparePurchasesNewestFirst } from '../../src/lib/priceHistory.js'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const [distDir, outDir] = process.argv.slice(2)
@@ -130,6 +132,12 @@ const tap = (page, selector) => page.locator(selector).locator('visible=true').f
 const bodyText = page => page.evaluate(() => document.body.innerText)
 const noHScroll = page => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
 const row = id => manifest.rows.find(r => r.product_id === id)
+// One card per verified product group (src/data/verifiedProductGroups.js).
+const cardCount = status => {
+  const listed = manifest.rows.filter(r => r.product_status === status).map(r => ({ id: r.product_id, unit: r.unit }))
+  const groups = resolveProductGroups(listed)
+  return listed.filter(p => (groups.get(p.id)?.groupId || p.id) === p.id).length
+}
 
 const CROISSANT = '97a04e11-acb1-4465-b13b-1e0b9421b066' // 7DAYS CROISSANT CHOCO 55GR X 24G
 const MANUAL = manifest.rows.find(r => r.status === 'MANUAL_REVIEW' && r.product_status === 'ACTIVE')
@@ -148,8 +156,8 @@ async function main() {
     const { context, page, errors } = await open(browser, base, { viewport: [w, h] })
     await ready(page, w)
     const text = await bodyText(page)
-    const activeCount = manifest.rows.filter(r => r.product_status === 'ACTIVE').length
-    check(`${tag} catalogue loads every active product`, text.includes(`${activeCount} sản phẩm`), `expected ${activeCount}`)
+    const activeCount = cardCount('ACTIVE')
+    check(`${tag} catalogue loads every active product (one card per verified group)`, text.includes(`${activeCount} sản phẩm`), `expected ${activeCount}`)
     const names = await visibleNames(page, w)
     const sorted = [...names].sort((a, b) => a.localeCompare(b, 'vi', { sensitivity: 'base', numeric: true }))
     check(`${tag} list is ordered by visible name`, JSON.stringify(names) === JSON.stringify(sorted), names.slice(0, 3).join(' | '))
@@ -169,7 +177,8 @@ async function main() {
     await search(page, 'keo ngam mentos vi dao')
     const t3 = await bodyText(page)
     const originals = (t3.match(/Tên gốc: Kẹo ngậm MT PEACH/g) || []).length
-    check(`${tag} identical display names are distinguishable`, originals >= 3, `${originals} cards show their original name`)
+    // 3 Mentos records: 2 verified as one product (one card), 1 kept separate.
+    check(`${tag} identical display names are distinguishable`, originals === 2 && t3.includes('2 sản phẩm'), `${originals} cards show their original name`)
     check(`${tag} no horizontal scroll with long original names`, await noHScroll(page))
     await shot(page, `03-ten-trung-${tag}`)
 
@@ -250,20 +259,22 @@ async function main() {
   for (const [w, h] of [[390, 844], [1440, 900]]) {
     const { context, page, db } = await open(browser, base, { viewport: [w, h] })
     await ready(page, w)
-    const multi = db.tables.products.find(p => p.status === 'ACTIVE' && p.display_name && db.tables.price_history.filter(x => x.product_id === p.id).length === 3)
+    const grouped = new Set(resolveProductGroups(db.tables.products.filter(p => p.status === 'ACTIVE')).keys())
+    const multi = db.tables.products.find(p => p.status === 'ACTIVE' && p.display_name && !grouped.has(p.id) && db.tables.price_history.filter(x => x.product_id === p.id).length === 3)
     await search(page, multi.display_name)
-    await tap(page, 'text=/Xem 3 hóa đơn VAT/')
-    await page.waitForSelector('#vat-history-title')
-    await page.waitForFunction(() => document.querySelectorAll('[aria-labelledby=vat-history-title] article').length > 0, null, { timeout: 10000 })
-    const sheet = await page.evaluate(() => document.querySelector('[aria-labelledby=vat-history-title]').innerText)
-    check(`${w}x${h} price history lists all 3 VAT invoices with prices`, (sheet.match(/Giá nhập/g) || []).length === 3 && sheet.includes(multi.display_name), multi.id)
+    await tap(page, 'button:has-text("Lịch sử giá (3)")')
+    await page.waitForSelector('#price-history-title')
+    await page.waitForFunction(() => document.querySelectorAll('[aria-labelledby=price-history-title] ol li').length > 0, null, { timeout: 10000 })
+    const sheet = await page.evaluate(() => document.querySelector('[aria-labelledby=price-history-title]').innerText)
+    const items = await page.evaluate(() => document.querySelectorAll('[aria-labelledby=price-history-title] ol li').length)
+    check(`${w}x${h} price history lists all 3 purchases`, items === 3 && sheet.includes(multi.display_name), multi.id)
     await shot(page, `09-lich-su-gia-${w}x${h}`)
-    await page.click('[aria-label="Đóng lịch sử VAT"]')
-    const active = db.tables.price_history.find(x => x.product_id === multi.id && x.is_active_price)
+    await page.click('[aria-label="Đóng lịch sử giá"]')
+    const latest = db.tables.price_history.filter(x => x.product_id === multi.id).sort(comparePurchasesNewestFirst)[0]
     await tap(page, 'button:has-text("VAT nguồn")')
     await page.waitForURL(/nhat-ky-hoa-don/)
     const url = new URL(page.url())
-    check(`${w}x${h} VAT source opens the current price invoice for this product`, url.searchParams.get('invoiceId') === active.invoice_id && url.searchParams.get('productId') === multi.id, url.search)
+    check(`${w}x${h} VAT source opens the latest purchase invoice for this product`, url.searchParams.get('invoiceId') === latest.invoice_id && url.searchParams.get('productId') === multi.id, url.search)
     await page.waitForFunction(name => document.body.innerText.includes(name), multi.display_name, { timeout: 15000 }).catch(() => {})
     const inv = await bodyText(page)
     check(`${w}x${h} invoice view shows the display name and its original`, inv.includes(multi.display_name) && inv.includes(`Tên gốc: ${multi.product_name}`))
@@ -275,7 +286,7 @@ async function main() {
   {
     const { context, page, db } = await open(browser, base, { viewport: [390, 844] })
     await ready(page, 390)
-    const hidden = manifest.rows.filter(r => r.product_status === 'INACTIVE').length
+    const hidden = cardCount('INACTIVE')
     await page.click('[role=tab]:has-text("Đã ẩn")')
     await page.waitForFunction(n => document.querySelector('[role=tab][aria-selected=true]')?.textContent === 'Đã ẩn' && document.body.innerText.includes(`${n} sản phẩm`), hidden, { timeout: 15000 }).catch(() => {})
     check('hidden tab lists inactive products only', (await bodyText(page)).includes(`${hidden} sản phẩm`), `${hidden}`)
@@ -295,7 +306,7 @@ async function main() {
     const { context, page, writes, errors, productReads } = await open(browser, base, { migrated: false, viewport: [w, h] })
     await ready(page, w)
     const t = await bodyText(page)
-    const activeCount = manifest.rows.filter(r => r.product_status === 'ACTIVE').length
+    const activeCount = cardCount('ACTIVE')
     check(`legacy ${w}x${h} catalogue still loads with original names`, t.includes(`${activeCount} sản phẩm`))
     await search(page, '7DAYS CROISSANT CHOCO')
     check(`legacy ${w}x${h} search on original name works`, (await bodyText(page)).includes(row(CROISSANT).original_product_name))

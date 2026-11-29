@@ -37,28 +37,26 @@ test('price book preserves and searches the separate SKU', () => {
     [{ id: 'history-a', product_id: 'fixture-a', unit_price_after_vat: REAL_INVOICE_FIXTURE.purchasePrice, suggested_retail_price: REAL_INVOICE_FIXTURE.suggestedRetailPrice, is_active_price: true }]
   )
 
-  assert.deepEqual(items[0], {
+  const [item] = items
+  assert.equal(item.id, 'fixture-a')
+  assert.equal(item.product_code, REAL_INVOICE_FIXTURE.productCode)
+  assert.equal(item.product_name, REAL_INVOICE_FIXTURE.productName)
+  assert.equal(item.display_name, null)
+  assert.equal(item.unit, REAL_INVOICE_FIXTURE.unit)
+  assert.equal(item.purchase_price, REAL_INVOICE_FIXTURE.purchasePrice)
+  // The stored suggested price is kept in the database but is no longer part
+  // of the price book.
+  assert.equal(Object.hasOwn(item, 'suggested_retail_price'), false)
+  assert.deepEqual(item.product_ids, ['fixture-a'])
+  assert.equal(item.display_name_supported, true)
+  assert.equal(item.is_non_product, false)
+  assert.deepEqual(item.identity, {
     id: 'fixture-a',
     product_code: REAL_INVOICE_FIXTURE.productCode,
     product_name: REAL_INVOICE_FIXTURE.productName,
-    display_name: null,
     unit: REAL_INVOICE_FIXTURE.unit,
     status: 'ACTIVE',
     group_key: null,
-    purchase_price: REAL_INVOICE_FIXTURE.purchasePrice,
-    suggested_retail_price: REAL_INVOICE_FIXTURE.suggestedRetailPrice,
-    vat_source_count: 0,
-    current_price_source: null,
-    display_name_supported: true,
-    is_non_product: false,
-    identity: {
-      id: 'fixture-a',
-      product_code: REAL_INVOICE_FIXTURE.productCode,
-      product_name: REAL_INVOICE_FIXTURE.productName,
-      unit: REAL_INVOICE_FIXTURE.unit,
-      status: 'ACTIVE',
-      group_key: null,
-    },
   })
   assert.equal(filterPriceBook(items, '01sb10').length, 1)
 })
