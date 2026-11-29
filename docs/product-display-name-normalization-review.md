@@ -12,7 +12,7 @@ Catalog snapshot được đọc ở chế độ chỉ đọc: **653 sản phẩ
 | Dòng kế toán không phải mặt hàng | 2 |
 | **Tổng** | **653** |
 
-Trong 632 đề xuất: 464 chuẩn hóa xác định từ nhãn catalog; 172 có tra cứu web. Có **115 URL nguồn duy nhất** trong [research-sources.csv](../artifacts/product-display-name-normalization/research-sources.csv). Từng sản phẩm cũng mang nguồn, phương pháp, độ tin cậy và lý do trong CSV/JSON manifest.
+Trong 632 đề xuất: 460 chuẩn hóa xác định từ nhãn catalog; 172 có tra cứu web. Bốn tên sạch cũng được giữ nguyên theo chuẩn hóa xác định. Có **115 URL nguồn duy nhất** trong [research-sources.csv](../artifacts/product-display-name-normalization/research-sources.csv). Từng sản phẩm cũng mang nguồn, phương pháp, độ tin cậy và lý do trong CSV/JSON manifest.
 
 ## Phân nhóm catalog
 
