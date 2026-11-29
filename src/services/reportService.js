@@ -1,4 +1,6 @@
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
+import { fetchQuery, getQueryState, isFresh, setQueryData } from '../lib/queryCache.js';
+import { fetchDayMarks } from '../lib/s1aRecords.js';
 
 const PAGE_SIZE = 1000;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -78,7 +80,7 @@ export async function fetchFinancialSummary(period, client = supabase) {
 export function formatReportCurrency(value) {
   if (value === null || value === undefined || value === '' || !Number.isFinite(Number(value))) return '—';
   const safe = Object.is(Number(value), -0) ? 0 : Math.round(Number(value));
-  return `${safe.toLocaleString('vi-VN')} ₫`;
+  return `${safe.toLocaleString('vi-VN')} đ`;
 }
 
 /** The period just before this one (previous day, month or year), for comparison. */
@@ -92,6 +94,53 @@ export function previousPeriod(mode, value) {
   const [year, month, day] = current.value.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day - 1));
   return periodBounds('day', date.toISOString().slice(0, 10));
+}
+
+// ── Year blocks for the report page ──────────────────────────────────────────
+// The report reads whole calendar years (≤ 366 revenue rows and a few hundred
+// VAT invoices each, two narrow columns), cached per year. Moving between
+// days or months of a loaded year, or switching Day/Month/Year, needs no new
+// request; a missing span of years is read with ONE bounded query per table.
+// Keys start with "report:" so every revenue/invoice save already clears them.
+
+const STALE_MS = 60_000;
+export const reportYearKey = (year) => `report:rows:${year}`;
+
+/** Rows of the years [first, last], split per year. Three requests in total. */
+export async function fetchReportSpan(first, last, client = supabase) {
+  if (client === supabase && !isSupabaseConfigured()) throw new Error('Supabase chưa được cấu hình.');
+  const from = `${first}-01-01`;
+  const to = `${last + 1}-01-01`;
+  const [sales, vat, marks] = await Promise.all([
+    readAll(() => client.from('sales_tickets').select('id,sale_date,total_amount').gte('sale_date', from).lt('sale_date', to).order('sale_date').order('id')),
+    readAll(() => client.from('invoices').select('id,issue_date,total_amount').eq('invoice_type', 'VAT').gte('issue_date', from).lt('issue_date', to).order('issue_date').order('id')),
+    // Store-closed days are optional (older databases): without them no day is "nghỉ bán".
+    fetchDayMarks(client, from, `${last}-12-31`).catch(() => ({ available: false, byDate: new Map() })),
+  ]);
+  const out = {};
+  for (let y = first; y <= last; y += 1) out[y] = { year: y, sales: [], vat: [], marks: new Map(), marksAvailable: marks.available };
+  for (const row of sales) out[Number(String(row.sale_date).slice(0, 4))]?.sales.push(row);
+  for (const row of vat) out[Number(String(row.issue_date).slice(0, 4))]?.vat.push(row);
+  for (const [date, mark] of marks.byDate) out[Number(date.slice(0, 4))]?.marks.set(date, mark);
+  return out;
+}
+
+/** Cached year blocks (possibly stale) or null for each year — for an instant first paint. */
+export function peekReportYears(years) {
+  return years.map(y => getQueryState(reportYearKey(y)).data || null);
+}
+
+/** Load the years (stale or missing ones only, or all with `force`). */
+export async function loadReportYears(years, { force = false, client = supabase } = {}) {
+  const need = years.filter(y => force || !isFresh(reportYearKey(y), STALE_MS));
+  if (need.length) {
+    const first = Math.min(...need);
+    const last = Math.max(...need);
+    // Concurrent loads of the same span share one request set.
+    const span = await fetchQuery(`report:span:${first}-${last}`, () => fetchReportSpan(first, last, client), { staleMs: 0, force: true });
+    for (let y = first; y <= last; y += 1) setQueryData(reportYearKey(y), span[y]);
+  }
+  return peekReportYears(years);
 }
 
 export const REPORT_PAGE_SIZE = PAGE_SIZE;
