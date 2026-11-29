@@ -6,6 +6,7 @@ import { groupRegistryValuesSql } from '../scripts/build-quick-checkout-group-re
 
 const core = await readFile(new URL('../supabase/migrations/20261129063016_quick_checkout_core.sql', import.meta.url), 'utf8')
 const fixes = await readFile(new URL('../supabase/migrations/20261129100000_quick_checkout_release_fixes.sql', import.meta.url), 'utf8')
+const unitFold = await readFile(new URL('../supabase/migrations/20261129110000_quick_checkout_unit_fold.sql', import.meta.url), 'utf8')
 const rollback = await readFile(new URL('../supabase/rollback/quick_checkout_core.sql', import.meta.url), 'utf8')
 
 // Two members of the first verified group (same physical can, two supplier names).
@@ -105,6 +106,53 @@ test('release fixes: group validation, non-blocking cost change, operator sellin
     await db.exec('reset role')
     assert.equal((await db.query('select count(*)::int c from public.quick_checkout_selling_prices')).rows[0].c, 1, 'rollback keeps data')
     assert.equal((await db.query('select count(*)::int c from public.quick_checkout_orders')).rows[0].c, 2)
+  } finally {
+    await db.close()
+  }
+})
+
+test('unit fold: "Cái" and "CAI" in one verified group complete; a real unit mismatch is still refused', async () => {
+  const K1 = '19935e23-a55f-42b4-b2d1-28405d2b578c'
+  const K2 = '31caf15f-7368-4d54-b8b1-6a6c73365b32'
+  const K3 = 'e6ed61fb-77dd-494c-9baf-8258b1c8fe38'
+  const db = new PGlite()
+  try {
+    await db.exec(`
+      create role authenticated; create role anon; create schema auth;
+      create table auth.users (id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      create table public.profiles (id uuid primary key, role text, is_active boolean);
+      create table public.products (id uuid primary key, product_name text not null, product_code text, unit text not null, status text not null);
+      create table public.price_history (
+        id uuid primary key, product_id uuid not null, import_date date not null,
+        unit_price_after_vat numeric, suggested_retail_price numeric,
+        is_active_price boolean not null, row_type text, created_at timestamptz not null);
+      insert into auth.users values ('${STAFF}');
+      insert into public.profiles values ('${STAFF}', 'STAFF', true);
+      insert into public.products values
+        ('${K1}', 'KINH đô bánh bông LAN BO NHO 38GR X 120G', null, 'CAI', 'ACTIVE'),
+        ('${K2}', 'KD BBL bo nho 38GR x 120G', null, 'Cái', 'ACTIVE'),
+        ('${K3}', 'KINH đô bánh bông LAN bơ NHO 38GR X 120G', null, 'Cái', 'ACTIVE'),
+        ('${A}', 'Bia Heineken Silver 250ml', null, 'Lon', 'ACTIVE'),
+        ('${B}', 'BIA HEINEKEN SILVER 250X24C', null, 'Thùng', 'ACTIVE');
+    `)
+    await db.exec(core)
+    await db.exec(fixes)
+    await db.exec(unitFold)
+
+    const keys = await db.query("select public.quick_checkout_unit_key('Cái') a, public.quick_checkout_unit_key(' CAI ') b, public.quick_checkout_unit_key('Thùng') c, public.quick_checkout_unit_key('Hộp  giấy') d")
+    assert.deepEqual(keys.rows[0], { a: 'cai', b: 'cai', c: 'thung', d: 'hop giay' })
+
+    await db.exec(`set role authenticated; set request.jwt.claim.sub = '${STAFF}';`)
+    const ok = await db.query('select public.complete_quick_checkout_order($1, $2::jsonb) as r', ['b0000000-0000-4000-8000-000000000001',
+      JSON.stringify([{ product_id: K1, product_ids_snapshot: [K1, K2, K3], display_name_snapshot: 'Bánh bông lan bơ nho Kinh Đô', quantity: 1, unit_price_vnd: 5000 }])])
+    assert.equal(ok.rows[0].r.status, 'completed')
+
+    await assert.rejects(
+      db.query('select public.complete_quick_checkout_order($1, $2::jsonb)', ['b0000000-0000-4000-8000-000000000002',
+        JSON.stringify([{ product_id: A, product_ids_snapshot: [A, B], display_name_snapshot: 'Bia', quantity: 1, unit_price_vnd: 16000 }])]),
+      /CHECKOUT_PRODUCT_GROUP_NOT_VERIFIED/, 'Lon and Thùng are different selling units')
   } finally {
     await db.close()
   }
