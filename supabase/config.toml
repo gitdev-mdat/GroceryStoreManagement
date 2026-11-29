@@ -14,3 +14,8 @@ entrypoint = "./functions/create-employee/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/ocr-invoice/index.ts"
+
+[functions.recognize-checkout-product]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/recognize-checkout-product/index.ts"
