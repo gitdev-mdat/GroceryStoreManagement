@@ -2119,18 +2119,14 @@
 /* ==========================================================================
    Sổ S1a-HKD (Mẫu số S1a-HKD, TT 152/2025/TT-BTC) — screen preview + A4 print
    ========================================================================== */
-.s1a-book {
-  background: #fff;
+/* The book itself: identical type and A4 geometry on screen and on paper. */
+.s1a-book, .s1a-measure {
   color: #111;
   font-family: "Times New Roman", Times, serif;
-  font-size: 14px;
+  font-size: 12.5pt;
   line-height: 1.45;
-  padding: 28px 32px 32px;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.06);
 }
-.s1a-book p { margin: 0; }
+.s1a-book p, .s1a-measure p { margin: 0; }
 .s1a-book-head { display: flex; justify-content: space-between; gap: 16px; }
 .s1a-book-owner { flex: 1 1 60%; min-width: 0; }
 .s1a-book-form { flex: 0 0 38%; text-align: center; }
@@ -2152,37 +2148,106 @@
 .s1a-book-sign .i { font-style: italic; }
 .s1a-book-sign .b { font-weight: 700; }
 .s1a-book-sign-space { height: 80px; }
-@media (max-width: 640px) {
-  .s1a-book { padding: 14px 12px 18px; font-size: 12.5px; border-radius: 10px; }
-  .s1a-book-head { flex-direction: column; gap: 6px; }
-  .s1a-book-form { text-align: left; }
-  .s1a-book-title { font-size: 15px; }
-  .s1a-book-table th, .s1a-book-table td { padding: 4px 5px; }
-  .s1a-book-table col.w-date { width: 25%; }
-  .s1a-book-table col.w-amount { width: 30%; }
-  .s1a-book-sign { width: 100%; }
+
+/* A4 sheet: 210 × 297 mm with the print margins (14/14/16/18 mm) as padding. */
+.s1a-page {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 14mm 16mm 18mm;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.10), 0 6px 20px rgb(15 23 42 / 0.08);
+}
+.s1a-sheet + .s1a-sheet { margin-top: 18px; }
+.s1a-sheet-label { margin: 0 0 6px !important; font: 600 12px/1.2 Inter, system-ui, sans-serif; color: #64748b; text-align: center; }
+/* Off-screen measuring copy (content box of a sheet). */
+.s1a-measure { position: fixed; left: -100000px; top: 0; visibility: hidden; pointer-events: none; }
+.s1a-measure .s1a-page-content { width: 178mm; }
+.s1a-measure .s1a-page-probe { height: 267mm; width: 1px; position: absolute; }
+
+/* Viewer around the sheets (never printed). */
+.s1a-viewer { border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #e7eaee; }
+.s1a-viewer-bar { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 8px; background: #fff; border-bottom: 1px solid #e2e8f0; }
+.s1a-viewer-pages { padding: 0 6px; font-size: 12px; font-weight: 600; color: #64748b; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.s1a-viewer-scroll { overflow-x: auto; overflow-y: hidden; padding: 24px; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.s1a-viewer-stage { width: max-content; margin: 0 auto; }
+.s1a-viewer--full { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); }
+.s1a-viewer--full .s1a-viewer-scroll { flex: 1 1 auto; overflow: auto; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.s1a-tool {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  height: 32px; width: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; color: #475569;
+}
+.s1a-tool:hover:not(:disabled) { background: #f8fafc; color: #0f172a; }
+.s1a-tool:disabled { opacity: 0.4; cursor: not-allowed; }
+.s1a-tool:focus-visible { outline: 2px solid #93c5fd; outline-offset: 1px; }
+
+/* Small panels: anchored popover; bottom sheet on phones. */
+.s1a-pop {
+  position: fixed; z-index: 70; display: flex; flex-direction: column;
+  background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.16); outline: none;
+}
+.s1a-pop--sheet {
+  left: 0; right: 0; bottom: 0; max-height: 80vh; border-radius: 16px 16px 0 0;
+  padding-bottom: env(safe-area-inset-bottom); animation: slide-up 0.2s ease-out;
+}
+.s1a-pop-backdrop { position: fixed; inset: 0; z-index: 69; background: rgb(15 23 42 / 0.35); }
+
+/* Completeness calendar. */
+.s1a-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.s1a-cal-head { font-size: 10px; text-align: center; color: #94a3b8; }
+.s1a-cal-day { display: flex; align-items: center; justify-content: center; height: 30px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.s1a-cal-dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.s1a-cal-recorded { background: #e0f2fe; color: #0c4a6e; }
+.s1a-cal-zero { background: #f1f5f9; color: #334155; box-shadow: inset 0 0 0 1px #cbd5e1; }
+.s1a-cal-nonOperating { background: repeating-linear-gradient(135deg, #f1f5f9 0 4px, #e2e8f0 4px 8px); color: #64748b; }
+.s1a-cal-missing { background: #fef3c7; color: #92400e; font-weight: 700; box-shadow: inset 0 0 0 1px #f59e0b; }
+a.s1a-cal-missing:hover { background: #fde68a; }
+.s1a-cal-today { color: #92400e; box-shadow: inset 0 0 0 1px #f59e0b; border-style: dashed; }
+.s1a-cal-future { color: #cbd5e1; }
+
+/* Export actions on phones: fixed above the tab bar. */
+.s1a-actionbar { display: none; }
+@media (max-width: 768px) {
+  .s1a-book-screen { padding-bottom: 64px; }
+  .s1a-viewer { margin: 0 -12px; border-left: 0; border-right: 0; border-radius: 0; }
+  .s1a-viewer-scroll { padding: 10px 8px 16px; }
+  .s1a-actionbar {
+    position: fixed; left: 0; right: 0; z-index: 31;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+    display: flex; gap: 8px; padding: 8px 12px;
+    background: rgb(255 255 255 / 0.96); border-top: 1px solid #e2e8f0;
+    backdrop-filter: blur(6px);
+  }
+  .s1a-actionbar > * { max-width: 260px; }
+  .s1a-actionbar { justify-content: center; }
 }
 
 @media print {
-  /* Only the book is printed: no menu, tab bar, toolbar or notes. */
+  /* Only the book is printed: no menu, tab bar, toolbar, viewer or notes. */
   body.hk-print-book * { visibility: visible !important; }
   body.hk-print-book .app-sidebar,
   body.hk-print-book .sidebar-backdrop,
   body.hk-print-book .mobile-topbar,
   body.hk-print-book .mobile-tabbar,
+  body.hk-print-book .s1a-measure,
+  body.hk-print-book .s1a-pop,
+  body.hk-print-book .s1a-pop-backdrop,
   body.hk-print-book .hk-no-print { display: none !important; }
   body.hk-print-book,
   body.hk-print-book .app-shell,
   body.hk-print-book .app-body,
-  body.hk-print-book .s1a-book-screen { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; background: #fff !important; overflow: visible !important; }
-  body.hk-print-book .s1a-book { border: 0; border-radius: 0; box-shadow: none; padding: 0; font-size: 12.5pt; }
-  body.hk-print-book .s1a-book-head { flex-direction: row; }
-  body.hk-print-book .s1a-book-form { text-align: center; }
-  body.hk-print-book .s1a-book-table col.w-date { width: 17%; }
-  body.hk-print-book .s1a-book-table col.w-amount { width: 24%; }
+  body.hk-print-book .s1a-book-screen,
+  body.hk-print-book .s1a-viewer,
+  body.hk-print-book .s1a-viewer-scroll,
+  body.hk-print-book .s1a-viewer-stage { display: block !important; position: static !important; margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; min-height: 0 !important; height: auto !important; border: 0 !important; border-radius: 0 !important; background: #fff !important; overflow: visible !important; box-shadow: none !important; }
+  body.hk-print-book .s1a-viewer-stage { zoom: 1 !important; }
+  /* One preview sheet = one paper page; the @page margins replace the sheet padding. */
+  body.hk-print-book .s1a-page { width: auto; min-height: 0; padding: 0; box-shadow: none; }
+  body.hk-print-book .s1a-sheet { margin: 0 !important; break-after: page; page-break-after: always; }
+  body.hk-print-book .s1a-sheet:last-child { break-after: auto; page-break-after: auto; }
   body.hk-print-book .s1a-book-table thead { display: table-header-group; }
   body.hk-print-book .s1a-book-table tfoot { display: table-row-group; }
   body.hk-print-book .s1a-book-table tr { break-inside: avoid; page-break-inside: avoid; }
-  body.hk-print-book .s1a-book-sign { width: 52%; }
   @page { size: A4 portrait; margin: 14mm 14mm 16mm 18mm; }
 }

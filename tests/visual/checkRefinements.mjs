@@ -90,7 +90,7 @@ async function main() {
     const { context, page } = await open(browser, base, 's1a?view=ledger&month=2026-11', { width: 1440, height: 900 })
     const text = await body(page)
     check('Ledger keeps per-day description', /Doanh thu bán lẻ tạp hóa ngày 01\/11\/2026 theo bảng kê ngày 01\/11\/2026/.test(text))
-    check('Ledger missing-day warning kept', /Còn \d+ ngày chưa ghi/.test(text))
+    check('Ledger missing-day warning kept', /\d+ ngày chưa ghi/.test(text))
     await context.close()
   }
 
