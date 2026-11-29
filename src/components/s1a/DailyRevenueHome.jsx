@@ -14,6 +14,7 @@ import {
   formatMonthVn,
   formatThousands,
   friendlyRevenueError,
+  isValidIsoDate,
   ledgerAmount,
   loadRevenueMonth,
   monthOf,
@@ -56,11 +57,12 @@ function monthFetcher(ym) {
  * (Map), so switching days inside a loaded month is a lookup, not a request.
  * The calendar always shows the month of the selected day.
  */
-export default function DailyRevenueHome({ onOpen }) {
+export default function DailyRevenueHome({ onOpen, initialDate = null }) {
   const { isPeriodClosed } = useApp()
   const today = todayIso()
 
-  const [date, setDate] = useState(today)
+  // ?date=YYYY-MM-DD (from the book's "ngày chưa ghi" list) opens that day; never a future day.
+  const [date, setDate] = useState(() => (isValidIsoDate(initialDate) && initialDate <= today ? initialDate : today))
   const viewMonth = monthOf(date)
   const [amountRaw, setAmountRaw] = useState('')
   const [dirty, setDirty] = useState(false)
@@ -233,7 +235,7 @@ export default function DailyRevenueHome({ onOpen }) {
           <h1 className="text-2xl font-bold text-slate-900">Doanh thu S1A</h1>
         </div>
         <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
-          <button type="button" onClick={() => onOpen('ledger')} className="hk-btn-secondary justify-center px-2 text-[13px] sm:px-3 sm:text-sm">
+          <button type="button" onClick={() => onOpen('ledger', { month: viewMonth })} className="hk-btn-secondary justify-center px-2 text-[13px] sm:px-3 sm:text-sm">
             <FileText size={16} className="shrink-0" /> Sổ &amp; in
           </button>
           <button type="button" onClick={() => onOpen('closeBook')} className="hk-btn-secondary justify-center px-2 text-[13px] sm:px-3 sm:text-sm">

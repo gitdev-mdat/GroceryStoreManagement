@@ -1,6 +1,6 @@
-import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark } from 'lucide-react'
+import { ArrowLeft, LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HoSoS1A from './pages/HoSoS1A'
@@ -87,14 +87,34 @@ function usePageTitle() {
   return item?.label || 'Hải Kiều'
 }
 
+// Sub-screens that show a back arrow instead of the menu button (the bottom
+// tab bar still reaches every main screen).
+const BACK_VIEWS = new Set(['ledger'])
+
 function MobileTopbar({ onMenu }) {
   const title = usePageTitle()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  const view = pathname === '/s1a' ? new URLSearchParams(search).get('view') : null
+  const showBack = BACK_VIEWS.has(view)
+  const goBack = () => {
+    if (window.history.state?.idx > 0) navigate(-1)
+    else navigate('/s1a', { replace: true })
+  }
   return (
     <div className="mobile-topbar">
-      <button type="button" className="mobile-menu-btn" onClick={onMenu} aria-label="Mở menu">
-        <Menu size={20} />
-      </button>
+      {showBack ? (
+        <button type="button" className="mobile-menu-btn" onClick={goBack} aria-label="Quay lại Doanh thu S1A">
+          <ArrowLeft size={20} />
+        </button>
+      ) : (
+        <button type="button" className="mobile-menu-btn" onClick={onMenu} aria-label="Mở menu">
+          <Menu size={20} />
+        </button>
+      )}
       <span className="mobile-topbar-title">{title}</span>
+      {/* Screens may place a compact action here (e.g. the book's "i"). */}
+      <div id="hk-topbar-actions" className="ml-auto flex items-center gap-1" />
     </div>
   )
 }

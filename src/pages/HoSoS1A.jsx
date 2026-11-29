@@ -22,14 +22,15 @@ export default function HoSoS1A() {
   const [params, setParams] = useSearchParams()
   const view = VIEWS.includes(params.get('view')) ? params.get('view') : 'home'
 
-  const open = useCallback((next) => setParams({ view: next }), [setParams])
+  const open = useCallback((next, extra = {}) => setParams({ view: next, ...extra }), [setParams])
   const back = useCallback(() => {
     if (window.history.state?.idx > 0) window.history.back()
     else setParams({}, { replace: true })
   }, [setParams])
 
   // The book has its own width and print layout.
-  if (view === 'ledger') return <Suspense fallback={<ViewLoading />}><SoS1aHKD onBack={back} initialMonth={params.get('month')} initialPeriod={params.get('period')} initialYear={params.get('year')} /></Suspense>
+  // (it reads its period from the URL itself).
+  if (view === 'ledger') return <Suspense fallback={<ViewLoading />}><SoS1aHKD onBack={back} /></Suspense>
 
   // Home uses two columns on wide screens (editor + month calendar).
   const width = view === 'home' ? 'max-w-[720px] lg:max-w-[1120px]' : 'max-w-[720px]'
@@ -40,7 +41,7 @@ export default function HoSoS1A() {
           <ArrowLeft size={16} /> Doanh thu S1A
         </button>
       )}
-      {view === 'home' && <DailyRevenueHome onOpen={open} />}
+      {view === 'home' && <DailyRevenueHome onOpen={open} initialDate={params.get('date')} />}
       <Suspense fallback={<ViewLoading />}>
         {view === 'closeBook' && <CloseBookForm onBack={back} />}
         {view === 'importHistory' && <S2aImportWizard onBack={back} />}
