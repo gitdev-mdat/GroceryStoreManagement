@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark, ShoppingCart } from 'lucide-react'
+import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HoSoS1A from './pages/HoSoS1A'
@@ -13,13 +13,11 @@ const loadBaoCao = () => import('./pages/BaoCao')
 const loadHoaDonVAT = () => import('./pages/HoaDonVAT')
 const loadNhatKyHoaDon = () => import('./pages/NhatKyHoaDon')
 const loadTraCuuGia = () => import('./pages/TraCuuGia')
-const loadQuickCheckout = () => import('./pages/QuickCheckout')
 const TonKhoDauNam = lazy(() => import('./pages/TonKhoDauNam'))
 const BaoCao = lazy(loadBaoCao)
 const HoaDonVAT = lazy(loadHoaDonVAT)
 const NhatKyHoaDon = lazy(loadNhatKyHoaDon)
 const TraCuuGia = lazy(loadTraCuuGia)
-const QuickCheckout = lazy(loadQuickCheckout)
 const ThueNam = lazy(() => import('./pages/ThueNam'))
 
 // Once the first screen is up and the phone is idle, fetch the code of the
@@ -49,7 +47,6 @@ const NAV_GROUPS = [
       { to: '/s1a', label: 'Doanh thu S1A', short: 'Doanh thu', icon: Wallet, roles: ['ADMIN'] },
       { to: '/hoa-don', label: 'Nhập hóa đơn', short: 'Nhập HĐ', icon: ScanLine, roles: ['ADMIN', 'STAFF'] },
       { to: '/tra-cuu-gia', label: 'Tra cứu giá', short: 'Tra giá', icon: Search, roles: ['ADMIN', 'STAFF'] },
-      { to: '/quick-checkout', label: 'Bán hàng nhanh', short: 'Bán hàng', icon: ShoppingCart, roles: ['ADMIN', 'STAFF'] },
     ],
   },
   {
@@ -70,7 +67,7 @@ const NAV_GROUPS = [
 ]
 
 // Phone bottom bar: the four daily destinations, one tap away.
-const MOBILE_TABS = ['/s1a', '/quick-checkout', '/hoa-don', '/tra-cuu-gia', '/bao-cao']
+const MOBILE_TABS = ['/s1a', '/hoa-don', '/tra-cuu-gia', '/bao-cao', '/nhat-ky-hoa-don']
 
 function allNavItems() {
   return NAV_GROUPS.flatMap(group => group.items)
@@ -106,7 +103,7 @@ function MobileTabBar({ role }) {
   const items = allNavItems()
     .filter(item => item.roles.includes(role) && MOBILE_TABS.includes(item.to))
     .sort((a, b) => MOBILE_TABS.indexOf(a.to) - MOBILE_TABS.indexOf(b.to))
-    .slice(0, 5)
+    .slice(0, 4)
   return (
     <nav className="mobile-tabbar" aria-label="Điều hướng nhanh">
       {items.map(({ to, short, label, icon: Icon }) => (
@@ -287,7 +284,7 @@ function Dashboard() {
               <Route path="/bang-ke-mua-vao" element={<Navigate to="/nhat-ky-hoa-don" replace />} />
               <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao canOpenLedger={userRole === 'ADMIN'} /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
-              <Route path="/quick-checkout" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><QuickCheckout key={user?.id || 'unknown'} userId={user?.id} userRole={userRole} /></RoleGuard>} />
+              <Route path="/quick-checkout" element={<Navigate to="/tra-cuu-gia" replace />} />
               <Route path="/tong-hop-thang" element={<Navigate to="/bao-cao" replace />} />
               <Route path="/thue-nam" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><ThueNam /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />
@@ -302,6 +299,25 @@ function Dashboard() {
   )
 }
 
+const PriceLookupPreview = import.meta.env.DEV && lazy(async () => {
+  const [{ default: Page }, data, { mapPriceBook }] = await Promise.all([
+    import('./pages/TraCuuGia'), import('./dev/priceLookupPreview.js'), import('./lib/priceBook'),
+  ])
+  const book = mapPriceBook(data.PREVIEW_PRODUCTS, data.PREVIEW_HISTORY)
+  const loadPriceBook = async status => book.filter(product => (product.status || 'ACTIVE') === status)
+  const recognizeImage = async (_blob, { signal } = {}) => {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(resolve, Number(window.__previewDelayMs ?? 600))
+      signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')) })
+    })
+    return {
+      recognition: window.__previewRecognition || { product_count: 1, products: [{ brand: 'CHIN-SU', product_type: 'Tương ớt', product_family: 'chili_sauce', flavor: 'cay', size: '', packaging: 'bottle', promotion: '', variant: '', visible_text: '' }] },
+      latencyMs: Number(window.__previewDelayMs ?? 600),
+    }
+  }
+  return { default: () => <Page loadPriceBook={loadPriceBook} loadPriceHistory={async () => []} recognizeImage={recognizeImage} /> }
+})
+
 // ── Root component: handles auth state machine ───────────────────────────────
 export default function App() {
   const { user, loading } = useAuth()
@@ -309,16 +325,18 @@ export default function App() {
   // still uses the anon Supabase client/RLS; production builds remove this path.
   const visualReport = import.meta.env.DEV
     && new URLSearchParams(window.location.search).get('visual-report') === '1'
-  const quickCheckoutPreview = import.meta.env.DEV
-    && new URLSearchParams(window.location.search).get('quick-checkout-preview') === '1'
+  // Development-only: Tra cứu giá with sample data and a stubbed recogniser
+  // (window.__previewRecognition), for layout and flow checks without login.
+  const priceLookupPreview = import.meta.env.DEV
+    && new URLSearchParams(window.location.search).get('price-lookup-preview') === '1'
 
-  if (quickCheckoutPreview) {
+  if (priceLookupPreview) {
     return (
       <BrowserRouter>
         <div className="app-shell">
           <div className="app-body">
             <MobileTopbar onMenu={() => {}} />
-            <Suspense fallback={<PageLoading />}><QuickCheckout preview userRole="ADMIN" /></Suspense>
+            <Suspense fallback={<PageLoading />}><PriceLookupPreview /></Suspense>
           </div>
           <MobileTabBar role="ADMIN" />
         </div>

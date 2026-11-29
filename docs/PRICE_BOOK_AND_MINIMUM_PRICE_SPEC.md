@@ -170,12 +170,13 @@ Removed: "Giá bán gợi ý" column/label, per-card VAT count list.
 `suggested_retail_price` stays in the database and is still written on invoice save (compatibility);
 it is no longer read by the price book. Actual retail prices are not touched.
 
-## 8. Quick Checkout compatibility
+## 8. Visual price lookup (photo search)
 
-Each price-book item exposes `id` (stable group/product UUID), `product_ids`, `pricing`
-(`latestPurchasePrice`, `minimumSellingPrice`, `actualSellingPrice` = null until a real shelf price
-exists), `is_non_product`. Checkout must use `isSellableCatalogProduct` and must not use the minimum
-price as the selling price without an explicit owner decision.
+Quick Checkout was withdrawn on 2026-11-29. The photo search in Tra cứu giá
+(`docs/VISUAL_PRICE_LOOKUP.md`) reads this same price book: each item exposes `id` (stable
+group/product UUID), `product_ids`, `purchase_price`, `minimum_selling_price`,
+`latest_purchase_date`, `is_non_product`. Photo results show those values as they are; a missing
+price stays "Chưa có giá" and is never zero. `isSellableCatalogProduct` keeps the discount rows out.
 
 ## 9. Database changes
 

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useEffect, useCallback, useRef, lazy, Suspense } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { formatVndExact } from '../components/FormatNumber'
@@ -12,6 +12,10 @@ import { filterByExactProductIdentity } from '../lib/productIdentityGuard'
 import { buildDisplayNameEdit, compareProductsByDisplayName, findAmbiguousDisplayIds, getProductDisplayName, hasCustomDisplayName, isDisplayNameEditUnchanged } from '../lib/productPresentation'
 import { createSupabaseProductVisibilityRepository, PRODUCT_STATUS, setProductVisibility } from '../lib/productVisibility'
 import { invoiceDetailHref } from '../lib/vatSources'
+import { buildVisualIndex } from '../lib/visualLookup/matcher'
+import { recognizeProductImage } from '../lib/visualLookup/recognition'
+
+const ProductPhotoScanner = lazy(() => import('../components/priceLookup/ProductPhotoScanner'))
 
 const PAGE_SIZE = 10
 
@@ -94,6 +98,12 @@ function ProductMeta({ product, showUnit = true, showOriginal = false }) {
     </>
   )
 }
+
+const IconCamera = ({ size = 19 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /><circle cx="12" cy="13" r="3" />
+  </svg>
+)
 
 const IconInfo = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -359,10 +369,11 @@ function SkeletonCard() {
 
 // ── Main Component ────────────────────────────────────────────────────────────
 const loadLivePriceBook = status => queryPriceBook(supabase, { status })
+const recognizeLive = (blob, options) => recognizeProductImage(supabase, blob, options)
 
 const loadLivePriceHistory = productIds => queryPriceHistory(supabase, productIds)
 
-export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPriceHistory = loadLivePriceHistory, forceMobile = false }) {
+export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPriceHistory = loadLivePriceHistory, recognizeImage = recognizeLive, forceMobile = false }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -381,6 +392,9 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
   const [historyLoading, setHistoryLoading] = useState(false)
   const [historyError, setHistoryError] = useState(null)
   const [pricingInfoOpen, setPricingInfoOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [scanBook, setScanBook] = useState(null)
+  const searchInputRef = useRef(null)
   const historyRequestRef = useRef(0)
   const loadRequestRef = useRef(0)
   const filterStateRef = useRef({ query, visibilityFilter })
@@ -391,7 +405,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
   // this screen shows it at once and re-reads it in the background when stale.
   const priceBookKey = loadPriceBook === loadLivePriceBook ? `price-book:${visibilityFilter}` : null
   const fetchPriceBookFromSupabase = useCallback(async (force = false) => {
-    if (!isSupabaseConfigured()) { setLoading(false); return }
+    if (loadPriceBook === loadLivePriceBook && !isSupabaseConfigured()) { setLoading(false); return }
     const requestId = ++loadRequestRef.current
     const cached = priceBookKey ? getQueryState(priceBookKey).data : null
     if (cached && force !== true) { setProducts(cached); setLoading(false) } else setLoading(true)
@@ -541,6 +555,29 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
   }
   const closePriceHistory = useCallback(() => { historyRequestRef.current += 1; setHistoryProduct(null) }, [])
   const closePricingInfo = useCallback(() => setPricingInfoOpen(false), [])
+
+  // Photo lookup always searches the products in use, whichever tab is open,
+  // from the same cached price book (no second catalogue).
+  const activeKey = loadPriceBook === loadLivePriceBook ? `price-book:${PRODUCT_STATUS.ACTIVE}` : null
+  const openScanner = () => {
+    setScannerOpen(true)
+    if (visibilityFilter === PRODUCT_STATUS.ACTIVE && products.length) { setScanBook(products); return }
+    const load = () => loadPriceBook(PRODUCT_STATUS.ACTIVE)
+    ;(activeKey ? fetchQuery(activeKey, load, { staleMs: 60_000 }) : load())
+      .then(setScanBook)
+      .catch(() => showToast('Không thể tải danh mục giá. Vui lòng thử lại.', 'error'))
+  }
+  useEffect(() => {
+    if (scannerOpen && visibilityFilter === PRODUCT_STATUS.ACTIVE && products.length) setScanBook(products)
+  }, [scannerOpen, visibilityFilter, products])
+  const visualIndex = useMemo(() => (scannerOpen && scanBook ? buildVisualIndex(scanBook) : []), [scannerOpen, scanBook])
+  const closeScanner = useCallback(() => setScannerOpen(false), [])
+  const searchFromScanner = useCallback(text => {
+    setScannerOpen(false)
+    setVisibilityFilter(PRODUCT_STATUS.ACTIVE)
+    if (text) setQuery(text)
+    requestAnimationFrame(() => searchInputRef.current?.focus())
+  }, [])
 
   const handleSaveIdentityEdit = async () => {
     if (!editingProduct) return
@@ -727,6 +764,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
               <IconSearch />
             </span>
             <input
+              ref={searchInputRef}
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -743,6 +781,16 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={openScanner}
+            aria-label="Quét sản phẩm bằng camera"
+            title="Quét sản phẩm"
+            className="inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-lg bg-[#1e3a5f] text-white shadow-sm transition hover:bg-[#16304f] active:scale-95"
+          >
+            <IconCamera />
+          </button>
 
           <button
             type="button"
@@ -1143,6 +1191,18 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
       />
 
       <PricingInfoSheet open={pricingInfoOpen} onClose={closePricingInfo} />
+
+      {scannerOpen && (
+        <Suspense fallback={<div className="fixed inset-0 z-[45] bg-black" />}>
+          <ProductPhotoScanner
+            index={visualIndex}
+            recognize={recognizeImage}
+            onClose={closeScanner}
+            onSearchByName={searchFromScanner}
+            renderActions={product => <CardActions product={product} onOpenInvoice={openInvoice} onOpenHistory={openPriceHistory} />}
+          />
+        </Suspense>
+      )}
 
       <ToastContainer />
     </div>

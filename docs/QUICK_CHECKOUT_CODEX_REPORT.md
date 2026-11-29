@@ -1,3 +1,5 @@
+> **Đã ngừng (29/11/2026).** Tính năng Bán hàng nhanh (giỏ hàng, đơn hàng, quét mã vạch/QR, giá bán do người bán nhập) đã được gỡ khỏi ứng dụng. Thay thế bằng tra giá bằng ảnh trong Tra cứu giá: xem `docs/VISUAL_PRICE_LOOKUP.md`. Tài liệu này chỉ còn giá trị lịch sử.
+
 # Báo cáo Codex — Quick Checkout
 
 **Kết luận:** **READY FOR CLAUDE AUDIT** đối với nền tảng kỹ thuật và trải nghiệm thử nghiệm. Migration và RPC đã chạy trên PostgreSQL 17 thật với schema fixture tối thiểu; chưa chạy trong một project Supabase hoàn chỉnh. Chưa đủ bằng chứng để gọi là production-ready: camera vật lý chưa được kiểm tra và chưa có ảnh để đo accuracy nhận diện.

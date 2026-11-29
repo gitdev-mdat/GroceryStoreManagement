@@ -1,8 +1,6 @@
-// One rear-camera stream for the whole scanner screen. Barcode mode runs a
-// local decode loop on it; product-image mode only grabs a still frame when
-// the operator presses the shutter. Nothing is sent anywhere continuously.
-
-const RETAIL_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code']
+// Rear camera for the product-photo price lookup. The stream only shows a
+// preview; a still frame is taken when the operator presses the shutter.
+// Nothing is decoded or uploaded continuously.
 
 export async function openCamera(video) {
   if (!video || !navigator.mediaDevices?.getUserMedia) {
@@ -48,71 +46,6 @@ export async function openCamera(video) {
         try { t.stop() } catch { /* already stopped */ }
       }
       if (video.srcObject === stream) video.srcObject = null
-    },
-  }
-}
-
-// Continuous local decoding on an already-open <video>. `onFrame(code, format)`
-// is called for every attempt, with code = null when nothing was read, so the
-// scan gate can tell when a pack has left the frame.
-export async function startDecoder(video, onFrame, { intervalMs = 120 } = {}) {
-  let stopped = false
-  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-    try {
-      const supported = await window.BarcodeDetector.getSupportedFormats()
-      const formats = RETAIL_FORMATS.filter(format => supported.includes(format))
-      if (formats.length) {
-        const detector = new window.BarcodeDetector({ formats })
-        let timer = null
-        const tick = async () => {
-          if (stopped) return
-          let code = null
-          let format = ''
-          if (video.readyState >= 2) {
-            try {
-              const found = await detector.detect(video)
-              if (found[0]) {
-                code = found[0].rawValue
-                format = found[0].format
-              }
-            } catch {
-              code = null
-            }
-          }
-          if (!stopped) onFrame(code, format)
-          if (!stopped) timer = setTimeout(tick, intervalMs)
-        }
-        tick()
-        return { engine: 'native', stop() { stopped = true; clearTimeout(timer) } }
-      }
-    } catch {
-      // Fall through to the bundled decoder.
-    }
-  }
-
-  const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
-    import('@zxing/browser'),
-    import('@zxing/library'),
-  ])
-  const hints = new Map()
-  hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-    BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.QR_CODE,
-  ])
-  const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: intervalMs })
-  const controls = await reader.decodeFromVideoElement(video, result => {
-    if (stopped) return
-    if (result) onFrame(result.getText(), String(BarcodeFormat[result.getBarcodeFormat()] || '').toLowerCase())
-    else onFrame(null, '')
-  })
-  return {
-    engine: 'zxing',
-    stop() {
-      stopped = true
-      try {
-        controls.stop()
-      } catch {
-        // The stream itself is stopped by openCamera().stop().
-      }
     },
   }
 }
@@ -171,41 +104,5 @@ export async function compressImageFile(file, { maxDimension = 1024, quality = 0
     return blob
   } finally {
     bitmap?.close?.()
-  }
-}
-
-// One short beep + vibration per accepted scan. The AudioContext is created
-// on the first user gesture (opening the scanner) so autoplay rules allow it.
-let audioContext = null
-export function primeFeedback() {
-  try {
-    const Context = window.AudioContext || window.webkitAudioContext
-    if (Context && !audioContext) audioContext = new Context()
-    audioContext?.resume?.()
-  } catch {
-    audioContext = null
-  }
-}
-
-export function successFeedback() {
-  try {
-    navigator.vibrate?.(40)
-  } catch {
-    // Not supported (iOS Safari): the visual flash is enough.
-  }
-  try {
-    if (!audioContext) return
-    const oscillator = audioContext.createOscillator()
-    const gain = audioContext.createGain()
-    oscillator.type = 'sine'
-    oscillator.frequency.value = 1320
-    gain.gain.setValueAtTime(0.0001, audioContext.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.25, audioContext.currentTime + 0.01)
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioContext.currentTime + 0.09)
-    oscillator.connect(gain).connect(audioContext.destination)
-    oscillator.start()
-    oscillator.stop(audioContext.currentTime + 0.1)
-  } catch {
-    // Audio is optional feedback.
   }
 }
