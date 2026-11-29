@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bán hàng nhanh — mẫu giao diện</title>
+<!--
+  Static design mockup for docs/QUICK_CHECKOUT_UX_SPEC.md.
+  Not application code. Open with ?s=<state>:
+  scan (default), empty, price, line, ai, unknown, denied, offline, done, collapsed, aibusy
+-->
+<style>
+  :root {
+    --brand-50:#EFF6FF; --brand-100:#DBEAFE; --brand-600:#2563EB; --brand-700:#1D4ED8;
+    --ink:#1E293B; --muted:#64748B; --line:#E2E8F0; --soft:#F1F5F9; --bg:#F8FAFC;
+    --ok:#059669; --ok-50:#ECFDF5; --warn:#B45309; --warn-50:#FFFBEB; --warn-200:#FDE68A;
+    --bad:#BE123C; --bad-50:#FFF1F2;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; }
+  body { font-family: Inter, 'Segoe UI', system-ui, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+  button { font:inherit; color:inherit; border:0; background:none; cursor:pointer; }
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* App frame */
+  .app { display:flex; flex-direction:column; min-height:100dvh; }
+  .topbar { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:10px; height:52px; padding:0 12px; background:rgba(248,250,252,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  .icon-btn { width:40px; height:40px; display:grid; place-items:center; border-radius:10px; border:1px solid var(--line); background:#fff; }
+  .topbar h1 { font-size:16px; font-weight:700; margin:0; flex:1; }
+  .topbar .recent { font-size:13px; font-weight:600; color:var(--brand-700); padding:8px 10px; border-radius:8px; }
+
+  .main { flex:1; display:flex; flex-direction:column; }
+
+  /* Camera */
+  .cam { position:relative; margin:8px 12px 0; border-radius:14px; overflow:hidden; background:#0B1220; height:min(32vh, 230px); min-height:168px; }
+  .cam .feed { position:absolute; inset:0; background:
+      radial-gradient(120% 80% at 40% 55%, #3b4a63 0%, #1c2638 55%, #0b1220 100%); }
+  .cam .pack { position:absolute; left:50%; top:46%; width:46%; height:62%; transform:translate(-50%,-50%) rotate(-4deg); border-radius:10px;
+      background:linear-gradient(160deg,#d62828 0%,#a4161a 70%); box-shadow:0 10px 30px rgba(0,0,0,.4); }
+  .cam .pack::after { content:''; position:absolute; left:18%; right:18%; bottom:12%; height:22%; background:repeating-linear-gradient(90deg,#fff 0 2px,#111 2px 3px,#fff 3px 5px,#111 5px 7px); border-radius:2px; }
+  .cam .reticle { position:absolute; left:14%; right:14%; top:42%; height:34%; transform:translateY(-50%); border-radius:12px; box-shadow:0 0 0 999px rgba(2,6,23,.28); }
+  .cam .reticle::before, .cam .reticle::after { content:''; position:absolute; inset:0; border:2px solid rgba(255,255,255,.9); border-radius:12px;
+      -webkit-mask: linear-gradient(#000 0 0) top left/22px 22px no-repeat, linear-gradient(#000 0 0) top right/22px 22px no-repeat, linear-gradient(#000 0 0) bottom left/22px 22px no-repeat, linear-gradient(#000 0 0) bottom right/22px 22px no-repeat;
+              mask: linear-gradient(#000 0 0) top left/22px 22px no-repeat, linear-gradient(#000 0 0) top right/22px 22px no-repeat, linear-gradient(#000 0 0) bottom left/22px 22px no-repeat, linear-gradient(#000 0 0) bottom right/22px 22px no-repeat; }
+  .cam .reticle.hit::before { border-color:#34D399; }
+  .cam .status { position:absolute; left:10px; top:10px; display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; font-size:13px; font-weight:600; color:#fff; background:rgba(15,23,42,.62); backdrop-filter:blur(6px); max-width:calc(100% - 64px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .cam .status.ok { background:rgba(5,150,105,.92); }
+  .cam .status.warn { background:rgba(180,83,9,.92); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#34D399; flex:none; }
+  .cam .collapse { position:absolute; right:8px; top:8px; width:36px; height:36px; border-radius:10px; display:grid; place-items:center; color:#fff; background:rgba(15,23,42,.55); }
+  .cam .tools { position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center; align-items:center; gap:18px; }
+  .shutter { width:58px; height:58px; border-radius:50%; background:#fff; display:grid; place-items:center; box-shadow:0 0 0 4px rgba(255,255,255,.35); }
+  .shutter span { width:46px; height:46px; border-radius:50%; border:2px solid #0F172A; display:grid; place-items:center; color:#0F172A; }
+  .side-tool { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#fff; background:rgba(15,23,42,.55); }
+  .cam-strip { margin:8px 12px 0; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background:#0F172A; color:#fff; font-size:14px; font-weight:600; }
+  .cam-strip .grow { flex:1; }
+  .cam-strip .open { padding:8px 12px; border-radius:9px; background:#fff; color:#0F172A; font-weight:700; font-size:13px; }
+  .cam-denied { margin:8px 12px 0; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; background:#fff; border:1px solid var(--line); font-size:14px; }
+  .cam-denied .grow { flex:1; color:var(--muted); }
+  .cam-denied b { color:var(--ink); font-weight:600; }
+  .link-btn { color:var(--brand-700); font-weight:700; font-size:13px; padding:8px 6px; }
+
+  /* Search */
+  .search { margin:8px 12px 0; position:relative; }
+  .search input { width:100%; height:46px; border-radius:12px; border:1px solid #CBD5E1; background:#fff; padding:0 12px 0 40px; font-size:16px; color:var(--ink); }
+  .search svg { position:absolute; left:12px; top:13px; color:#94A3B8; }
+
+  /* Cart */
+  .side { display:contents; }
+  .cart { margin:10px 12px 12px; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .cart-head { display:flex; align-items:center; justify-content:space-between; padding:8px 12px; font-size:13px; color:var(--muted); border-bottom:1px solid var(--line); }
+  .cart-head b { color:var(--ink); font-weight:700; }
+  .row { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; padding:9px 8px 9px 12px; border-bottom:1px solid var(--soft); min-height:62px; }
+  .row:last-child { border-bottom:0; }
+  .row.flash { background:linear-gradient(90deg, var(--ok-50), #fff 70%); }
+  .row .name { font-size:15px; font-weight:600; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .row .meta { margin-top:3px; display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); white-space:nowrap; }
+  .row .meta .price { color:var(--ink); font-weight:600; }
+  .row .meta .price.lowp { color:var(--warn); display:inline-flex; align-items:center; gap:3px; }
+  .row .meta .total { margin-left:auto; color:var(--ink); font-weight:700; }
+  .chip { display:inline-flex; align-items:center; gap:4px; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+  .chip.need { background:var(--warn-50); color:var(--warn); border:1px solid var(--warn-200); }
+  .chip.low { background:var(--warn-50); color:var(--warn); }
+  .step { display:flex; align-items:center; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:#fff; }
+  .step button { width:40px; height:40px; display:grid; place-items:center; color:var(--ink); }
+  .step .q { min-width:34px; text-align:center; font-weight:700; font-size:16px; }
+  .empty { padding:18px 12px; text-align:center; font-size:14px; color:var(--muted); }
+
+  /* Checkout bar */
+  .bar { position:sticky; bottom:0; z-index:6; margin-top:auto; padding:10px 12px calc(10px + var(--safe-b)); background:rgba(255,255,255,.96); backdrop-filter:blur(8px); border-top:1px solid var(--line); box-shadow:0 -6px 20px rgba(15,23,42,.06); }
+  .bar-inner { display:flex; align-items:center; gap:12px; }
+  .bar .sum { flex:1; min-width:0; }
+  .bar .sum small { display:block; font-size:12px; color:var(--muted); }
+  .bar .sum strong { display:block; font-size:24px; font-weight:800; letter-spacing:-.01em; line-height:1.1; }
+  .cta { height:52px; padding:0 18px; border-radius:14px; background:var(--brand-600); color:#fff; font-weight:700; font-size:16px; display:inline-flex; align-items:center; gap:8px; white-space:nowrap; }
+  .cta.wait { background:var(--warn-50); color:var(--warn); border:1px solid var(--warn-200); font-size:15px; }
+  .cta.busy { background:#93C5FD; }
+  .bar .err { display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:8px 10px; border-radius:10px; background:var(--bad-50); color:var(--bad); font-size:13px; font-weight:600; }
+
+  /* Sheets */
+  .scrim { position:fixed; inset:0; z-index:40; background:rgba(2,6,23,.42); }
+  .sheet { position:fixed; left:0; right:0; bottom:0; z-index:41; background:#fff; border-radius:18px 18px 0 0; padding:8px 16px calc(16px + var(--safe-b)); box-shadow:0 -10px 40px rgba(2,6,23,.2); max-height:86dvh; overflow:auto; }
+  .grab { width:40px; height:4px; border-radius:4px; background:#CBD5E1; margin:2px auto 10px; }
+  .sheet h2 { margin:0; font-size:17px; font-weight:700; }
+  .sheet .sub { margin:2px 0 0; font-size:13px; color:var(--muted); }
+  .money-input { margin-top:14px; display:flex; align-items:center; height:58px; border-radius:14px; border:2px solid var(--brand-600); padding:0 14px; font-size:28px; font-weight:800; }
+  .money-input .cur { margin-left:auto; color:var(--muted); font-size:18px; font-weight:600; }
+  .hint { margin-top:8px; display:flex; justify-content:space-between; font-size:13px; color:var(--muted); }
+  .hint b { color:var(--ink); }
+  .warnline { margin-top:8px; display:flex; gap:6px; align-items:center; font-size:13px; font-weight:700; color:var(--warn); }
+  .quick { margin-top:12px; display:flex; gap:8px; }
+  .quick button { flex:1; height:40px; border-radius:10px; border:1px solid var(--line); font-weight:600; font-size:14px; background:#fff; }
+  .remember { margin-top:12px; display:flex; align-items:center; gap:8px; font-size:14px; }
+  .box { width:20px; height:20px; border-radius:6px; background:var(--brand-600); color:#fff; display:grid; place-items:center; }
+  .sheet-actions { margin-top:16px; display:flex; gap:10px; }
+  .btn { height:50px; border-radius:14px; border:1px solid var(--line); background:#fff; font-weight:700; font-size:15px; padding:0 16px; }
+  .btn.primary { flex:1; background:var(--brand-600); border-color:var(--brand-600); color:#fff; }
+  .btn.danger { color:var(--bad); }
+  .cand { margin-top:12px; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .cand button { width:100%; display:flex; align-items:center; gap:12px; text-align:left; padding:12px; border-bottom:1px solid var(--soft); min-height:64px; }
+  .cand button:last-child { border-bottom:0; }
+  .cand .nm { font-size:15px; font-weight:600; }
+  .cand .dt { font-size:13px; color:var(--muted); margin-top:2px; }
+  .cand .pr { margin-left:auto; text-align:right; font-weight:700; font-size:14px; white-space:nowrap; }
+  .cand .pr small { display:block; font-size:12px; color:var(--muted); font-weight:500; }
+  .tag { display:inline-block; padding:1px 6px; border-radius:6px; background:var(--soft); color:#334155; font-size:12px; font-weight:600; margin-right:4px; }
+  .sheet .alt { margin-top:12px; display:flex; gap:10px; }
+  .sheet .alt .btn { flex:1; }
+  .qty-row { margin-top:14px; display:flex; align-items:center; justify-content:space-between; }
+  .qty-row .step button { width:52px; height:52px; }
+  .qty-row .step .q { min-width:56px; font-size:22px; }
+  .field-label { font-size:13px; color:var(--muted); font-weight:600; }
+  .menu { margin-top:14px; border-top:1px solid var(--line); }
+  .menu button { width:100%; display:flex; align-items:center; gap:10px; padding:14px 2px; border-bottom:1px solid var(--soft); font-size:15px; font-weight:600; text-align:left; }
+
+  /* Done */
+  .done { position:fixed; inset:0; z-index:30; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; }
+  .done .ok { width:72px; height:72px; border-radius:50%; background:var(--ok-50); color:var(--ok); display:grid; place-items:center; }
+  .done h2 { margin:16px 0 4px; font-size:20px; }
+  .done .amt { font-size:34px; font-weight:800; letter-spacing:-.02em; }
+  .done .meta { margin-top:6px; font-size:13px; color:var(--muted); }
+  .done .btn.primary { margin-top:28px; width:100%; max-width:360px; height:56px; font-size:17px; flex:none; }
+  .done .link-btn { margin-top:10px; }
+
+  /* Desktop / tablet landscape */
+  @media (min-width: 1024px) {
+    .main { display:grid; grid-template-columns:minmax(0,1fr) 420px; grid-template-rows:auto auto 1fr; gap:0 16px; padding:8px 16px 16px; max-width:1280px; margin:0 auto; width:100%; }
+    .cam, .cam-strip, .cam-denied, .search { margin-left:0; margin-right:0; grid-column:1; }
+    .cam { height:440px; }
+    .side { display:flex; flex-direction:column; grid-column:2; grid-row:1 / span 3; align-self:start; position:sticky; top:60px; margin-top:8px; background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .side .cart { margin:0; border:0; border-radius:0; max-height:calc(100dvh - 200px); overflow:auto; }
+    .bar { position:static; border-top:1px solid var(--line); box-shadow:none; }
+    .sheet { left:50%; right:auto; width:440px; transform:translateX(-50%); bottom:auto; top:50%; transform:translate(-50%,-50%); border-radius:18px; }
+    .grab { display:none; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .cam { height:300px; }
+    .sheet { left:50%; right:auto; width:520px; transform:translateX(-50%); }
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<template id="i-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></template>
+<script>
+const s = new URLSearchParams(location.search).get('s') || 'scan'
+const I = {
+  search: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  menu: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  minus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg>',
+  plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+  trash: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  cam: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  sparkle: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>',
+  image: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-8 8"/></svg>',
+  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 15 6-6 6 6"/></svg>',
+  check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>',
+  bigcheck: '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="m5 12 5 5 9-10"/></svg>',
+  warn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 4 2 20h20zM12 10v4M12 17h.01"/></svg>',
+  wifi: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-2.4-1.6M12 20h.01"/></svg>',
+  swap: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>',
+  camoff: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 2l20 20M9 5h6l2 3h3v10M4 8h2v11h13"/></svg>',
+}
+const vnd = n => n.toLocaleString('vi-VN').replace(/,/g, '.')
+const ITEMS = [
+  { n: 'Coca-Cola 330ml', u: 'Lon', q: 2, p: 10000 },
+  { n: 'Mì Hảo Hảo tôm chua cay 75g', u: 'Gói', q: 5, p: 4000, flash: true },
+  { n: 'Sữa tươi TH true MILK ít đường 180ml', u: 'Hộp', q: 1, p: 8000, low: true, min: 9000 },
+  { n: 'Dầu ăn Tường An 1L', u: 'Chai', q: 1, p: null },
+]
+const MORE = [
+  { n: 'Bánh quy Cosy Marie 272g', u: 'Hộp', q: 1, p: 32000 },
+  { n: 'Nước mắm Nam Ngư 500ml', u: 'Chai', q: 1, p: 27000 },
+  { n: 'Bột giặt OMO 800g', u: 'Gói', q: 2, p: 36000 },
+]
+let items = ITEMS
+if (s === 'empty') items = []
+if (s === 'collapsed') items = [...ITEMS.slice(0, 3), ...MORE, { ...ITEMS[3], p: 52000 }]
+if (s === 'offline' || s === 'done') items = ITEMS.map(i => i.p == null ? { ...i, p: 52000 } : i)
+const priced = items.filter(i => i.p != null)
+const missing = items.length - priced.length
+const total = priced.reduce((t, i) => t + i.q * i.p, 0)
+const count = items.reduce((t, i) => t + i.q, 0)
+
+function camera() {
+  if (s === 'denied') return `<div class="cam-denied">${I.camoff}<div class="grow"><b>Camera chưa được cho phép</b><br>Vẫn tìm hàng bằng tên bên dưới.</div><button class="link-btn">Thử lại</button></div>`
+  if (s === 'collapsed') return `<div class="cam-strip"><span class="dot"></span><span class="grow">Camera đang tạm dừng</span><button class="open">Quét tiếp</button></div>`
+  const status = {
+    scan: ['ok', `${I.check} Đã thêm Mì Hảo Hảo · ×5`],
+    empty: ['', '<span class="dot"></span> Sẵn sàng quét'],
+    aibusy: ['', 'Đang nhận diện…'],
+    unknown: ['warn', 'Mã mới · chọn sản phẩm'],
+  }[s] || ['', '<span class="dot"></span> Sẵn sàng quét']
+  return `<div class="cam"><div class="feed"></div><div class="pack"></div><div class="reticle ${s === 'scan' ? 'hit' : ''}"></div>
+    <div class="status ${status[0]}">${status[1]}</div>
+    <button class="collapse" aria-label="Thu gọn camera">${I.chev}</button>
+    <div class="tools"><button class="side-tool" aria-label="Chọn ảnh">${I.image}</button>
+      <button class="shutter" aria-label="Chụp để nhận diện"><span>${I.sparkle}</span></button>
+      <span style="width:44px"></span></div></div>`
+}
+function row(i) {
+  const price = i.p == null ? `<span class="chip need">${I.warn} Nhập giá</span>` : `<span class="price tnum ${i.low ? 'lowp' : ''}" ${i.low ? 'title="Giá dưới mức tối thiểu"' : ''}>${i.low ? I.warn + ' ' : ''}${vnd(i.p)}</span><span>× ${i.u.toLowerCase()}</span>`
+  const low = ''
+  const tot = i.p == null ? '' : `<span class="total tnum">${vnd(i.q * i.p)}</span>`
+  return `<div class="row ${i.flash && s === 'scan' ? 'flash' : ''}"><div style="min-width:0"><div class="name">${i.n}</div><div class="meta">${price}${low}${tot}</div></div>
+    <div class="step"><button aria-label="Giảm">${i.q === 1 ? I.trash : I.minus}</button><span class="q tnum">${i.q}</span><button aria-label="Tăng">${I.plus}</button></div></div>`
+}
+function cart() {
+  const body = items.length ? items.map(row).join('') : `<div class="empty">Quét mã hoặc tìm tên để thêm hàng</div>`
+  const head = items.length ? `<div class="cart-head"><span><b>${items.length} dòng</b> · ${count} món</span><button class="link-btn" style="padding:4px 0;color:var(--muted);font-weight:600">Xóa đơn</button></div>` : ''
+  return `<div class="side"><section class="cart">${head}${body}</section>${bar()}</div>`
+}
+function bar() {
+  if (!items.length) return ''
+  const err = s === 'offline' ? `<div class="err">${I.wifi} Mất mạng, đơn chưa lưu. Đơn vẫn được giữ.</div>` : ''
+  let cta = `<button class="cta">Hoàn tất ${I.check}</button>`
+  if (missing) cta = `<button class="cta wait">${missing} món chưa có giá</button>`
+  if (s === 'offline') cta = `<button class="cta">Lưu lại</button>`
+  return `<div class="bar">${err}<div class="bar-inner"><div class="sum"><small>Tổng tiền${missing ? ' (chưa đủ)' : ''}</small><strong class="tnum">${vnd(total)} ₫</strong></div>${cta}</div></div>`
+}
+function sheet() {
+  if (s === 'price') return `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <h2>Dầu ăn Tường An 1L</h2><p class="sub">Chai · chưa có giá bán</p>
+    <div class="money-input tnum">52.000<span class="cur">₫</span></div>
+    <div class="hint"><span>Giá tối thiểu <b class="tnum">49.000 ₫</b></span><span>Giá nhập 47.800 ₫</span></div>
+    <div class="quick"><button>49.000</button><button>50.000</button><button>52.000</button><button>55.000</button></div>
+    <div class="remember"><span class="box">${I.check}</span> Lưu làm giá bán của sản phẩm này</div>
+    <div class="sheet-actions"><button class="btn">Hủy</button><button class="btn primary">Xong</button></div></div>`
+  if (s === 'line') return `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <h2>Sữa tươi TH true MILK ít đường 180ml</h2><p class="sub">Hộp</p>
+    <div class="qty-row"><span class="field-label">Số lượng</span><div class="step"><button>${I.minus}</button><span class="q tnum">1</span><button>${I.plus}</button></div></div>
+    <div style="margin-top:14px" class="field-label">Giá bán / hộp</div>
+    <div class="money-input tnum" style="margin-top:6px">8.000<span class="cur">₫</span></div>
+    <div class="warnline">${I.warn} Giá dưới mức tối thiểu (9.000 ₫)</div>
+    <div class="menu"><button>${I.swap} Đổi sang sản phẩm khác</button><button class="btn danger" style="border:0;height:auto;padding:14px 2px">${I.trash} Bỏ khỏi đơn</button></div>
+    <div class="sheet-actions"><button class="btn primary">Xong</button></div></div>`
+  if (s === 'ai') return `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <h2>Đây là sản phẩm nào?</h2><p class="sub">Chạm đúng sản phẩm để thêm vào đơn</p>
+    <div class="cand">
+      <button><div><div class="nm">Bánh quy Cosy Marie 272g</div><div class="dt"><span class="tag">Hộp</span><span class="tag">272g</span>Marie</div></div><div class="pr tnum">32.000<small>giá bán</small></div></button>
+      <button><div><div class="nm">Bánh quy Cosy Marie 144g</div><div class="dt"><span class="tag">Gói</span><span class="tag">144g</span>Marie</div></div><div class="pr tnum">18.000<small>giá bán</small></div></button>
+      <button><div><div class="nm">Bánh quy Cosy dừa 272g</div><div class="dt"><span class="tag">Hộp</span><span class="tag">272g</span>Dừa</div></div><div class="pr" style="color:var(--warn)">Chưa có giá</div></button>
+    </div>
+    <div class="alt"><button class="btn">${I.cam.replace('22','18').replace('22','18')} Chụp lại</button><button class="btn">${I.search.replace('20','18').replace('20','18')} Tìm tên</button></div></div>`
+  if (s === 'unknown') return `<div class="scrim"></div><div class="sheet"><div class="grab"></div>
+    <h2>Mã mới 8934588012112</h2><p class="sub">Chọn sản phẩm. Lần sau quét mã này sẽ tự thêm.</p>
+    <div class="search" style="margin:12px 0 0">${I.search}<input value="omo" aria-label="Tìm tên hàng"></div>
+    <div class="cand">
+      <button><div><div class="nm">Bột giặt OMO 800g</div><div class="dt"><span class="tag">Gói</span>800g</div></div><div class="pr tnum">36.000<small>giá bán</small></div></button>
+      <button><div><div class="nm">Bột giặt OMO 400g</div><div class="dt"><span class="tag">Gói</span>400g</div></div><div class="pr tnum">19.000<small>giá bán</small></div></button>
+      <button><div><div class="nm">Nước giặt OMO Matic 2,9kg</div><div class="dt"><span class="tag">Túi</span>2,9kg</div></div><div class="pr tnum">165.000<small>giá bán</small></div></button>
+    </div>
+    <div class="alt"><button class="btn">Bỏ qua</button><button class="btn">${I.sparkle.replace('22','18').replace('22','18')} Nhận diện ảnh</button></div></div>`
+  if (s === 'done') return `<div class="done"><div class="ok">${I.bigcheck}</div><h2>Đã lưu đơn</h2><div class="amt tnum">${vnd(total)} ₫</div>
+    <div class="meta">${count} món · 14:32 · Mã đơn 7F3A</div>
+    <button class="btn primary">Đơn mới</button><button class="link-btn">Xem đơn vừa bán</button></div>`
+  return ''
+}
+document.getElementById('app').innerHTML = `
+  <header class="topbar"><button class="icon-btn" aria-label="Menu">${I.menu}</button><h1>Bán hàng</h1><button class="recent">Đơn gần đây</button></header>
+  <div class="main">${camera()}<div class="search">${I.search}<input placeholder="Tìm tên hàng" aria-label="Tìm tên hàng"></div>${cart()}</div>
+  ${sheet()}`
+</script>
+</body>
+</html>
