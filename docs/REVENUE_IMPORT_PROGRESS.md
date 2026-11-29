@@ -40,4 +40,5 @@ Pure domain, conversion, and reconciliation interfaces in `src/lib/revenueImport
 
 - Base: `origin/main` at `b3e079640661b3f4a9d6a72c1c2a7a3ccb9e6b70`.
 - Branch: `codex/revenue-import-engine`.
-- Commit and PR: to be recorded after publishing the checkpoint.
+- Implementation checkpoint commit: `2e8b3f05bc6ee37f172c4c4309fc59d8c9fec82e`.
+- Draft PR: [#13 — feat: add resumable revenue import foundation](https://github.com/gitdev-mdat/GroceryStoreManagement/pull/13). The branch head may advance for documentation and review fixes; use the PR head for the latest SHA.

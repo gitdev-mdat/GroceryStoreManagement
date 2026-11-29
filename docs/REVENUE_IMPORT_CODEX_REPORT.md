@@ -43,4 +43,5 @@ UI nhập nhiều tệp và luồng người vận hành xem ngoại lệ chưa 
 ## Nhánh và PR
 
 - Nhánh: `codex/revenue-import-engine`.
-- Commit và pull request sẽ được bổ sung sau khi đẩy checkpoint để các thông tin trong báo cáo khớp với bản reviewable cuối cùng.
+- Commit triển khai checkpoint: `2e8b3f05bc6ee37f172c4c4309fc59d8c9fec82e`.
+- PR nháp: [#13 — feat: add resumable revenue import foundation](https://github.com/gitdev-mdat/GroceryStoreManagement/pull/13). SHA mới nhất được GitHub hiển thị ở PR head sau các cập nhật review/tài liệu.
