@@ -119,12 +119,12 @@ async function main() {
     let text = await body(page)
     check('Report has no "Đang xem" line', !/Đang xem/.test(text))
     check('Report cards do not repeat the period', !/hóa đơn · Tháng 11\/2026/.test(text))
-    check('Report profit note collapsed by default', /Hai số này không phải lợi nhuận/.test(text) && !/chưa tính tồn kho/i.test(text))
-    await page.click('summary:has-text("không phải lợi nhuận")')
+    check('Report profit note collapsed by default', /Không phải lợi nhuận/.test(text) && !/chưa tính tồn kho/i.test(text))
+    await page.click('summary:has-text("Không phải lợi nhuận")')
     text = await body(page)
-    check('Report profit note opens', /Chưa tính tồn kho/.test(text))
+    check('Report profit note opens', /chưa tính tồn kho/i.test(text))
     const before = log.length
-    await page.click('button[aria-label="Làm mới"]')
+    await page.click('button[aria-label="Tải lại số liệu"]')
     await page.waitForTimeout(800)
     check('Report refresh re-reads (icon button works)', log.length > before, String(log.length - before))
     await page.screenshot({ path: path.join(outDir, 'bao-cao-mo-ghi-chu-390.png'), fullPage: true })
@@ -135,7 +135,7 @@ async function main() {
   {
     const { context, page, log } = await open(browser, base, 'tra-cuu-gia')
     const before = log.length
-    await page.click('button[aria-label="Làm mới"]')
+    await page.click('button[aria-label="Tải lại số liệu"]')
     await page.waitForTimeout(800)
     check('Price refresh icon reloads', log.length > before)
     await page.fill('input[placeholder="Tìm tên hoặc mã sản phẩm"]', 'loại 104')

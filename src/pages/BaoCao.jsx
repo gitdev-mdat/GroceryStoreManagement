@@ -1,112 +1,285 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, FileInput, Info, RefreshCw, ShoppingBag } from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { fetchFinancialSummary, formatReportCurrency, periodBounds, previousPeriod } from '../services/reportService';
-import { fetchQuery, getQueryState } from '../lib/queryCache';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Minus } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { loadReportYears, peekReportYears } from '../services/reportService';
+import { buildReport, formatChange, formatCompact, formatMoney, yearsNeeded } from '../lib/reportModel';
+import { isValidIsoDate, todayIso, weekdayVn } from '../lib/dailyRevenue';
 import RevenueThresholdBar from '../components/RevenueThresholdBar';
+import PeriodBar from '../components/report/PeriodBar';
+import TrendChart, { valueOf } from '../components/report/TrendChart';
 import { policyForYear } from '../lib/taxPolicy';
 
-const reportKey = (p) => `report:${p.mode}:${p.value}`;
-const cachedSummary = (p, force = false) => fetchQuery(reportKey(p), () => fetchFinancialSummary(p), { staleMs: 30_000, force });
-
-const MODES = [['day', 'Ngày'], ['month', 'Tháng'], ['year', 'Năm']];
-const today = new Date();
-const initial = {
-  day: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
-  month: `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`,
-  year: String(today.getFullYear()),
+// The view lives in the URL (?xem=thang&ngay=2026-11-29) so Back and reload keep it.
+const MODE_PARAM = { day: 'ngay', month: 'thang', year: 'nam' };
+const PARAM_MODE = { ngay: 'day', thang: 'month', nam: 'year' };
+const METRIC = {
+  revenue: { label: 'Doanh thu', dot: 'bg-emerald-500', ring: 'ring-emerald-500', value: 'text-emerald-700' },
+  vat: { label: 'Hóa đơn VAT đầu vào', short: 'HĐ VAT đầu vào', dot: 'bg-blue-400', ring: 'ring-brand-600', value: 'text-slate-900' },
 };
+const dm = (iso) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+const spanText = (from, to) => (from === to ? dm(from) : from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))}–${dm(to)}` : `${dm(from)}–${dm(to)}`);
 
-function Comparison({ current, previous, label, ongoing }) {
-  if (!previous) return null;
-  const diff = current - previous;
-  const text = previous === 0
-    ? (current === 0 ? 'bằng' : 'kỳ trước chưa có số liệu')
-    : `${diff >= 0 ? 'tăng' : 'giảm'} ${Math.abs(Math.round((diff / previous) * 100)).toLocaleString('vi-VN')}%`;
-  return <p className="mt-1 text-sm text-slate-500">{label}: <span className="font-medium tabular-nums text-slate-700">{formatReportCurrency(previous)}</span> · {text}{ongoing ? ' (kỳ này chưa kết thúc)' : ''}</p>;
+/** One short trend line: icon + change + compared span. Text explains anything that is not a percentage. */
+function Trend({ c, metric }) {
+  if (!c || c.kind === 'none' || c.kind === 'curClosed') return <p className="h-4" aria-hidden="true" />;
+  const text = formatChange(c);
+  const vs = c.window?.label;
+  if (!text) {
+    const why = {
+      noPrev: metric === 'vat' ? 'Kỳ trước không có HĐ' : 'Kỳ trước chưa ghi',
+      incomplete: c.prevMissing ? 'Kỳ trước thiếu ngày' : 'Còn ngày chưa ghi',
+      prevZero: `${vs[0].toUpperCase()}${vs.slice(1)}: 0 đ`,
+      prevClosed: 'Hôm trước nghỉ bán',
+    }[c.kind];
+    return <p className="truncate text-xs text-slate-500" title={`${why} (${vs}): chưa tính %`}>{why}</p>;
+  }
+  // Revenue: up is good. VAT invoices: neither direction is good or bad, so no colour.
+  const colour = metric === 'revenue' ? (c.direction === 'up' ? 'text-emerald-700' : c.direction === 'down' ? 'text-rose-700' : 'text-slate-600') : 'text-slate-700';
+  const Icon = c.direction === 'up' ? ArrowUpRight : c.direction === 'down' ? ArrowDownRight : Minus;
+  return (
+    <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs leading-5" title={`${formatMoney(c.current)} so với ${formatMoney(c.previous)} (${vs})`}>
+      <span className={`inline-flex items-center gap-0.5 font-bold tabular-nums ${colour}`}><Icon size={14} strokeWidth={2.5} aria-hidden="true" />{text}</span>
+      <span className="text-slate-500">so với {vs}</span>
+    </p>
+  );
 }
 
-// The period is shown once, in the shared controls above the cards.
-function MetricCard({ icon: Icon, title, value, previous, previousLabel, ongoing, countLabel, source, empty, link, tone = 'blue' }) {
-  return <article className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
-    <div className="flex items-center gap-3"><span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tone === 'green' ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700'}`}><Icon size={21} aria-hidden="true" /></span><div><h2 className="font-semibold text-slate-900">{title}</h2><p className="text-xs text-slate-500">{source}</p></div></div>
-    <p className={`mt-3 break-words text-3xl font-bold tabular-nums tracking-tight sm:text-4xl ${tone === 'green' ? 'text-emerald-700' : 'text-slate-900'}`}>{formatReportCurrency(value.total)}</p>
-    <p className="mt-2 text-sm font-medium text-slate-700">{value.count.toLocaleString('vi-VN')} {countLabel}</p>
-    <Comparison current={value.total} previous={previous?.total} label={previousLabel} ongoing={ongoing} />
-    {value.count === 0 && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{empty}</p>}
-    {link && <Link to={link.to} className="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start rounded-lg text-sm font-semibold text-brand-700 hover:text-brand-800 hover:underline">{link.label}<ArrowRight size={16} aria-hidden="true" /></Link>}
-  </article>;
+function KpiCard({ metric, active, onSelect, value, empty, note, compare }) {
+  const m = METRIC[metric];
+  const exact = value === null ? null : formatMoney(value);
+  const compact = value === null ? null : (value >= 1e7 ? formatCompact(value) : exact);
+  return (
+    <button type="button" onClick={onSelect} aria-pressed={active}
+      className={`flex min-w-0 flex-col items-start rounded-2xl border bg-white p-3 text-left shadow-sm outline-none transition focus-visible:ring-2 focus-visible:ring-brand-600 sm:p-4 ${active ? `border-transparent ring-2 ${m.ring}` : 'border-slate-200 hover:border-slate-300'}`}>
+      <span className="flex w-full items-center gap-1.5 text-xs font-semibold text-slate-600 sm:text-sm">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${m.dot}`} aria-hidden="true" />
+        <span className="truncate sm:hidden">{m.short || m.label}</span><span className="hidden truncate sm:inline">{m.label}</span>
+      </span>
+      {value === null
+        ? <span className="mt-1.5 text-xl font-bold leading-8 text-slate-400 sm:text-2xl">{empty}</span>
+        : <>
+          <span className={`mt-1 text-[26px] font-bold leading-8 tracking-tight tabular-nums sm:hidden ${m.value}`}>{compact}</span>
+          <span className={`mt-1 hidden text-2xl font-bold leading-8 tracking-tight tabular-nums sm:block xl:text-[28px] ${m.value}`}>{exact}</span>
+          <span className={`text-[11px] leading-4 tabular-nums text-slate-500 sm:hidden ${compact === exact ? 'invisible' : ''}`}>{exact}</span>
+        </>}
+      <span className="mt-1 w-full"><Trend c={compare} metric={metric} /></span>
+      <span className="mt-0.5 w-full truncate text-xs font-medium text-slate-600">{note}</span>
+    </button>
+  );
 }
 
-function Skeletons() { return <div className="grid gap-4 lg:grid-cols-2" aria-label="Đang tải dữ liệu báo cáo">{[0, 1].map(i => <div key={i} className="h-60 animate-pulse rounded-2xl border border-slate-200 bg-white p-6"><div className="h-11 w-11 rounded-xl bg-slate-100"/><div className="mt-6 h-10 w-3/4 rounded bg-slate-100"/><div className="mt-5 h-4 w-1/2 rounded bg-slate-100"/></div>)}</div>; }
+function Skeleton() {
+  return <div className="grid gap-3 lg:grid-cols-[minmax(0,22rem)_1fr]" aria-label="Đang tải số liệu" aria-busy="true">
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">{[0, 1].map(i => <div key={i} className="h-[132px] animate-pulse rounded-2xl border border-slate-200 bg-white p-4"><div className="h-3 w-20 rounded bg-slate-100" /><div className="mt-3 h-7 w-28 rounded bg-slate-100" /><div className="mt-4 h-3 w-24 rounded bg-slate-100" /></div>)}</div>
+    <div className="h-[268px] animate-pulse rounded-2xl border border-slate-200 bg-white" />
+  </div>;
+}
+
+function readoutFor(report, metric, key) {
+  const { period, series } = report;
+  const mode = period.mode;
+  const item = series.find(s => s.key === key);
+  if (!item) {
+    // Default line: the strongest day/month of the view.
+    const best = series.reduce((a, s) => ((valueOf(s, metric) || 0) > (valueOf(a, metric) || 0) ? s : a), series[0]);
+    const v = valueOf(best, metric) || 0;
+    if (!v) return { title: mode === 'year' ? 'Chạm vào cột để xem từng tháng' : 'Chạm vào cột để xem từng ngày', value: null };
+    return { title: `Cao nhất: ${mode === 'year' ? `tháng ${best.month}` : dm(best.iso)}`, value: formatMoney(v) };
+  }
+  if (mode === 'year') {
+    const revenue = metric === 'revenue';
+    const extra = revenue ? (item.future ? '' : `ghi ${item.recorded}/${item.elapsed - item.nonOperating} ngày`) : `${item.vatCount} hóa đơn`;
+    const value = revenue ? (item.revenue === null ? (item.future ? 'Chưa tới' : 'Chưa ghi') : formatMoney(item.revenue)) : formatMoney(item.vat);
+    const aside = revenue && item.cumulative ? `lũy kế ${formatCompact(item.cumulative)}` : '';
+    return { title: `Tháng ${item.month}/${period.from.slice(0, 4)}`, value, extra, aside, drill: { mode: 'month', anchor: `${item.key}-01`, label: 'Xem tháng' } };
+  }
+  const title = `${weekdayVn(item.iso)} ${dm(item.iso)}`;
+  const drill = mode === 'month' ? { mode: 'day', anchor: item.iso, label: 'Xem ngày' } : null;
+  if (metric === 'vat') return { title, value: item.vatCount ? formatMoney(item.vat) : 'Không có hóa đơn', extra: item.vatCount ? `${item.vatCount} hóa đơn` : '', drill };
+  const value = { recorded: formatMoney(item.revenue), zero: '0 đ', nonOperating: 'Nghỉ bán', missing: 'Chưa ghi', future: 'Chưa tới' }[item.status];
+  return { title, value, extra: item.status === 'zero' ? 'không bán được' : '', drill };
+}
 
 export default function BaoCao({ canOpenLedger = true }) {
-  const [mode, setMode] = useState('month');
-  const [values, setValues] = useState(initial);
-  const [refresh, setRefresh] = useState(0);
-  const [state, setState] = useState({ loading: true, data: null, error: false });
+  const today = useMemo(() => todayIso(), []);
+  const [params, setParams] = useSearchParams();
+  const mode = PARAM_MODE[params.get('xem')] || 'month';
+  const requested = params.get('ngay');
+  const anchor = isValidIsoDate(requested) && requested >= '2000-01-01' ? (requested > today ? today : requested) : today;
+  const setView = useCallback((nextMode, nextAnchor) => {
+    const next = {};
+    if (nextMode !== 'month') next.xem = MODE_PARAM[nextMode];
+    if (nextAnchor !== today) next.ngay = nextAnchor;
+    setParams(next, { replace: true });
+  }, [setParams, today]);
+
+  const years = useMemo(() => yearsNeeded(mode, anchor), [mode, anchor]);
+  const yearsKey = years.join(',');
+  const [blocks, setBlocks] = useState(() => Object.fromEntries(years.map((y, i) => [y, peekReportYears(years)[i]]).filter(([, d]) => d)));
+  const [status, setStatus] = useState({ loading: false, error: false });
+  const [refreshTick, setRefreshTick] = useState(0);
+  const lastTick = useRef(0);
   const request = useRef(0);
-  const selected = values[mode];
-  const period = useMemo(() => { try { return periodBounds(mode, selected); } catch { return null; } }, [mode, selected]);
-  const forcedRefresh = useRef(0);
-  const load = useCallback(async () => {
-    if (!period) return;
+
+  useEffect(() => {
+    const list = yearsKey.split(',').map(Number);
     const id = ++request.current;
-    const prevPeriod = previousPeriod(period.mode, period.value);
-    // Periods already opened in this session show at once; the cache re-reads
-    // them in the background when stale (and after any revenue save).
-    const cachedNow = getQueryState(reportKey(period)).data;
-    const force = forcedRefresh.current !== refresh;
-    forcedRefresh.current = refresh;
-    if (cachedNow && !force) setState({ loading: false, data: { ...cachedNow, previous: getQueryState(reportKey(prevPeriod)).data || null }, error: false });
-    else setState(previous => ({ loading: true, data: previous.data, error: false }));
-    try {
-      // Previous period is only for comparison; if it fails the main figures still show.
-      const [data, previous] = await Promise.all([
-        cachedSummary(period, force),
-        cachedSummary(prevPeriod, force).catch(() => null),
-      ]);
-      if (id === request.current) setState({ loading: false, data: { ...data, previous }, error: false });
-    }
-    catch {
+    const force = lastTick.current !== refreshTick;
+    lastTick.current = refreshTick;
+    const cached = peekReportYears(list);
+    if (cached.some(Boolean)) setBlocks(prev => { const next = { ...prev }; list.forEach((y, i) => { if (cached[i] && next[y] !== cached[i]) next[y] = cached[i]; }); return next; });
+    setStatus({ loading: true, error: false });
+    loadReportYears(list, { force }).then(fresh => {
       if (id !== request.current) return;
-      // A failed background refresh keeps the figures already on screen.
-      if (cachedNow && !force) setState(previous => ({ ...previous, loading: false }));
-      else setState({ loading: false, data: null, error: true });
-    }
-  }, [period, refresh]);
-  useEffect(() => { load(); }, [load]);
-  const commitValue = (value) => setValues(previous => previous[mode] === value ? previous : { ...previous, [mode]: value });
-  const drill = useMemo(() => {
-    if (!period) return {};
-    const month = period.mode === 'year' ? null : period.from.slice(0, 7);
-    return {
-      vat: { to: `/nhat-ky-hoa-don?type=VAT&month=${month || 'ALL'}`, label: month ? 'Xem hóa đơn trong tháng' : 'Xem tất cả hóa đơn VAT' },
-      revenue: canOpenLedger && { to: month ? `/s1a?view=ledger&month=${month}` : `/s1a?view=ledger&period=year&year=${period.value}`, label: month ? 'Mở sổ doanh thu S1A tháng này' : 'Mở sổ S1a-HKD cả năm' },
-    };
-  }, [period, canOpenLedger]);
-  const invalid = (state.data?.vat.invalidCount || 0) + (state.data?.revenue.invalidCount || 0);
+      setBlocks(prev => { const next = { ...prev }; list.forEach((y, i) => { next[y] = fresh[i]; }); return next; });
+      setStatus({ loading: false, error: false });
+    }, () => {
+      if (id === request.current) setStatus({ loading: false, error: true });
+    });
+  }, [yearsKey, refreshTick]);
+
+  const report = useMemo(() => buildReport(mode, anchor, years.map(y => blocks[y]), today), [mode, anchor, years, blocks, today]);
+  // While another period loads, keep the last figures on screen (dimmed) instead of a blank page.
+  const shown = useRef(null);
+  if (report) shown.current = report;
+  const view = report || shown.current;
+
+  const [metric, setMetric] = useState('revenue');
+  const [selected, setSelected] = useState(null);
+  useEffect(() => { setSelected(mode === 'day' ? anchor : null); }, [mode, anchor]);
+
+  if (!view) {
+    return <div className="mx-auto w-full max-w-7xl">
+      <Header mode={mode} anchor={anchor} today={today} setView={setView} status={status} onRefresh={() => setRefreshTick(t => t + 1)} />
+      {status.error
+        ? <div role="alert" className="rounded-2xl border border-red-200 bg-white p-5 shadow-sm"><h2 className="font-bold text-red-700">Không tải được số liệu</h2><p className="mt-1 text-sm text-slate-600">Kiểm tra mạng rồi thử lại.</p><button type="button" onClick={() => setRefreshTick(t => t + 1)} className="mt-4 min-h-11 rounded-xl bg-brand-700 px-5 font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">Thử lại</button></div>
+        : <Skeleton />}
+    </div>;
+  }
+
+  const { period, revenue, vat, compare } = view;
+  const stale = !report;
+  const pMode = period.mode;
+  const revenueValue = pMode === 'day'
+    ? (revenue.status === 'recorded' || revenue.status === 'zero' ? revenue.total : null)
+    : (revenue.recorded ? revenue.total : null);
+  const revenueEmpty = pMode === 'day' ? ({ missing: 'Chưa ghi', nonOperating: 'Nghỉ bán', future: 'Chưa tới' }[revenue.status] || '—') : (period.from > today ? 'Chưa tới' : 'Chưa ghi');
+  const revenueNote = pMode === 'day'
+    ? ({ recorded: 'Đã ghi sổ', zero: 'Không bán được' }[revenue.status] || '')
+    : (revenue.expected > 0 ? `Đã ghi ${revenue.recorded}/${revenue.expected} ngày` : '');
+  const sel = view.series.find(s => s.key === selected);
+  const ymForLinks = pMode === 'year' ? (sel ? sel.key : null) : period.from.slice(0, 7);
+  const recordsLink = metric === 'vat'
+    ? { to: `/nhat-ky-hoa-don?type=VAT&month=${ymForLinks || 'ALL'}`, label: ymForLinks ? `Hóa đơn tháng ${Number(ymForLinks.slice(5))}` : 'Tất cả hóa đơn' }
+    : canOpenLedger && { to: ymForLinks ? `/s1a?view=ledger&month=${ymForLinks}` : `/s1a?view=ledger&period=year&year=${period.from.slice(0, 4)}`, label: ymForLinks ? `Sổ S1a tháng ${Number(ymForLinks.slice(5))}` : 'Sổ S1a cả năm' };
+  const readout = readoutFor(view, metric, selected);
+  const recordedValues = view.series.filter(s => metric === 'revenue' && pMode !== 'year' && (s.status === 'recorded' || s.status === 'zero')).map(s => s.revenue);
+  const average = recordedValues.length >= 3 ? recordedValues.reduce((a, b) => a + b, 0) / recordedValues.length : null;
+  const legend = metric === 'revenue' ? legendFor(view) : [];
+  const policy = pMode === 'year' && canOpenLedger ? policyForYear(period.from.slice(0, 4)) : null;
+  const invalid = revenue.invalidCount + vat.invalidCount;
+  const cmp = compare[metric];
+  const chartTitle = `${METRIC[metric].label} ${pMode === 'year' ? 'theo tháng' : pMode === 'month' ? 'theo ngày' : '14 ngày gần nhất'}`;
 
   return <div className="mx-auto w-full max-w-7xl">
-    <header className="mb-4 md:mb-6 lg:flex lg:items-center lg:justify-between lg:gap-8">
-      <h1 className="hidden text-2xl font-bold text-slate-900 md:block">Báo cáo tài chính</h1>
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 md:mt-4 lg:mt-0">
-        <div><div className="flex min-h-11 w-full rounded-xl border border-slate-300 bg-white p-1 sm:inline-flex sm:w-auto rounded-xl border border-slate-300 bg-white p-1" role="group" aria-label="Chọn loại kỳ báo cáo">{MODES.map(([id, label]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className={`min-h-9 flex-1 rounded-lg px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 ${mode === id ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>)}</div></div>
-        <div className="flex gap-2"><div className="min-w-0 flex-1">{mode === 'month' ? <div className="flex gap-2">
-          <label className="sr-only" htmlFor="report-month">Tháng</label><select id="report-month" value={selected.slice(5, 7)} onChange={e => commitValue(`${selected.slice(0, 4)}-${e.target.value}`)} className="h-11 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600 sm:w-32" aria-label="Chọn tháng">{Array.from({ length: 12 }, (_, index) => { const month = String(index + 1).padStart(2, '0'); return <option key={month} value={month}>Tháng {month}</option>; })}</select>
-          <label className="sr-only" htmlFor="report-month-year">Năm</label><input id="report-month-year" aria-label="Chọn năm" type="number" min="2000" max="9998" defaultValue={selected.slice(0, 4)} key={`month-year-${selected.slice(0, 4)}`} onBlur={e => { const year = e.currentTarget.value; if (/^\d{4}$/.test(year) && Number(year) >= 2000 && Number(year) <= 9998) commitValue(`${year}-${selected.slice(5, 7)}`); else e.currentTarget.value = selected.slice(0, 4); }} onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} className="h-11 w-24 rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600" />
-        </div> : <input aria-label={`Chọn ${MODES.find(([id]) => id === mode)[1].toLowerCase()}`} type={mode === 'day' ? 'date' : 'number'} min={mode === 'year' ? '2000' : undefined} max={mode === 'year' ? '9998' : undefined} value={selected} onChange={e => commitValue(e.target.value)} className="h-11 w-full min-w-[170px] rounded-xl border border-slate-300 bg-white px-3 text-sm font-semibold outline-none focus:ring-2 focus:ring-brand-600 sm:w-auto" />}</div>
-        <button type="button" disabled={state.loading || !period} onClick={() => setRefresh(value => value + 1)} aria-label="Làm mới" title="Làm mới" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 outline-none hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:opacity-60"><RefreshCw size={17} className={state.loading ? 'animate-spin' : ''}/></button></div>
+    <Header mode={mode} anchor={anchor} today={today} setView={setView} status={status} onRefresh={() => setRefreshTick(t => t + 1)} />
+    {status.error && <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">Không tải lại được. Đang hiện số đã tải trước đó. <button type="button" className="font-semibold underline" onClick={() => setRefreshTick(t => t + 1)}>Thử lại</button></p>}
+    <div className={`grid gap-3 transition-opacity lg:grid-cols-[minmax(0,22rem)_1fr] lg:gap-4 ${stale ? 'opacity-60' : ''}`} aria-busy={status.loading}>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 lg:content-start lg:gap-4">
+        <KpiCard metric="revenue" active={metric === 'revenue'} onSelect={() => setMetric('revenue')} value={revenueValue} empty={revenueEmpty} note={revenueNote} compare={compare.revenue} />
+        <KpiCard metric="vat" active={metric === 'vat'} onSelect={() => setMetric('vat')} value={vat.total} note={`${vat.count.toLocaleString('vi-VN')} hóa đơn`} compare={compare.vat} />
       </div>
-    </header>
-    {state.loading && !state.data ? <Skeletons /> : state.error ? <div role="alert" className="rounded-2xl border border-red-200 bg-white p-6 shadow-sm"><h2 className="text-lg font-bold text-red-700">Không thể tải dữ liệu báo cáo</h2><p className="mt-2 text-sm text-slate-600">Kiểm tra kết nối mạng rồi thử lại.</p><button onClick={() => setRefresh(value => value + 1)} className="mt-5 min-h-11 rounded-xl bg-brand-700 px-5 font-semibold text-white focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">Thử lại</button></div> : state.data && <>
-      <div className={`grid gap-4 lg:grid-cols-2 ${state.loading ? 'opacity-60' : ''}`} aria-busy={state.loading}>
-        <MetricCard icon={FileInput} title="Hóa đơn VAT đầu vào" source="Không gồm hóa đơn bán lẻ" value={state.data.vat} previous={state.data.previous?.vat} previousLabel={state.data.previous?.period.label} ongoing={state.data.period.to > initial.day} countLabel="hóa đơn" empty="Không có hóa đơn VAT đầu vào hợp lệ trong kỳ này." link={drill.vat} />
-        <MetricCard icon={ShoppingBag} title="Doanh thu bán hàng" source="Từ sổ doanh thu S1A" value={state.data.revenue} previous={state.data.previous?.revenue} previousLabel={state.data.previous?.period.label} ongoing={state.data.period.to > initial.day} countLabel="ngày đã ghi" empty="Chưa ghi doanh thu trong kỳ này." link={drill.revenue} tone="green" />
-      </div>
-      {canOpenLedger && state.data.period.mode === 'year' && policyForYear(state.data.period.value) && <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">Doanh thu năm so với ngưỡng</h2><Link to="/thue-nam" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Thuế năm<ArrowRight size={15} aria-hidden="true" /></Link></div><RevenueThresholdBar total={state.data.revenue.total} policy={policyForYear(state.data.period.value)} /></div>}
-      <details className="mt-4 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-600"><summary className="flex min-h-11 cursor-pointer items-center gap-2 px-3 font-medium text-slate-700"><Info size={16} className="shrink-0 text-slate-400" aria-hidden="true" />Hai số này không phải lợi nhuận</summary><p className="px-3 pb-3">Đây là tiền mua hàng có hóa đơn VAT và tiền bán ra trong kỳ. Chưa tính tồn kho, hàng mua không có hóa đơn VAT và các chi phí khác.</p></details>
-      {invalid > 0 && <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Đã loại {invalid.toLocaleString('vi-VN')} bản ghi có tổng tiền không hợp lệ hoặc âm; số lượng và tổng tiền chỉ tính các bản ghi hợp lệ.</p>}
-    </>}
+      <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-label={chartTitle}>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="truncate text-sm font-semibold text-slate-900">{chartTitle}</h2>
+          {recordsLink && <Link to={recordsLink.to} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg px-1 text-sm font-semibold text-brand-700 hover:underline focus-visible:ring-2 focus-visible:ring-brand-600">{recordsLink.label}<ArrowRight size={15} aria-hidden="true" /></Link>}
+        </div>
+        <div className="mt-1 flex min-h-[44px] items-center justify-between gap-2" aria-live="polite">
+          <div className="min-w-0">
+            <p className="truncate text-xs text-slate-500">{readout.title}{readout.extra ? ` · ${readout.extra}` : ''}</p>
+            <p className="truncate text-base font-bold tabular-nums text-slate-900">{readout.value || ' '}{readout.aside && <span className="ml-1.5 text-xs font-medium text-slate-500">{readout.aside}</span>}</p>
+          </div>
+          {readout.drill && <button type="button" onClick={() => setView(readout.drill.mode, readout.drill.anchor > today ? today : readout.drill.anchor)} className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-brand-600">{readout.drill.label}<ArrowRight size={14} aria-hidden="true" /></button>}
+        </div>
+        <div className="relative mt-1">
+          {metric === 'revenue' && pMode !== 'day' && revenue.recorded === 0 && <p className="pointer-events-none absolute inset-x-0 top-8 z-10 text-center text-sm text-slate-500">{period.from > today ? 'Kỳ này chưa tới' : `Chưa ghi doanh thu ngày nào trong ${pMode === 'year' ? 'năm' : 'tháng'} này`}</p>}
+          {metric === 'vat' && vat.count === 0 && <p className="pointer-events-none absolute inset-x-0 top-8 z-10 text-center text-sm text-slate-500">Không có hóa đơn VAT trong kỳ này</p>}
+          <ChartBox series={view.series} mode={pMode} metric={metric} selected={selected} onSelect={setSelected} average={average} label={chartTitle} />
+        </div>
+        {(legend.length > 0 || average || cmp?.window) && <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          {average && <span className="inline-flex items-center gap-1"><span className="w-3 border-t border-dashed border-slate-500" aria-hidden="true" />TB {formatCompact(average)}/ngày</span>}
+          {legend.map(item => <span key={item.key} className="inline-flex items-center gap-1">{item.swatch}{item.text}</span>)}
+          {legend.some(l => l.key === 'missing') && canOpenLedger && pMode !== 'year' && <Link to="/s1a" className="font-semibold text-brand-700 hover:underline">Ghi bù</Link>}
+          {cmp?.window && (cmp.kind === 'change' || cmp.kind === 'prevZero') && <span className="w-full tabular-nums sm:ml-auto sm:w-auto">So sánh: {spanText(cmp.window.curFrom, cmp.window.curTo)} {formatMoney(cmp.current)} · {cmp.window.label} {formatMoney(cmp.previous)}</span>}
+        </div>}
+        <DataTable view={view} metric={metric} />
+      </section>
+    </div>
+    {policy && <div className="mt-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 lg:mt-4"><div className="mb-1 flex items-center justify-between gap-2"><h2 className="text-sm font-semibold text-slate-900">So với ngưỡng doanh thu năm</h2><Link to="/thue-nam" className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">Thuế năm<ArrowRight size={15} aria-hidden="true" /></Link></div><RevenueThresholdBar total={revenue.total} policy={policy} /></div>}
+    {invalid > 0 && <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Bỏ qua {invalid.toLocaleString('vi-VN')} bản ghi có số tiền không hợp lệ.</p>}
+    <details className="group mt-3 rounded-xl text-sm text-slate-600 lg:mt-4">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 px-1 font-medium text-slate-600 hover:text-slate-900">Không phải lợi nhuận · Cách tính<ChevronDown size={15} className="transition-transform group-open:rotate-180" aria-hidden="true" /></summary>
+      <ul className="space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 leading-relaxed">
+        <li><b className="text-slate-800">Doanh thu</b>: tổng số đã ghi trong sổ doanh thu S1A. Ngày chưa ghi không được tính là 0 đ.</li>
+        <li><b className="text-slate-800">Hóa đơn VAT đầu vào</b>: tổng tiền các hóa đơn VAT đã nhập, theo ngày trên hóa đơn. Không gồm hóa đơn bán lẻ.</li>
+        <li><b className="text-slate-800">So sánh</b>: kỳ đang chạy so với cùng số ngày của kỳ trước (ví dụ 1–28/11 với 1–28/10). Hôm nay chưa ghi thì tính đến hôm qua. Nếu một trong hai kỳ còn ngày chưa ghi doanh thu, không tính phần trăm.</li>
+        <li><b className="text-slate-800">Không phải lợi nhuận</b>: chưa tính tồn kho, hàng mua không có hóa đơn VAT và các chi phí khác.</li>
+      </ul>
+    </details>
   </div>;
+}
+
+function Header({ mode, anchor, today, setView, status, onRefresh }) {
+  return <header className="mb-3 flex flex-col gap-3 md:mb-4 lg:flex-row lg:items-center lg:justify-between">
+    <h1 className="hidden text-2xl font-bold text-slate-900 lg:block">Báo cáo tài chính</h1>
+    <PeriodBar mode={mode} anchor={anchor} today={today} refreshing={status.loading}
+      onMode={(m) => setView(m, anchor)} onAnchor={(a) => setView(mode, a)} onRefresh={onRefresh} />
+  </header>;
+}
+
+function ChartBox(props) {
+  // Taller chart on wide screens; same component, no remount between periods.
+  const [tall, setTall] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches);
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const on = () => setTall(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, []);
+  return <TrendChart {...props} selectedKey={props.selected} height={tall ? 230 : 150} />;
+}
+
+function legendFor(view) {
+  const s = view.series;
+  const mode = view.period.mode;
+  const out = [];
+  const count = (st) => s.filter(d => d.status === st).length;
+  if (mode === 'year') {
+    const gaps = s.filter(m => !m.future && m.missing > 0).reduce((a, m) => a + m.missing, 0);
+    const empty = s.filter(m => !m.future && m.revenue === null && m.missing > 0).length;
+    const partial = s.filter(m => m.revenue !== null && m.missing > 0).length;
+    if (empty) out.push({ key: 'empty', text: 'Tháng chưa ghi', swatch: <span className="h-2.5 w-2 rounded-sm border border-dashed border-amber-600 bg-amber-50" aria-hidden="true" /> });
+    if (partial) out.push({ key: 'partial', text: 'Tháng còn thiếu ngày', swatch: <span className="h-2 w-2 rounded-full bg-amber-600" aria-hidden="true" /> });
+    if (gaps) out.push({ key: 'missing', text: `Thiếu ${gaps} ngày`, swatch: null });
+    return out;
+  }
+  const missing = count('missing'); const closed = count('nonOperating'); const zero = count('zero');
+  if (missing) out.push({ key: 'missing', text: `Chưa ghi ${missing}`, swatch: <span className="h-2.5 w-2 rounded-sm border border-dashed border-amber-600 bg-amber-50" aria-hidden="true" /> });
+  if (zero) out.push({ key: 'zero', text: `0 đ: ${zero}`, swatch: <span className="h-0.5 w-2.5 rounded bg-emerald-600" aria-hidden="true" /> });
+  if (closed) out.push({ key: 'closed', text: `Nghỉ ${closed}`, swatch: <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" /> });
+  return out;
+}
+
+/** The chart's numbers as a table, for screen readers. */
+function DataTable({ view, metric }) {
+  const year = view.period.mode === 'year';
+  return <div className="sr-only"><table>
+    <caption>{METRIC[metric].label}</caption>
+    <thead><tr><th>{year ? 'Tháng' : 'Ngày'}</th><th>Số tiền</th></tr></thead>
+    <tbody>{view.series.filter(s => !s.future).map(s => {
+      const v = valueOf(s, metric);
+      const text = metric === 'revenue' && (year ? s.revenue === null : s.status === 'missing') ? 'Chưa ghi' : metric === 'revenue' && s.status === 'nonOperating' ? 'Nghỉ bán' : formatMoney(v || 0);
+      return <tr key={s.key}><td>{year ? `Tháng ${s.month}` : dm(s.iso)}</td><td>{text}</td></tr>;
+    })}</tbody>
+  </table></div>;
 }

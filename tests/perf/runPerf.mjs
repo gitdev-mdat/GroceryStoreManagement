@@ -163,7 +163,7 @@ async function main() {
     add('priceOpen', await timed(page, navTo('/tra-cuu-gia'), priceReady), log.slice(mark))
     await page.waitForTimeout(500)
     const search = await page.evaluate(async () => {
-      const input = document.querySelector('input[placeholder^="Tìm theo mã SKU"]')
+      const input = document.querySelector('input[placeholder^="Tìm theo mã SKU"], input[placeholder^="Tìm tên hoặc mã"]')
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
       const t0 = performance.now()
       for (const text of ['d', 'da', 'dau', 'dau ', 'dau a', 'dau an', 'dau an 1']) {
@@ -181,7 +181,8 @@ async function main() {
     await page.waitForTimeout(500)
 
     // 8. Financial report.
-    const reportReady = `return !!document.querySelector('[aria-label="Chọn loại kỳ báo cáo"]') && !document.querySelector('[aria-label="Đang tải dữ liệu báo cáo"]') && document.querySelectorAll('article').length >= 2 && !document.querySelector('.animate-spin')`
+    // Old page (cards as <article>) or the redesigned page (KPI buttons + SVG chart).
+    const reportReady = `return !document.querySelector('.animate-spin') && ((!!document.querySelector('[aria-label="Chọn loại kỳ báo cáo"]') && !document.querySelector('[aria-label="Đang tải dữ liệu báo cáo"]') && document.querySelectorAll('article').length >= 2) || (!!document.querySelector('[aria-label="Xem theo"]') && !document.querySelector('[aria-label="Đang tải số liệu"]') && !!document.querySelector('section svg rect')))`
     mark = log.length
     add('reportOpen', await timed(page, navTo('/bao-cao'), reportReady), log.slice(mark))
     await page.waitForTimeout(500)
