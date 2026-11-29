@@ -1,0 +1,170 @@
+{
+  "products_inspected": 653,
+  "rows": [
+    {
+      "product_id": "26914f5a-82ee-4f36-8b22-c59751af0dd6",
+      "sku": null,
+      "original_product_name": "Cck-dầu hướng dương VANI 14hộpx1.2dâyx80g",
+      "unit": "Hộp",
+      "category": "Condiments",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "5443c66a-188e-4240-b081-80b0fca66ad8",
+      "sku": null,
+      "original_product_name": "Cck-dò hộp tỷ cặp VANI 14hộpx1.2dâyx80g",
+      "unit": "Hộp",
+      "category": "Other grocery products",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "68237335-571d-4d4a-acf1-1a18c291e4bc",
+      "sku": null,
+      "original_product_name": "CC k.dẻo SUA bơ (m) 14 hộp/50 thanh/8.4g",
+      "unit": "Hộp",
+      "category": "Milk and dairy",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "6972a282-1a55-41b5-b964-47f8798c2117",
+      "sku": null,
+      "original_product_name": "MT NANO xoài mật lạnh 12KHAY X 6/10g",
+      "unit": "Khay",
+      "category": "Other grocery products",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "6d53f089-1847-46d9-86fe-1de3f5d0cf3c",
+      "sku": null,
+      "original_product_name": "Bánh cest5p-gà wcup_3y26",
+      "unit": "Bịch",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã PM/WCUP có thể chỉ vị hoặc quà kèm ly; chưa xác minh được biến thể C’est Bon và bộ hàng để tách an toàn.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "6e07a91c-0513-42b4-a433-d23f475cac91",
+      "sku": null,
+      "original_product_name": "CC k.dẻo SUA bơ (m) 14d/12d/8x0.5g túi",
+      "unit": "Hộp",
+      "category": "Milk and dairy",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "76590249-b50d-4e1c-8eec-5576685d2683",
+      "sku": null,
+      "original_product_name": "AL jelly-votksthái kđhtc 24D40GX6X24G",
+      "unit": "Dây",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên dòng AL và biến thể còn lỗi gõ/viết tắt, chưa tìm được sản phẩm khớp chính xác để chuẩn hóa an toàn.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "7a3971a5-d014-40bc-b504-3ebd2cc8c27f",
+      "sku": null,
+      "original_product_name": "MT NANO dừa hạt 12KHAY X 6/10g",
+      "unit": "Khay",
+      "category": "Other grocery products",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "9fa1cda5-0837-4117-b031-ecb228a6f28e",
+      "sku": null,
+      "original_product_name": "AL bánh XANH 1L 24dâyx10gx24g",
+      "unit": "Dây",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên dòng AL và biến thể còn lỗi gõ/viết tắt, chưa tìm được sản phẩm khớp chính xác để chuẩn hóa an toàn.",
+      "product_status": "INACTIVE"
+    },
+    {
+      "product_id": "b3e88bc4-f58a-46c6-8194-7f416fee4bf0",
+      "sku": null,
+      "original_product_name": "XXTT hạt điều dương HOA gói 175G",
+      "unit": "Thùng",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã XXTT đứng trước nhiều nhóm hàng khác nhau (xúc xích, hạt điều); chưa xác định đây là tên dòng hay mã nhà cung cấp cho SKU này.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "c833001c-64ab-4df2-8845-cd86d539bb4a",
+      "sku": null,
+      "original_product_name": "Cck-dò snurbeli-24dâyx10gx24g",
+      "unit": "Dây",
+      "category": "Other grocery products",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "d6505bac-ff5a-4e90-82bc-d5f8d708ef01",
+      "sku": null,
+      "original_product_name": "Bánh cest5p-pm_wcup_3y26",
+      "unit": "Bịch",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã PM/WCUP có thể chỉ vị hoặc quà kèm ly; chưa xác minh được biến thể C’est Bon và bộ hàng để tách an toàn.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "e033bcc1-c3a9-4970-98f6-e5619047782e",
+      "sku": null,
+      "original_product_name": "Cck-dò START BELI 1M 1hộpx1.2dâyx80g",
+      "unit": "Túi",
+      "category": "Other grocery products",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "e87d7b40-e4f7-4715-acbe-833c0bf38c62",
+      "sku": null,
+      "original_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN (kg) khuyến mãi 1CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
+      "unit": "Gói",
+      "category": "Condiments",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên nguồn gộp hàng chính với quà/khuyến mãi; cần xác nhận thành phần SKU và quy cách trước khi đặt tên ngắn.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "f70e5307-d544-4ed2-8aea-48260474f71d",
+      "sku": null,
+      "original_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN khuyến mãi 2CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
+      "unit": "Gói",
+      "category": "Condiments",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Tên nguồn gộp hàng chính với quà/khuyến mãi; cần xác nhận thành phần SKU và quy cách trước khi đặt tên ngắn.",
+      "product_status": "ACTIVE"
+    }
+  ]
+}
