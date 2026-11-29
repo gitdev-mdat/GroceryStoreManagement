@@ -13,6 +13,7 @@
 
 import { buildRevenueNote, isValidIsoDate } from './dailyRevenue.js'
 import { fetchAllRows, toError } from './invoiceSave.js'
+import { isProtectedReportedS2aDate } from './revenueImport/domain.js'
 
 export const IMPORT_SOURCE_TAG = 'NHAP-SO-CU-S2A'
 
@@ -24,6 +25,7 @@ export const PLAN_STATUS = {
   REVIEW: 'review',
   ZERO: 'zero',
   NOT_THOUSANDS: 'not_thousands',
+  PROTECTED: 'protected',
 }
 
 export const PLAN_STATUS_LABEL = {
@@ -34,6 +36,7 @@ export const PLAN_STATUS_LABEL = {
   review: 'Cần xác nhận',
   zero: 'Doanh thu 0',
   not_thousands: 'Số tiền lẻ (không phải đồng nguyên)',
+  protected: 'S2a đã báo cáo — chỉ lưu hồ sơ riêng',
 }
 
 /**
@@ -51,6 +54,7 @@ export function buildImportPlan(days = [], existing = [], closedMonths = []) {
     const current = existingByDate.has(date) ? existingByDate.get(date) : null
     let status
     if (!isValidIsoDate(date)) status = PLAN_STATUS.REVIEW
+    else if (isProtectedReportedS2aDate(date)) status = PLAN_STATUS.PROTECTED
     else if (closed.has(date.slice(0, 7))) status = PLAN_STATUS.CLOSED
     else if (day.status !== 'ready') status = PLAN_STATUS.REVIEW
     else if (current !== null) status = current === amount ? PLAN_STATUS.SAME : PLAN_STATUS.CONFLICT
@@ -94,15 +98,16 @@ export async function loadImportContext(client, days = []) {
  * are (ON CONFLICT DO NOTHING). Returns how many rows were really added.
  */
 export async function runHistoryImport(client, plan) {
+  const skippedProtected = plan.items.filter(item => isProtectedReportedS2aDate(item.date)).length
   const rows = plan.items
-    .filter(item => item.status === PLAN_STATUS.INSERT)
+    .filter(item => item.status === PLAN_STATUS.INSERT && !isProtectedReportedS2aDate(item.date))
     .map(item => ({
       sale_date: item.date,
       total_amount: item.amount,
       notes: buildRevenueNote(item.date),
       ticket_number: IMPORT_SOURCE_TAG,
     }))
-  if (!rows.length) return { inserted: 0, insertedTotal: 0, skippedConcurrent: 0, dates: [] }
+  if (!rows.length) return { inserted: 0, insertedTotal: 0, skippedConcurrent: 0, skippedProtected, dates: [] }
   const { data, error } = await client
     .from('sales_tickets')
     .upsert(rows, { onConflict: 'sale_date', ignoreDuplicates: true })
@@ -113,6 +118,7 @@ export async function runHistoryImport(client, plan) {
     inserted: inserted.length,
     insertedTotal: inserted.reduce((sum, row) => sum + Number(row.total_amount || 0), 0),
     skippedConcurrent: rows.length - inserted.length,
+    skippedProtected,
     dates: inserted.map(row => row.sale_date),
   }
 }
