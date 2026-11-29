@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+import { isSellableCatalogProduct } from '../src/lib/nonProductCatalogEntries.js'
 import {
   PRODUCT_RESOLUTION,
   normalizeSourceProduct,
@@ -203,4 +204,40 @@ test('a new item without enough evidence requires confirmation', () => {
   const result = resolveProduct({ item_name: 'Mặt hàng mới kiểu thật 250G', unit: 'Gói' }, catalog)
   assert.equal(result.status, PRODUCT_RESOLUTION.AMBIGUOUS)
   assert.equal(result.reason, 'INSUFFICIENT_NEW_PRODUCT_EVIDENCE')
+})
+
+test('adding a display name leaves SKU and canonical-name resolution on the same product ID', () => {
+  const identity = catalog.find(product => product.id === CREAMER_ID)
+  const withDisplayName = { ...identity, display_name: 'Kem đặc Ngôi Sao Phương Nam xanh biển 1,284g' }
+  const sourceBySku = source({ product_code: identity.product_code, item_name: 'SUPPLIER CREAMER DESCRIPTION', unit: identity.unit })
+  const sourceByName = source({ product_code: '', item_name: identity.product_name, unit: identity.unit })
+
+  for (const invoiceLine of [sourceBySku, sourceByName]) {
+    const before = resolveProduct(invoiceLine, [identity])
+    const after = resolveProduct(invoiceLine, [withDisplayName])
+    assert.equal(before.product?.id, CREAMER_ID)
+    assert.equal(after.product?.id, before.product?.id)
+  }
+})
+
+test('accounting rows on an invoice still resolve to their existing catalog IDs', () => {
+  // These rows appear on real supplier invoices. Blocking them in the invoice
+  // resolver leaves the line with no candidate and no way to save the invoice.
+  const nonProducts = [
+    { id: '497938de-54a0-4841-9971-1621648490ab', product_code: null, product_name: 'Sản phẩm NDFC (trừ HN o, bn25, MAYO simply, meizan): 5t/2%, 10t/3% chiết khấu', unit: 'VND', status: 'ACTIVE' },
+    { id: '213b75fa-2d10-44dc-8070-a23b33915795', product_code: null, product_name: 'Tích lũy doanh số - KC (Kỳ trước)', unit: 'Kỳ', status: 'ACTIVE' },
+  ]
+  for (const product of nonProducts) {
+    const result = resolveProduct({ item_name: product.product_name, unit: product.unit }, nonProducts)
+    assert.equal(result.status, PRODUCT_RESOLUTION.MATCHED)
+    assert.equal(result.product.id, product.id)
+  }
+})
+
+test('accounting rows are never sellable catalog products', () => {
+  assert.equal(isSellableCatalogProduct({ id: '497938de-54a0-4841-9971-1621648490ab', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: 'b592bcd8-892e-4a9f-b0b7-113d30767262', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: '213b75fa-2d10-44dc-8070-a23b33915795', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: CREAMER_ID, status: 'ACTIVE' }), true)
+  assert.equal(isSellableCatalogProduct({ id: CREAMER_ID, status: 'INACTIVE' }), false)
 })

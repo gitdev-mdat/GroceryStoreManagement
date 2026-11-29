@@ -90,3 +90,4 @@ public
 .DS_Store
 Thumbs.db
 dist-perf
+dist-e2e/

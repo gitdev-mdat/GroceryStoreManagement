@@ -10,6 +10,7 @@ import EditInvoiceDialog from '../components/EditInvoiceDialog'
 import { deleteInvoiceAtomic, fetchAllRows, friendlyInvoiceError } from '../lib/invoiceSave'
 import { normalizeSearch } from '../lib/priceBook'
 import { fetchQuery, getQueryState } from '../lib/queryCache'
+import { getProductDisplayName, isMissingDisplayNameColumnError } from '../lib/productPresentation'
 
 const PAGE_SIZE = 10
 
@@ -149,7 +150,10 @@ function InvoiceProductDetails({ products, loading, highlightedProductId }) {
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <span className="text-xs text-slate-400">{index + 1}.</span>
-                <span className="break-words text-sm font-medium text-slate-800">{item.products?.product_name || '—'}</span>
+                <span className="break-words text-sm font-medium text-slate-800">{getProductDisplayName(item.products) || '—'}</span>
+                {item.products?.display_name?.trim() && item.products.display_name.trim() !== item.products.product_name && (
+                  <span className="basis-full break-words pl-5 text-xs text-slate-500">Tên gốc: {item.products.product_name}</span>
+                )}
                 {isGift && <span className="rounded-md border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700">Quà tặng</span>}
               </div>
               <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-slate-500">SL: <strong>{(item.quantity || 0).toLocaleString('vi-VN')}</strong> {item.products?.unit || ''}</span>
@@ -219,7 +223,10 @@ function FocusedSourceView({
               ) : sourceLine ? (
                 <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                   <div className="min-w-0">
-                    <div className="break-words text-base font-bold leading-snug text-slate-900">{sourceLine.products?.product_name || '—'}</div>
+                    <div className="break-words text-base font-bold leading-snug text-slate-900">{getProductDisplayName(sourceLine.products) || '—'}</div>
+                    {sourceLine.products?.display_name?.trim() && sourceLine.products.display_name.trim() !== sourceLine.products.product_name && (
+                      <div className="mt-1 break-words text-xs text-slate-500">Tên gốc: {sourceLine.products.product_name}</div>
+                    )}
                     {sourceLine.products?.unit && <div className="mt-1 text-xs text-slate-500">ĐVT: {sourceLine.products.unit}</div>}
                   </div>
                   <div className="shrink-0 sm:text-right">
@@ -336,11 +343,18 @@ async function loadOldestInvoiceDate() {
 }
 
 async function loadLiveInvoiceProducts(invoiceId) {
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('price_history')
-    .select('*, products(product_name, unit)')
+    .select('*, products(product_name, display_name, unit)')
     .eq('invoice_id', invoiceId)
     .order('created_at', { ascending: true })
+  if (isMissingDisplayNameColumnError(error)) {
+    ({ data, error } = await supabase
+      .from('price_history')
+      .select('*, products(product_name, unit)')
+      .eq('invoice_id', invoiceId)
+      .order('created_at', { ascending: true }))
+  }
   if (error) throw error
   return data || []
 }

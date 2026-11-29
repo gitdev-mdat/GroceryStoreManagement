@@ -1,0 +1,308 @@
+{
+  "recommendations": [
+    {
+      "product_id": "f1faabbf-ebc7-4a77-839a-1c6b010248f6",
+      "expected_product_name": "Bánh ănsáng cest5p_pm_3y22",
+      "proposed_display_name": "Bánh ăn sáng C’est Bon vị phô mai 5 cái",
+      "research_source": "https://orion.vn/san-pham/san-pham/banh-an-sang-cest-bon-soi-thit-ga-sot-kem-pho-mai/; https://phi.emartmall.com.vn/index.php?order=ASC&path=47_54&product_id=80777&route=product%2Fproduct&sort=p.price",
+      "confidence": "HIGH",
+      "reason": "Orion và Emart xác nhận bánh ăn sáng C’est Bon vị kem phô mai; catalog ghi 5P. Mã PM được giải nghĩa theo biến thể phô mai, còn mã năm bị bỏ. Không thêm trọng lượng chưa có trong catalog."
+    },
+    {
+      "product_id": "685e1716-5ecb-4f98-84ee-4a3ed4a9aea1",
+      "expected_product_name": "CC k.dẻo hương dâu VANI 14hộp/12dây/3g",
+      "proposed_display_name": "Kẹo dẻo Alpenliebe hươu cao cổ vị dâu vani 12 dây x 3g",
+      "research_source": "https://thaotienda.com.vn/keo-noi-dia",
+      "confidence": "HIGH",
+      "reason": "Danh mục nhà bán lẻ ghi đúng kẹo dẻo Alpenliebe hươu cao cổ vị dâu vani, quy cách thùng 14 hộp x 12 dây. Catalog xác nhận 3g mỗi dây; giữ 12 dây x 3g cho đơn vị Hộp."
+    },
+    {
+      "product_id": "8f6b324e-c01f-487e-b548-daf13f7896cd",
+      "expected_product_name": "CC k.dẻo trái cây VANI 14hộp/12dây/3g",
+      "proposed_display_name": "Kẹo dẻo Alpenliebe hươu cao cổ vị trái cây vani 12 dây x 3g",
+      "research_source": "https://thaotienda.com.vn/collections/all",
+      "confidence": "HIGH",
+      "reason": "Danh mục nhà bán lẻ ghi đúng kẹo dẻo Alpenliebe hươu cao cổ vị trái cây, quy cách thùng 14 hộp x 12 dây. Catalog xác nhận 3g mỗi dây; giữ 12 dây x 3g cho đơn vị Hộp."
+    },
+    {
+      "product_id": "117a5d66-edc8-46f0-b62e-b3bb5898d5ab",
+      "expected_product_name": "Bánh SWING gà WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị gà 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://dauthau.asia/en/result/awarded-contractor/buy-goods-for-drinking-water-confectionery-to-organize-festivals-jobs-career-consulting-in-2025-2233556.html",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Swing thuộc dòng snack khoai tây; danh mục mua sắm xác nhận vị gà và quy cách gần tương ứng 32g. Giữ đúng 31g ghi trên catalog, bỏ mã WC và mã chiến dịch cuối tên."
+    },
+    {
+      "product_id": "21e89768-18c4-49d0-8146-bf7632d0bb2e",
+      "expected_product_name": "Bánh SWING bò WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị bò 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://dauthau.asia/en/result/awarded-contractor/buy-goods-for-drinking-water-confectionery-to-organize-festivals-jobs-career-consulting-in-2025-2233556.html",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Swing thuộc dòng snack khoai tây; danh mục mua sắm xác nhận vị bò và quy cách gần tương ứng 32g. Giữ đúng 31g ghi trên catalog, bỏ mã WC và mã chiến dịch cuối tên."
+    },
+    {
+      "product_id": "6063e0a6-2ca5-4e80-94a4-f9623048fda4",
+      "expected_product_name": "Bánh OS táo WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây O’Star vị táo 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://www.aeon.com.vn/wp-content/uploads/2023/04/mailer_mn-ytcs.pdf",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận O’Star là snack khoai tây; tài liệu AEON ghi đúng biến thể O’Star vị táo. 31g lấy từ catalog; bỏ mã chương trình WC/3y26/100p."
+    },
+    {
+      "product_id": "929b709a-4bf3-4b0e-bc9b-aca7d1708654",
+      "expected_product_name": "Bánh OSTAR táo WC 90g_3y26_tt",
+      "proposed_display_name": "Snack khoai tây O’Star vị táo 90g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://www.aeon.com.vn/wp-content/uploads/2023/04/mailer_mn-ytcs.pdf",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận O’Star là snack khoai tây; tài liệu AEON ghi đúng biến thể O’Star vị táo. 90g lấy từ catalog; bỏ mã chiến dịch cuối tên."
+    },
+    {
+      "product_id": "eba094d3-7f49-405e-95b4-5d1eca8db5ef",
+      "expected_product_name": "Bánh OS KCHI WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây O’Star vị kim chi 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://dauthau.asia/en/result/awarded-contractor/buy-goods-for-drinking-water-confectionery-to-organize-festivals-jobs-career-consulting-in-2025-2233556.html",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận O’Star vị kim chi Hàn Quốc; danh mục mua sắm có sản phẩm OStar kim chi cùng quy cách gần tương ứng 32g. Giữ đúng 31g của catalog và bỏ mã chương trình."
+    },
+    {
+      "product_id": "ed4cbdc7-a016-49ca-86da-d6cff124ad40",
+      "expected_product_name": "Bánh OSTAR KCHI WC 90g_3y26_tt",
+      "proposed_display_name": "Snack khoai tây O’Star vị kim chi 90g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/; https://dauthau.asia/en/result/awarded-contractor/buy-goods-for-drinking-water-confectionery-to-organize-festivals-jobs-career-consulting-in-2025-2233556.html",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận O’Star vị kim chi Hàn Quốc; danh mục mua sắm có sản phẩm OStar kim chi. 90g lấy từ catalog, còn WC/3y26/tt là mã cuối tên không cần đưa vào nhãn."
+    },
+    {
+      "product_id": "68f129bf-9a3f-4c4c-a46a-b6b6fbcc2a0d",
+      "expected_product_name": "Bánh MASITA tảo 28g_tt_4y25",
+      "proposed_display_name": "Snack Masita vị tảo biển 28g",
+      "research_source": "https://orion.vn/san-pham/san-pham/banh-snack-mai-rua-4-lop-masita-vi-tao-bien/; https://orion.vn/tin-tuc/thong-tin-san-pham/snack-mai-rua-tru-danh-tai-han-quoc-nay-da-co-mat-tai-viet-nam/",
+      "confidence": "HIGH",
+      "reason": "Trang Orion xác nhận snack Masita vị tảo biển và các quy cách sản phẩm; 28g lấy từ catalog. Bỏ mã chiến dịch/hạn dùng ở cuối tên."
+    },
+    {
+      "product_id": "c40fa805-b680-4569-ba73-6d0ee01aa513",
+      "expected_product_name": "Bánh MASITA bắp 28g_6y24_tt",
+      "proposed_display_name": "Snack Masita vị bắp 28g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-mai-rua-tru-danh-tai-han-quoc-nay-da-co-mat-tai-viet-nam/; https://dauthau.asia/en/result/awarded-contractor/shopping-for-gifts-2756509.html",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận dòng snack mai rùa Masita có vị bắp; danh mục mua sắm ghi sản phẩm Masita vị bắp 28g. Không thêm “bơ” vì catalog chỉ ghi bắp."
+    },
+    {
+      "product_id": "ec5861ce-88d0-484f-835c-0249036a750d",
+      "expected_product_name": "Bánhswing TACOS 28g_03y26_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị Tacos 28g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Swing là dòng snack khoai tây; vị Tacos và 28g được giữ theo nhãn catalog. Bỏ mã chiến dịch cuối tên."
+    },
+    {
+      "product_id": "66b6068a-2ca2-49db-a852-42341568b7f9",
+      "expected_product_name": "Bánh TOONIES CHOCO 32g_7y24_tt",
+      "proposed_display_name": "Snack bắp Toonies vị socola 32g",
+      "research_source": "https://orion.vn/san-pham/san-pham/banh-snack-toonies-choco-vi-socola/; https://calculorie.net/data/products/toonies-choco-corn-snack-chocolate",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Toonies Choco là snack; nguồn dinh dưỡng ghi snack bắp Toonies Choco 32g. Catalog giữ 32g, mã năm/chương trình bị loại khỏi nhãn."
+    },
+    {
+      "product_id": "4467fd2d-124a-48e5-8c60-e592e515976c",
+      "expected_product_name": "Bánh MIZ SOCOLA 2P",
+      "proposed_display_name": "Bánh quy MiZ socola 54g (2 gói x 27g)",
+      "research_source": "https://nhaphanphoibanhkeo.vn/san-pham/banh-quy-toonies-miz-vi-socola; https://shopthuyanh.com/banh-quy-socola-miz-orion-54-gram",
+      "confidence": "HIGH",
+      "reason": "Nhà phân phối ghi bánh quy MiZ vị socola hộp 2P, tổng 54g (2 gói x 27g), khớp tên catalog."
+    },
+    {
+      "product_id": "f28dc218-97f9-4780-b7e9-5b8635790769",
+      "expected_product_name": "Bánh MIZ SOCOLA 2p_4y22",
+      "proposed_display_name": "Bánh quy MiZ socola 54g (2 gói x 27g)",
+      "research_source": "https://nhaphanphoibanhkeo.vn/san-pham/banh-quy-toonies-miz-vi-socola; https://shopthuyanh.com/banh-quy-socola-miz-orion-54-gram",
+      "confidence": "HIGH",
+      "reason": "Nhà phân phối ghi bánh quy MiZ vị socola hộp 2P, tổng 54g (2 gói x 27g), khớp tên catalog. Mã 4y22 là mã chiến dịch."
+    },
+    {
+      "product_id": "a31feb13-5e4a-4dcc-80e6-af51438adaa9",
+      "expected_product_name": "Bánh CHOCOPIE 36.3g_6p_02y24",
+      "proposed_display_name": "Bánh Choco-Pie Orion 36,3g x 6 cái",
+      "research_source": "https://orion.vn/media/pvljam4w/04_tcb_b%C3%A1nh_chocopie.pdf; https://orion.vn/global-business/orion-products/",
+      "confidence": "HIGH",
+      "reason": "Tài liệu Orion xác nhận Choco-Pie và khối lượng 36,3g/chiếc trong quy cách hộp; số lượng 6P lấy từ catalog. Mã 02y24 là mã chiến dịch."
+    },
+    {
+      "product_id": "f1df3f24-1249-4e66-8197-e2aa957b4ba0",
+      "expected_product_name": "Bánh CHOCOPIE 36.3g_12p_02y24",
+      "proposed_display_name": "Bánh Choco-Pie Orion 36,3g x 12 cái",
+      "research_source": "https://orion.vn/media/pvljam4w/04_tcb_b%C3%A1nh_chocopie.pdf; https://orion.vn/global-business/orion-products/",
+      "confidence": "HIGH",
+      "reason": "Tài liệu Orion xác nhận Choco-Pie và khối lượng 36,3g/chiếc trong quy cách hộp; số lượng 12P lấy từ catalog. Mã 02y24 là mã chiến dịch."
+    },
+    {
+      "product_id": "7144f6d4-d624-4dd1-a5df-e9626531203f",
+      "expected_product_name": "Bánh ănsáng cest5p-gà",
+      "proposed_display_name": "Bánh ăn sáng C’est Bon sợi thịt gà 5 cái",
+      "research_source": "https://cooponline.vn/orion-brand.orion; https://orion.vn/san-pham/san-pham/banh-an-sang-cest-bon-soi-thit-ga-sot-kem-pho-mai/",
+      "confidence": "HIGH",
+      "reason": "Danh mục Co.op Online xác nhận C’est Bon Orion sợi thịt gà; catalog ghi dạng 5P. Giữ số lượng miếng, không thêm trọng lượng chưa có trong nguồn này."
+    },
+    {
+      "product_id": "46566f51-58d6-461c-bf2c-d8bc089617fc",
+      "expected_product_name": "Bánh mboytôm 35g(9y21)_20h",
+      "proposed_display_name": "Bánh Marine Boy vị tôm 35g",
+      "research_source": "https://tongkhohuynguyen.com/banh-marine-boy-vi-tom-orion-35g-p38937004.html",
+      "confidence": "HIGH",
+      "reason": "Trang bán lẻ khớp bánh Marine Boy vị tôm 35g; mã ngày sản xuất và chuỗi 20h được loại khỏi tên vì đơn vị catalog đã là hộp, chưa có căn cứ cho rằng đó là thuộc tính của từng chiếc bánh."
+    },
+    {
+      "product_id": "c0318d80-3251-463b-9dca-95760f36fde0",
+      "expected_product_name": "Bánhos tựnhiên_33g_11y25_100p",
+      "proposed_display_name": "Snack khoai tây O’Star vị tự nhiên 33g",
+      "research_source": "https://cooponline.vn/ostar-brand.ostar",
+      "confidence": "HIGH",
+      "reason": "Danh mục Co.op Online xác nhận O’Star là snack khoai tây và có biến thể vị tự nhiên; 33g lấy trực tiếp từ product_name catalog, còn chuỗi 11y25_100p là mã chương trình."
+    },
+    {
+      "product_id": "e0c4d187-bdc0-4474-ade2-7ddeeff63247",
+      "expected_product_name": "Bánhswing phômai30g_11y25_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị phô mai 30g",
+      "research_source": "https://cms.nhanhnhanh-vn.com/storage/T%C3%A0i%20li%E1%BB%87u/nhanhnhanhprice%20listmar.2025%20sep.2025.pdf; https://shopee.vn/B%C3%A1nh-snack-khoai-t%C3%A2y-SWING-cheez-v%E1%BB%8B-ph%C3%B4-mai-2-l%E1%BB%9Bp-b%E1%BB%8Bch-30g-i.1085591642.25274017964",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán hàng và trang sản phẩm khớp snack khoai tây Swing vị phô mai 30g; mã 11y25_100p là chuỗi khuyến mãi, không phải thuộc tính sản phẩm."
+    },
+    {
+      "product_id": "e4b4d989-e372-4ae4-8395-5293c2d198b5",
+      "expected_product_name": "Bánhcpie matcha30g_12p_1y25",
+      "proposed_display_name": "Bánh Choco-Pie Orion matcha đậu đỏ 30g x 12 cái",
+      "research_source": "https://minhcaumart.vn/san-pham/banh-keo/banh-keo-cao-cap/banh-orion-choco-pie-matcha-12p.html; https://gourmetfoods.vn/orion-choco-pie-matcha",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận Choco-Pie Orion vị matcha đậu đỏ hộp 12 cái; quy cách 30g/chiếc khớp trang sản phẩm. Bỏ mã 1y25 khỏi tên trình bày."
+    },
+    {
+      "product_id": "62d264c2-85af-409c-99b0-29df8bd90414",
+      "expected_product_name": "Mì lẩu thái hương vị tôm 30",
+      "proposed_display_name": "Mì Lẩu Thái vị tôm 80g",
+      "research_source": "https://acecookvietnam.vn/wp/wp-content/uploads/2020/03/03.2020_MI-AN-LIEN-THE-GIOI-MI-MI-LAU-THAI-HUONG-VI-TOM.pdf; https://thucphamgiatot.vn/shop/page/10/",
+      "confidence": "HIGH",
+      "reason": "Nhãn sản phẩm của Acecook xác nhận mì Lẩu Thái hương vị tôm 80g; danh mục nhà bán lẻ ghi quy cách thùng 30 gói. Catalog đang có đơn vị Gói nên 30 là số gói của quy cách thùng, không đưa vào tên một gói."
+    },
+    {
+      "product_id": "64e5459e-7e57-4eed-8c54-c0737bb143d4",
+      "expected_product_name": "Mì nhớ mãi mãi lẩu thái 12",
+      "proposed_display_name": "Mì tô Nhớ Mãi Mãi vị lẩu Thái 84g",
+      "research_source": "https://acecookvietnam.vn/wp/wp-content/uploads/2020/12/MI-NHO-MAI-MAI-HUONG-VI-LAU-THAI.pdf; https://mmpro.vn/product/mi-to-an-lien-acecook-nho-mai-mai-vi-lau-thai-thung-12-to-84g.html",
+      "confidence": "HIGH",
+      "reason": "Hồ sơ sản phẩm Acecook xác nhận tên mì Nhớ Mãi Mãi hương vị Lẩu Thái; MM Mega Market xác nhận dạng tô, 84g và thùng 12 tô. Đơn vị catalog là Tô nên bỏ số lượng thùng 12 khỏi nhãn từng tô."
+    },
+    {
+      "product_id": "bd461bce-00ee-42ff-801b-4e395127201c",
+      "expected_product_name": "Mì đệ nhất mì thịt bằm 30",
+      "proposed_display_name": "Mì Đệ Nhất thịt bằm 83g",
+      "research_source": "https://phi.emartmall.com.vn/index.php?order=DESC&path=47_50&product_id=106380&route=product%2Fproduct&sort=total; https://co-opmart.com.vn/Uploads/Magazine/5c51e0ee-5bd9-4788-b5bb-6ba0372f56b4/mtrung.pdf",
+      "confidence": "HIGH",
+      "reason": "Emart và Co.opmart xác nhận mì Đệ Nhất vị thịt bằm 83g/gói, quy cách thùng 30 gói. Đơn vị catalog là Gói nên số 30 không phải khối lượng của gói lẻ."
+    },
+    {
+      "product_id": "97a04e11-acb1-4465-b13b-1e0b9421b066",
+      "expected_product_name": "7DAYS CROISSANT CHOCO 55GR X 24G",
+      "proposed_display_name": "Bánh sừng bò 7Days nhân kem socola 55g",
+      "research_source": "https://www.mondelezinternational.com/vietnam/documents/index.html; https://linchidofood.com.vn/shop/?source_id=238&source_tax=product_brand&yith_product_brand=7days; https://emartmall.com.vn/index.php?description=true&page=2&product_id=113828&route=product%2Fproduct&search=b%C3%A1nh&sub_category=true",
+      "confidence": "HIGH",
+      "reason": "Tài liệu thương hiệu Mondelez Việt Nam xác nhận tên dòng 7DAYS Croissant nhân sô cô la; mô tả nguồn hiện có giữ quy cách 55g."
+    },
+    {
+      "product_id": "e270a6e4-d3bc-4d2b-866c-b09acde73c58",
+      "expected_product_name": "7DAYS CROISSANT APPLE CINNAMON 55GRX24G",
+      "proposed_display_name": "Bánh sừng bò 7Days nhân mứt táo quế 55g",
+      "research_source": "https://www.mondelezinternational.com/vietnam/documents/index.html; https://shopee.vn/B%C3%A1nh-S%E1%BB%ABng-B%C3%B2-7DAYS-Croissant-55g-B%C3%A1nh-M%E1%BB%81m-X%E1%BB%91p-Nh%C3%A2n-Kem-Socola-M%E1%BB%A9t-T%C3%A1o-Qu%E1%BA%BF-M%C6%B0t-D%C3%A2u-Th%C6%A1m-Ngon-i.449422490.47467883947",
+      "confidence": "HIGH",
+      "reason": "Tài liệu thương hiệu Mondelez Việt Nam xác nhận biến thể mứt táo quế; mô tả nguồn hiện có giữ quy cách 55g."
+    },
+    {
+      "product_id": "40452067-f754-4496-99b6-3cbb6274bc69",
+      "expected_product_name": "Trà ổi hồng (Nhãn hiệu Cozy) (455ml)",
+      "proposed_display_name": "Trà ổi hồng Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-oi-hong/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận tên trà ổi hồng và quy cách chai 455ml."
+    },
+    {
+      "product_id": "96548b43-83e4-453c-b7e8-2486c0a34cd5",
+      "expected_product_name": "Trà Măng cầu Hibiscus (Nhãn hiệu Cozy) 455ml",
+      "proposed_display_name": "Trà mãng cầu Hibiscus Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-uong-lien/",
+      "confidence": "HIGH",
+      "reason": "Danh mục trà uống liền chính thức của Cozy xác nhận tên Trà Mãng Cầu Hibiscus đóng chai 455ml; cách viết được sửa theo tên chính thức thay cho lỗi ghi trong catalog."
+    },
+    {
+      "product_id": "304c4ded-2e72-4357-95ac-e005243ba6f6",
+      "expected_product_name": "Trà tắc mật ONG (nhãn hiệu cozy) 455ML",
+      "proposed_display_name": "Trà tắc mật ong Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-tac-mat-ong/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận vị trà tắc mật ong và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "4f1e740a-0dfd-4862-9b50-ab4cfb05721d",
+      "expected_product_name": "Trà tắc mật ong (Nhãn hiệu Cozy) (455ml)",
+      "proposed_display_name": "Trà tắc mật ong Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-tac-mat-ong/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận vị trà tắc mật ong và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "895e3c39-7bc4-4367-9bfe-80e84516f2a5",
+      "expected_product_name": "Trà đào sả (Nhãn hiệu Cozy) (455ml)",
+      "proposed_display_name": "Trà đào sả Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-dao-sa/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận vị trà đào sả và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "9eacae34-22be-4921-83c3-b27daaba6e7b",
+      "expected_product_name": "Trà đào sả (nhãn hiệu cozy) 455ML",
+      "proposed_display_name": "Trà đào sả Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-dao-sa/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận vị trà đào sả và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "c02f89f2-769b-4218-a3a2-ffc2d72a5f12",
+      "expected_product_name": "Trà vải (nhãn hiệu cozy) 455ML",
+      "proposed_display_name": "Trà vải Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-vai/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận trà vải và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "f32ce83a-36ba-4c96-a63d-e952eca2a666",
+      "expected_product_name": "Trà vải (Nhãn hiệu Cozy) (455ml)",
+      "proposed_display_name": "Trà vải Cozy 455ml",
+      "research_source": "https://cozy.vn/tra-vai/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận trà vải và quy cách 455ml; catalog có một bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "c2983846-86b6-4e9f-b1a1-d679561232d8",
+      "expected_product_name": "Trà tắc mật ONG (nhãn hiệu cozy) (tết 320ml)",
+      "proposed_display_name": "Trà tắc mật ong Cozy 320ml",
+      "research_source": "https://cozy.vn/tra-tac-mat-ong/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận biến thể trà tắc mật ong có quy cách 320ml; catalog mô tả bao bì Tết và đơn vị lon."
+    },
+    {
+      "product_id": "baf01e89-2f46-4913-94af-0886e6d5fcee",
+      "expected_product_name": "Trà đào sả (nhãn hiệu cozy) (tết 320ml)",
+      "proposed_display_name": "Trà đào sả Cozy 320ml",
+      "research_source": "https://cozy.vn/tra-dao-sa/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận biến thể trà đào sả 320ml; catalog mô tả bao bì Tết và đơn vị lon, đồng thời có bản ghi cùng tên khác cần rà soát trùng lặp."
+    },
+    {
+      "product_id": "fec43f77-34fb-4b5a-b7e3-03e2d209276b",
+      "expected_product_name": "Trà đào sả (nhãn hiệu cozy) (320ml)",
+      "proposed_display_name": "Trà đào sả Cozy 320ml",
+      "research_source": "https://cozy.vn/tra-dao-sa/",
+      "confidence": "HIGH",
+      "reason": "Trang chính thức Cozy xác nhận biến thể trà đào sả 320ml; catalog mô tả bao bì Tết và đơn vị lon, đồng thời có bản ghi cùng tên khác cần rà soát trùng lặp."
+    }
+  ]
+}

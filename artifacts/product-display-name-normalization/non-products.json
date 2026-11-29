@@ -1,0 +1,29 @@
+{
+  "products_inspected": 653,
+  "rows": [
+    {
+      "product_id": "213b75fa-2d10-44dc-8070-a23b33915795",
+      "sku": null,
+      "original_product_name": "Tích lũy doanh số - KC (Kỳ trước)",
+      "unit": "Kỳ",
+      "reason": "Dòng tích lũy doanh số, đơn vị tính là kỳ, không phải hàng bán lẻ. Giữ nguyên bản ghi; loại khỏi ứng viên đối chiếu hóa đơn/camera.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "497938de-54a0-4841-9971-1621648490ab",
+      "sku": null,
+      "original_product_name": "Sản phẩm NDFC (trừ HN o, bn25, MAYO simply, meizan): 5t/2%, 10t/3% chiết khấu",
+      "unit": "VND",
+      "reason": "Dòng chiết khấu/giá trị hóa đơn, không phải mặt hàng bán lẻ; giữ nguyên và không tạo display_name.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "b592bcd8-892e-4a9f-b0b7-113d30767262",
+      "sku": null,
+      "original_product_name": "Chiết khấu thương mại sữa đậu nành + VOUCHER",
+      "unit": "",
+      "reason": "Dòng chiết khấu/giá trị hóa đơn, không phải mặt hàng bán lẻ; giữ nguyên và không tạo display_name.",
+      "product_status": "ACTIVE"
+    }
+  ]
+}

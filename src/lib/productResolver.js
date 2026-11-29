@@ -108,6 +108,11 @@ function ambiguous(reason, candidates = [], evidence = []) {
 
 export function resolveProduct(sourceItem, products = []) {
   const source = normalizeSourceProduct(sourceItem)
+  // Invoice resolution must keep matching accounting rows (discounts, sales
+  // accumulation) to their existing catalog IDs: they are real invoice lines
+  // and blocking them makes the invoice impossible to save. Excluding them
+  // from sellable products is a checkout/catalog concern; see
+  // isSellableCatalogProduct in nonProductCatalogEntries.js.
   const activeProducts = products.filter(product => product?.id && product.status !== 'INACTIVE')
 
   if (sourceItem?._resolved_product_id) {

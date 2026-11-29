@@ -1,0 +1,1082 @@
+{
+  "products_inspected": 653,
+  "groups": [
+    {
+      "product_ids": [
+        "08081ac0-bb10-4fe9-8e71-47dd533e0b09",
+        "8de85d31-3e81-475b-9079-4f8be895823c"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "08081ac0-bb10-4fe9-8e71-47dd533e0b09",
+          "sku": null,
+          "original_product_name": "SCU MEN sống - VINAMILK PROBI 130ML",
+          "proposed_display_name": "Sữa chua uống men sống Vinamilk Probi 130ml",
+          "unit": "Chai",
+          "product_status": "INACTIVE"
+        },
+        {
+          "product_id": "8de85d31-3e81-475b-9079-4f8be895823c",
+          "sku": null,
+          "original_product_name": "SCU MEN SONG - VINAMILK PROBI 130ML",
+          "proposed_display_name": "Sữa chua uống men sống Vinamilk Probi 130ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "0861e405-981c-458a-a8e9-c9872cc62772",
+        "2cd86fd7-e973-4d1a-ba25-bcc1fffe56e7"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "0861e405-981c-458a-a8e9-c9872cc62772",
+          "sku": null,
+          "original_product_name": "Nước tương hảo vị 500ML",
+          "proposed_display_name": "Nước tương hảo vị 500ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "2cd86fd7-e973-4d1a-ba25-bcc1fffe56e7",
+          "sku": null,
+          "original_product_name": "Nước tương hào vị 500ML",
+          "proposed_display_name": "Nước tương hào vị 500ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "09b7aea6-55d5-405a-92cf-7948c276eed8",
+        "10698bf6-8124-461b-8de3-d6d02c92264b"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Cái"
+      ],
+      "products": [
+        {
+          "product_id": "09b7aea6-55d5-405a-92cf-7948c276eed8",
+          "sku": null,
+          "original_product_name": "KINH đô bánh mì tươi O DAI NHAN COFFEE , 80GR X 50G",
+          "proposed_display_name": "Bánh mì tươi Kinh Đô ổ dài cà phê sữa dừa 80g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "10698bf6-8124-461b-8de3-d6d02c92264b",
+          "sku": null,
+          "original_product_name": "KINH đô bánh mì tươi O DAI NHAN COFFEE 80GR X 50G",
+          "proposed_display_name": "Bánh mì tươi Kinh Đô ổ dài cà phê sữa dừa 80g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "0a87b139-f1c1-40f1-9640-f2e1132dcb69",
+        "c63b9485-ee0a-4006-b7ef-257c83ed1878"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "0a87b139-f1c1-40f1-9640-f2e1132dcb69",
+          "sku": null,
+          "original_product_name": "Xốt gà chiên nước mắm 90G",
+          "proposed_display_name": "Xốt gà chiên nước mắm 90g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c63b9485-ee0a-4006-b7ef-257c83ed1878",
+          "sku": null,
+          "original_product_name": "Xốt Gà Chiên Nước Mắm 90g",
+          "proposed_display_name": "Xốt gà chiên nước mắm 90g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "0ae4f4f4-25cf-403d-b9d9-1ca123e9781a",
+        "f03f58d9-69e1-418b-b30b-a4447e725b88"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "0ae4f4f4-25cf-403d-b9d9-1ca123e9781a",
+          "sku": null,
+          "original_product_name": "Nước mắm CHOLIMEX 35 độ đạm 750ML",
+          "proposed_display_name": "Nước mắm Cholimex 35 độ đạm 750ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "f03f58d9-69e1-418b-b30b-a4447e725b88",
+          "sku": null,
+          "original_product_name": "Nước Mắm Cholimex 35 Độ Đạm 750ml",
+          "proposed_display_name": "Nước mắm Cholimex 35 độ đạm 750ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "0f81d576-a1d7-4f22-a54e-080c4b8a70b5",
+        "74cc46da-9c99-4973-8294-5bde77c58c2a"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "0f81d576-a1d7-4f22-a54e-080c4b8a70b5",
+          "sku": null,
+          "original_product_name": "Tương Ớt Pet 830 X 12",
+          "proposed_display_name": "Tương ớt PET 830g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "74cc46da-9c99-4973-8294-5bde77c58c2a",
+          "sku": null,
+          "original_product_name": "Tương ớt PET 830 X 12",
+          "proposed_display_name": "Tương ớt PET 830g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "14302680-8657-4935-8e36-a0b105d84656",
+        "c13a242b-8744-4072-a34c-19b3e4dd5807"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Cái"
+      ],
+      "products": [
+        {
+          "product_id": "14302680-8657-4935-8e36-a0b105d84656",
+          "sku": "07NH12",
+          "original_product_name": "Sữa CHUA NHA đam ít đường VINAMILK 100G",
+          "proposed_display_name": "Sữa chua nha đam ít đường Vinamilk 100g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c13a242b-8744-4072-a34c-19b3e4dd5807",
+          "sku": null,
+          "original_product_name": "Sữa CHUA NHA đam ít đường VINAMILK 100G",
+          "proposed_display_name": "Sữa chua nha đam ít đường Vinamilk 100g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "17acd55b-31ae-4ba2-a06b-f2ac59cbfda0",
+        "e7408101-4409-4198-9af6-dcf9489b5c90"
+      ],
+      "category": [
+        "Cigarettes"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Bao"
+      ],
+      "products": [
+        {
+          "product_id": "17acd55b-31ae-4ba2-a06b-f2ac59cbfda0",
+          "sku": null,
+          "original_product_name": "YETT (điếu dài) - (20 điếu/bao)",
+          "proposed_display_name": "Thuốc lá Yett điếu dài (bao 20 điếu)",
+          "unit": "Bao",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e7408101-4409-4198-9af6-dcf9489b5c90",
+          "sku": null,
+          "original_product_name": "YETT (diều dài) - (20 điều/bao)",
+          "proposed_display_name": "Thuốc lá Yett điếu dài (bao 20 điếu)",
+          "unit": "Bao",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "19935e23-a55f-42b4-b2d1-28405d2b578c",
+        "e6ed61fb-77dd-494c-9baf-8258b1c8fe38"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "CAI",
+        "Cái"
+      ],
+      "products": [
+        {
+          "product_id": "19935e23-a55f-42b4-b2d1-28405d2b578c",
+          "sku": null,
+          "original_product_name": "KINH đô bánh bông LAN BO NHO 38GR X 120G",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+          "unit": "CAI",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e6ed61fb-77dd-494c-9baf-8258b1c8fe38",
+          "sku": null,
+          "original_product_name": "KINH đô bánh bông LAN bơ NHO 38GR X 120G",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "1c6184cb-cafc-4ef1-9f7a-2d873aed83e8",
+        "25f171a3-3a01-4545-ba14-fa4233c1ad99"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "1c6184cb-cafc-4ef1-9f7a-2d873aed83e8",
+          "sku": null,
+          "original_product_name": "Xốt Bò Kho Gói 90g",
+          "proposed_display_name": "Xốt bò kho gói 90g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "25f171a3-3a01-4545-ba14-fa4233c1ad99",
+          "sku": null,
+          "original_product_name": "Xốt bò KHO gói 90G",
+          "proposed_display_name": "Xốt bò kho gói 90g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "20517109-94ec-46bd-8746-b46d5f418934",
+        "b5dec1a2-5b3a-4530-a682-5e90540e115d"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "20517109-94ec-46bd-8746-b46d5f418934",
+          "sku": null,
+          "original_product_name": "CUNG đình hủ tiếu hương vị bò KHO 30 gói việt NAM",
+          "proposed_display_name": "Hủ tiếu Cung Đình vị bò kho",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "b5dec1a2-5b3a-4530-a682-5e90540e115d",
+          "sku": null,
+          "original_product_name": "CUNG đình hủ tiếu hương vị bò khô 30 gói việt NAM",
+          "proposed_display_name": "Hủ tiếu Cung Đình vị bò khô",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "23863a31-2d78-4485-85ee-f9c365c4e885",
+        "6dbb38c7-cd19-4299-827e-c344e9dad74d"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "23863a31-2d78-4485-85ee-f9c365c4e885",
+          "sku": null,
+          "original_product_name": "SCU MEN sống - VINAMILK PROBI 65ML",
+          "proposed_display_name": "Sữa chua uống men sống Vinamilk Probi 65ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "6dbb38c7-cd19-4299-827e-c344e9dad74d",
+          "sku": null,
+          "original_product_name": "SCU MEN SONG - VINAMILK PROBI 65ML",
+          "proposed_display_name": "Sữa chua uống men sống Vinamilk Probi 65ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "2d124cab-afb5-454c-856a-cdef8ecb2366",
+        "bc73c72d-e69d-4bef-94ee-71e88b944e05"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "2d124cab-afb5-454c-856a-cdef8ecb2366",
+          "sku": null,
+          "original_product_name": "Tương ớt PET 270G",
+          "proposed_display_name": "Tương ớt PET 270g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "bc73c72d-e69d-4bef-94ee-71e88b944e05",
+          "sku": null,
+          "original_product_name": "Tương Ớt Pet 270g",
+          "proposed_display_name": "Tương ớt PET 270g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "304c4ded-2e72-4357-95ac-e005243ba6f6",
+        "4f1e740a-0dfd-4862-9b50-ab4cfb05721d"
+      ],
+      "category": [
+        "Beverages"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "304c4ded-2e72-4357-95ac-e005243ba6f6",
+          "sku": null,
+          "original_product_name": "Trà tắc mật ONG (nhãn hiệu cozy) 455ML",
+          "proposed_display_name": "Trà tắc mật ong Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "4f1e740a-0dfd-4862-9b50-ab4cfb05721d",
+          "sku": null,
+          "original_product_name": "Trà tắc mật ong (Nhãn hiệu Cozy) (455ml)",
+          "proposed_display_name": "Trà tắc mật ong Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "32596661-3bae-478e-aa88-d231f0dbaa27",
+        "84e7dc79-23ca-42b4-b802-60d0e374802d"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Hộp"
+      ],
+      "products": [
+        {
+          "product_id": "32596661-3bae-478e-aa88-d231f0dbaa27",
+          "sku": null,
+          "original_product_name": "Cà Xốt Cà Kos 155g",
+          "proposed_display_name": "Cá xốt cà KOS 155g",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "84e7dc79-23ca-42b4-b802-60d0e374802d",
+          "sku": null,
+          "original_product_name": "Cà xốt cà KOS 155G",
+          "proposed_display_name": "Cá xốt cà KOS 155g",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "3960307c-b124-4203-89c0-c6bb5a162076",
+        "db536964-f888-40fc-9082-a3067d7276f7"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Hộp"
+      ],
+      "products": [
+        {
+          "product_id": "3960307c-b124-4203-89c0-c6bb5a162076",
+          "sku": null,
+          "original_product_name": "Bánhjboypm31,6g_wehvbd_4y26",
+          "proposed_display_name": "Bánh JBoy phô mai 31,6g",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "db536964-f888-40fc-9082-a3067d7276f7",
+          "sku": null,
+          "original_product_name": "Bánhjboypm31.6g_wehvbd_4y26",
+          "proposed_display_name": "Bánh JBoy phô mai 31,6g",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "399e1bb8-b3eb-4292-80ec-92103ca77b15",
+        "80bed9cc-0e73-4d18-b357-370d53b78b03"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "399e1bb8-b3eb-4292-80ec-92103ca77b15",
+          "sku": null,
+          "original_product_name": "Ớt khô SATE hũ TT 100G",
+          "proposed_display_name": "Ớt khô sate hũ tt 100g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "80bed9cc-0e73-4d18-b357-370d53b78b03",
+          "sku": null,
+          "original_product_name": "Ớt Khô Sate Hũ Tt 100g",
+          "proposed_display_name": "Ớt khô sate hũ tt 100g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "3d70bfbd-b2e2-4c0a-b4f5-277050432669",
+        "eb3aa6bb-05e9-4989-9cdf-1ffdc3adf622"
+      ],
+      "category": [
+        "Household cleaning"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Bịch"
+      ],
+      "products": [
+        {
+          "product_id": "3d70bfbd-b2e2-4c0a-b4f5-277050432669",
+          "sku": null,
+          "original_product_name": "Giấy vệ SINH LAN dũng 6 cuộn tím, 1 bịch 12 lốc",
+          "proposed_display_name": "Giấy vệ sinh lan dũng 6 cuộn tím, 1 bịch 12lốc",
+          "unit": "Bịch",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "eb3aa6bb-05e9-4989-9cdf-1ffdc3adf622",
+          "sku": null,
+          "original_product_name": "Giấy vệ SINH LAN dũng 6 cuộn tim, 1 bịch 12 lốc",
+          "proposed_display_name": "Giấy vệ sinh lan dũng 6 cuộn tim, 1 bịch 12lốc",
+          "unit": "Bịch",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "43e39980-7c65-4719-ab41-e8809ed16353",
+        "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5"
+      ],
+      "category": [
+        "Instant noodles",
+        "Other grocery products"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "43e39980-7c65-4719-ab41-e8809ed16353",
+          "sku": null,
+          "original_product_name": "Hảo hảo tôm CHUA CAY (gói)",
+          "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5",
+          "sku": null,
+          "original_product_name": "HAO HAO tôm CHUA CAY (gói)",
+          "proposed_display_name": "Hảo Hảo tôm chua cay (gói)",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "45c97a4a-a671-4db2-bb9c-21e320158a3b",
+        "6a6bde26-9b47-49c1-b488-acff3f08c9f9",
+        "bb920d42-f706-4beb-a906-e851c6bd5578"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "45c97a4a-a671-4db2-bb9c-21e320158a3b",
+          "sku": null,
+          "original_product_name": "Thạch T hộp KQ 910gr/gói X 08 gói /thùng)",
+          "proposed_display_name": null,
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "6a6bde26-9b47-49c1-b488-acff3f08c9f9",
+          "sku": null,
+          "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thùng",
+          "proposed_display_name": null,
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "bb920d42-f706-4beb-a906-e851c6bd5578",
+          "sku": null,
+          "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thung)",
+          "proposed_display_name": "Thạch t hợp kq 910g/gói x 08 gói /thung)",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "4cd32bbe-10a2-473f-a802-e2099db6d745",
+        "94d8da5f-cac3-46ae-9299-9f3b0fb01479"
+      ],
+      "category": [
+        "Other grocery products"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "4cd32bbe-10a2-473f-a802-e2099db6d745",
+          "sku": null,
+          "original_product_name": "Xúc xích thảnh giống 35GR",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "94d8da5f-cac3-46ae-9299-9f3b0fb01479",
+          "sku": null,
+          "original_product_name": "Xúc xích THANH giòng 35GR",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "541fe8ad-bfb9-45b9-b61b-983a75e6982f",
+        "94b71b7b-bcf5-4eb2-94d0-ec6a628e6400"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "hộp"
+      ],
+      "products": [
+        {
+          "product_id": "541fe8ad-bfb9-45b9-b61b-983a75e6982f",
+          "sku": null,
+          "original_product_name": "SUDD gp+ đô SDD H110MLX48",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "94b71b7b-bcf5-4eb2-94d0-ec6a628e6400",
+          "sku": null,
+          "original_product_name": "SUDD gp+ đỏ SDD H110MLX48",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "57b5bc23-ae30-443f-979a-5c95fc00522a",
+        "5959b083-b804-4342-b86c-679dc1415a2a"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "hộp"
+      ],
+      "products": [
+        {
+          "product_id": "57b5bc23-ae30-443f-979a-5c95fc00522a",
+          "sku": null,
+          "original_product_name": "SCU NUVI dầu có thạch H100ML X 48 KM4",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "5959b083-b804-4342-b86c-679dc1415a2a",
+          "sku": null,
+          "original_product_name": "SCU NUVI dâu có thạch H100ML X 48 KM4",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "71139bee-f26c-41b7-aa0e-05321381bebc",
+        "bf27a02e-7cbf-42f4-8519-f9b922d62ceb"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "71139bee-f26c-41b7-aa0e-05321381bebc",
+          "sku": null,
+          "original_product_name": "Dầu hào pét 820GR",
+          "proposed_display_name": "Dầu hào pét 820g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "bf27a02e-7cbf-42f4-8519-f9b922d62ceb",
+          "sku": null,
+          "original_product_name": "Dầu hào PET 820GR",
+          "proposed_display_name": "Dầu hào PET 820g",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "78bb1b0d-f730-4305-bf9f-5a6c4e9cdf4f",
+        "8a652b97-a926-4e52-a3e8-7e6cc5bb8e49"
+      ],
+      "category": [
+        "Snacks and confectionery",
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "hộp"
+      ],
+      "products": [
+        {
+          "product_id": "78bb1b0d-f730-4305-bf9f-5a6c4e9cdf4f",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dâu có thạch hộp 170ML",
+          "proposed_display_name": "NuVi sữa chua uống dâu có thạch hộp 170ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "8a652b97-a926-4e52-a3e8-7e6cc5bb8e49",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dầu có thạch hộp 170ML",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 170ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "7bc8af5e-67fd-4ae9-b209-6e5545ccab27",
+        "7c6a99e8-7e5a-46d4-91d2-24ddf4bf3771"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "chai"
+      ],
+      "products": [
+        {
+          "product_id": "7bc8af5e-67fd-4ae9-b209-6e5545ccab27",
+          "sku": null,
+          "original_product_name": "Nước Tương Thanh Vị 500ml",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "7c6a99e8-7e5a-46d4-91d2-24ddf4bf3771",
+          "sku": null,
+          "original_product_name": "Nước tương THANH vị 500ML",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
+          "unit": "chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "872cd03b-cfce-4846-81d7-895352fa4b00",
+        "8e4d4af0-2d68-4c34-acf8-39769bef86b1"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "872cd03b-cfce-4846-81d7-895352fa4b00",
+          "sku": null,
+          "original_product_name": "Đệ nhất mì GIA hương vị thịt bằm 30",
+          "proposed_display_name": "Đệ nhất mì gia hương vị thịt bằm 30",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "8e4d4af0-2d68-4c34-acf8-39769bef86b1",
+          "sku": null,
+          "original_product_name": "Đệ nhất mì GIA hương vị thịt băm 30",
+          "proposed_display_name": "Đệ nhất mì gia hương vị thịt băm 30",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "895e3c39-7bc4-4367-9bfe-80e84516f2a5",
+        "9eacae34-22be-4921-83c3-b27daaba6e7b"
+      ],
+      "category": [
+        "Beverages"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "895e3c39-7bc4-4367-9bfe-80e84516f2a5",
+          "sku": null,
+          "original_product_name": "Trà đào sả (Nhãn hiệu Cozy) (455ml)",
+          "proposed_display_name": "Trà đào sả Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "9eacae34-22be-4921-83c3-b27daaba6e7b",
+          "sku": null,
+          "original_product_name": "Trà đào sả (nhãn hiệu cozy) 455ML",
+          "proposed_display_name": "Trà đào sả Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "93d76485-8d0d-4cb9-af84-56466f941dc8",
+        "94356d70-0de0-44d0-90ef-243b64f46eb5"
+      ],
+      "category": [
+        "Beverages"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Bịch"
+      ],
+      "products": [
+        {
+          "product_id": "93d76485-8d0d-4cb9-af84-56466f941dc8",
+          "sku": null,
+          "original_product_name": "Cà phê WAKE UP sài gòn 20bịch X 24gói X 19GR",
+          "proposed_display_name": "Cà phê Wake-Up Sài Gòn 24 gói x 19g",
+          "unit": "Bịch",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "94356d70-0de0-44d0-90ef-243b64f46eb5",
+          "sku": null,
+          "original_product_name": "Cà Phê Wake Up Sài Gòn 20bịch X 24gói X 19gr",
+          "proposed_display_name": "Cà phê Wake-Up Sài Gòn 24 gói x 19g",
+          "unit": "Bịch",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "956866e6-3749-4b34-935a-5b59b1dbc7d5",
+        "9a1f3608-1308-4520-af5d-a9a56a483f31",
+        "f8290a70-cca4-4133-9155-cec6fce0494e"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "956866e6-3749-4b34-935a-5b59b1dbc7d5",
+          "sku": null,
+          "original_product_name": "Thạch RAU câu T hợp 416G X12 túi",
+          "proposed_display_name": "Thạch rau câu t hợp 416g x12 túi",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "9a1f3608-1308-4520-af5d-a9a56a483f31",
+          "sku": null,
+          "original_product_name": "Thạch RAU câu T hộp 416G X12 túi",
+          "proposed_display_name": "Thạch rau câu t hộp 416g x12 túi",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "f8290a70-cca4-4133-9155-cec6fce0494e",
+          "sku": null,
+          "original_product_name": "Thạch râu câu T hộp 416G X12 túi",
+          "proposed_display_name": "Thạch râu câu t hộp 416g x12 túi",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "b281a398-3019-4511-97e9-7efefafa5bd1",
+        "c2fe07fc-3f89-443a-96f4-5795565a83f5"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "hộp"
+      ],
+      "products": [
+        {
+          "product_id": "b281a398-3019-4511-97e9-7efefafa5bd1",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dâu hộp 110ML",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c2fe07fc-3f89-443a-96f4-5795565a83f5",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dầu hộp 110ML",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "c02f89f2-769b-4218-a3a2-ffc2d72a5f12",
+        "f32ce83a-36ba-4c96-a63d-e952eca2a666"
+      ],
+      "category": [
+        "Beverages"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "c02f89f2-769b-4218-a3a2-ffc2d72a5f12",
+          "sku": null,
+          "original_product_name": "Trà vải (nhãn hiệu cozy) 455ML",
+          "proposed_display_name": "Trà vải Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "f32ce83a-36ba-4c96-a63d-e952eca2a666",
+          "sku": null,
+          "original_product_name": "Trà vải (Nhãn hiệu Cozy) (455ml)",
+          "proposed_display_name": "Trà vải Cozy 455ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    },
+    {
+      "product_ids": [
+        "c5395fff-9a82-4fc7-851a-9c1e63614ce5",
+        "d2fd5102-dc56-43fc-93e4-c7d0a806c403"
+      ],
+      "category": [
+        "Condiments"
+      ],
+      "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "c5395fff-9a82-4fc7-851a-9c1e63614ce5",
+          "sku": null,
+          "original_product_name": "Gia Vị Kho Thịt Gói 50g",
+          "proposed_display_name": "Gia vị kho thịt gói 50g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "d2fd5102-dc56-43fc-93e4-c7d0a806c403",
+          "sku": null,
+          "original_product_name": "GIA vị KHO thịt gói 50G",
+          "proposed_display_name": "Gia vị kho thịt gói 50g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Tên gốc và đơn vị bán trùng sau chuẩn hóa ký tự; chỉ là ứng viên trùng danh tính, không gộp/xóa. Nguồn hiện tại không có barcode để xác nhận; giữ nguyên từng bản ghi."
+    }
+  ]
+}

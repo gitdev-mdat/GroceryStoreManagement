@@ -10,14 +10,24 @@ import { removeQueries } from './queryCache.js'
 export const PAGE_SIZE = 1000
 
 /** PostgREST returns at most 1000 rows per request; read every page. */
-export async function fetchAllRows(makeQuery, pageSize = PAGE_SIZE) {
+// Reads every page of a PostgREST query (responses are capped at 1,000 rows).
+// `parallelPages` > 1 requests that many pages at once (for tables known to
+// span several pages, so the extra pages do not each add a round trip); an
+// empty extra page costs nothing but a small parallel request.
+export async function fetchAllRows(makeQuery, pageSize = PAGE_SIZE, { parallelPages = 1 } = {}) {
   const rows = []
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await makeQuery().range(from, from + pageSize - 1)
-    if (error) throw toError(error)
-    const page = data || []
-    rows.push(...page)
-    if (page.length < pageSize) return rows
+  const batch = Math.max(1, Math.floor(parallelPages))
+  for (let from = 0; ; from += pageSize * batch) {
+    const pages = await Promise.all(Array.from({ length: batch }, (_, index) => {
+      const start = from + index * pageSize
+      return makeQuery().range(start, start + pageSize - 1)
+    }))
+    for (const { data, error } of pages) {
+      if (error) throw toError(error)
+      const page = data || []
+      rows.push(...page)
+      if (page.length < pageSize) return rows
+    }
   }
 }
 

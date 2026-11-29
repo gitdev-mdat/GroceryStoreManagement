@@ -78,20 +78,20 @@ test('hidden product keeps VAT source lookup data', () => {
   assert.equal(row.current_price_source.invoiceId, 'invoice-hidden')
 })
 
-test('lightweight API summary supplies count and current source without loading full history', () => {
+test('VAT source count is the number of distinct VAT invoices, derived from the loaded purchase rows', () => {
   const [row] = mapPriceBook(
-    [product('summary-product')],
-    [history('summary-product', 'current-invoice', '2026-08-29', 23001, { is_active_price: true })],
-    { sourceSummaries: [{ product_id: 'summary-product', vat_source_count: 4, current_invoice_id: 'current-invoice', current_invoice_number: '00017114', current_invoice_date: '2026-08-29' }] }
+    [product('counted')],
+    [
+      history('counted', 'a', '2026-08-01', 20000),
+      history('counted', 'a', '2026-08-01', 0, { id: 'promo-line' }),
+      history('counted', 'b', '2026-08-29', 23001),
+      history('counted', 'r', '2026-09-02', 23500, { invoices: { id: 'r', invoice_number: 'BL-1', issue_date: '2026-09-02', invoice_type: 'RETAIL' } }),
+    ],
   )
-  assert.equal(row.vat_source_count, 4)
-  assert.deepEqual(row.current_price_source, {
-    invoiceId: 'current-invoice',
-    invoiceNumber: '00017114',
-    invoiceDate: '2026-08-29',
-    isCurrentPriceSource: true,
-    available: true,
-  })
+  assert.equal(row.vat_source_count, 2)
+  assert.equal(row.invoice_count, 3)
+  assert.equal(row.current_price_source.invoiceId, 'r')
+  assert.equal(row.current_price_source.invoiceType, 'RETAIL')
 })
 
 function resultBuilder(result) {
@@ -105,34 +105,23 @@ function resultBuilder(result) {
   return builder
 }
 
-test('PGRST202 from optional VAT RPC never hides the core product list', async () => {
-  const coreProduct = product('rpc-fallback')
-  const activeHistory = history('rpc-fallback', 'known-invoice', '2026-08-29', 23001, { is_active_price: true })
+test('price book loads products and purchase rows only: no RPC, no request per product', async () => {
+  const coreProduct = product('core')
+  const rows = [history('core', 'known-invoice', '2026-08-29', 23001)]
+  const tables = []
   const client = {
     from(table) {
+      tables.push(table)
       if (table === 'products') return resultBuilder({ data: [coreProduct], error: null })
-      if (table === 'price_history') return resultBuilder({ data: [activeHistory], error: null })
+      if (table === 'price_history') return resultBuilder({ data: rows, error: null })
       throw new Error(`Unexpected table ${table}`)
     },
-    rpc(name, args) {
-      assert.equal(name, 'get_product_vat_source_summaries')
-      assert.deepEqual(args, { p_status: 'ACTIVE' })
-      return Promise.resolve({ data: null, error: { code: 'PGRST202', message: 'Function missing from schema cache' } })
-    },
+    rpc() { throw new Error('price book must not depend on an RPC') },
   }
-
-  const originalWarn = console.warn
-  const warnings = []
-  console.warn = (...args) => warnings.push(args)
-  try {
-    const rows = await queryPriceBook(client)
-    assert.equal(rows.length, 1)
-    assert.equal(rows[0].id, 'rpc-fallback')
-    assert.equal(rows[0].purchase_price, 23001)
-    assert.equal(rows[0].current_price_source.invoiceId, 'known-invoice')
-    assert.equal(warnings.length, 1)
-    assert.equal(warnings[0][1].code, 'PGRST202')
-  } finally {
-    console.warn = originalWarn
-  }
+  const items = await queryPriceBook(client)
+  // two parallel pages of purchase rows + one products read
+  assert.deepEqual(tables.sort(), ['price_history', 'price_history', 'products'])
+  assert.equal(items.length, 1)
+  assert.equal(items[0].purchase_price, 23001)
+  assert.equal(items[0].current_price_source.invoiceId, 'known-invoice')
 })
