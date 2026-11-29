@@ -41,8 +41,10 @@ test('price book preserves and searches the separate SKU', () => {
     id: 'fixture-a',
     product_code: REAL_INVOICE_FIXTURE.productCode,
     product_name: REAL_INVOICE_FIXTURE.productName,
+    display_name: null,
     unit: REAL_INVOICE_FIXTURE.unit,
     status: 'ACTIVE',
+    group_key: null,
     purchase_price: REAL_INVOICE_FIXTURE.purchasePrice,
     suggested_retail_price: REAL_INVOICE_FIXTURE.suggestedRetailPrice,
     vat_source_count: 0,
@@ -60,4 +62,21 @@ test('price search matches every word in any order, without accents', () => {
   assert.deepEqual(filterPriceBook(items, '1l  tuong').map(i => i.product_code), ['TA1L'])
   assert.equal(filterPriceBook(items, 'dau').length, 2)
   assert.equal(filterPriceBook(items, '   ').length, 2)
+})
+
+test('price search matches display name, original product name, and product code', () => {
+  const items = mapPriceBook([
+    {
+      id: 'croissant',
+      product_code: '7D-CHOCO',
+      product_name: '7DAYS CROISSANT CHOCO 55GR X 24G',
+      display_name: 'Bánh croissant 7Days socola 55g',
+      unit: 'Cái',
+      status: 'ACTIVE',
+    },
+  ])
+
+  assert.equal(filterPriceBook(items, 'banh 7days socola')[0].id, 'croissant')
+  assert.equal(filterPriceBook(items, '7DAYS CROISSANT CHOCO')[0].id, 'croissant')
+  assert.equal(filterPriceBook(items, '7d-choco')[0].id, 'croissant')
 })

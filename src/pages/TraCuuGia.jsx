@@ -7,6 +7,8 @@ import { useToast } from '../components/Toast'
 import { queryPriceBook, filterPriceBook, formatStoredVnd } from '../lib/priceBook'
 import { fetchQuery, getQueryState, removeQueries } from '../lib/queryCache'
 import { canonicalNameKey, normalizeCanonicalName, normalizeProductCode, normalizeUnitDisplay, normalizeUnitKey } from '../lib/productResolver'
+import { filterByExactProductIdentity } from '../lib/productIdentityGuard'
+import { buildDisplayNameUpdate, getProductDisplayName } from '../lib/productPresentation'
 import { createSupabaseProductVisibilityRepository, PRODUCT_STATUS, setProductVisibility } from '../lib/productVisibility'
 import { invoiceDetailHref, queryProductVatSources } from '../lib/vatSources'
 
@@ -109,7 +111,7 @@ function VatHistorySheet({ product, sources, loading, error, onClose, onRetry, o
         <header className="sticky top-0 flex items-start justify-between gap-3 border-b border-slate-100 bg-white px-5 py-4">
           <div className="min-w-0">
             <h2 id="vat-history-title" className="text-base font-bold text-slate-900">VAT liên quan</h2>
-            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{product.product_name}</p>
+            <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{getProductDisplayName(product)}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Đóng lịch sử VAT" className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100"><IconClose /></button>
         </header>
@@ -388,9 +390,17 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
   const handleEdit = (item) => {
     setEditingProduct({
       id: item.id,
-      product_code: item.product_code,
+      mode: 'display',
       product_name: item.product_name,
+      product_code: item.product_code,
       unit: item.unit,
+      original_product_name: item.product_name,
+      original_product_code: item.product_code ?? null,
+      original_unit: item.unit,
+      display_name: item.display_name ?? '',
+      original_display_name: item.display_name ?? null,
+      original_status: item.status ?? null,
+      original_group_key: item.group_key ?? null,
     })
     setIsEditModalOpen(true)
   }
@@ -417,7 +427,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
     }
   }
 
-  const handleSaveEditProduct = async () => {
+  const handleSaveIdentityEdit = async () => {
     if (!editingProduct) return
     const cleanName = normalizeCanonicalName(editingProduct.product_name)
     const cleanUnit = normalizeUnitDisplay(editingProduct.unit)
@@ -426,39 +436,84 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
       showToast('Tên sản phẩm và đơn vị tính không được để trống.', 'error')
       return
     }
-    const { data: allProducts, error: identityError } = await supabase
-      .from('products')
-      .select('id, product_code, product_name, unit, status')
-      .neq('id', editingProduct.id)
-    if (identityError) {
-      showToast('Không thể kiểm tra xung đột danh tính sản phẩm.', 'error')
-      return
-    }
-    const collision = (allProducts || []).find(product => (
-      (cleanCode &&
-        normalizeProductCode(product.product_code) === cleanCode &&
-        normalizeUnitKey(product.unit) === normalizeUnitKey(cleanUnit)) ||
-      (canonicalNameKey(product.product_name) === canonicalNameKey(cleanName) &&
-        normalizeUnitKey(product.unit) === normalizeUnitKey(cleanUnit))
-    ))
-    if (collision) {
-      showToast(`Danh tính này đang trùng với sản phẩm ${collision.product_code || collision.product_name}.`, 'error')
-      return
-    }
-    const sameSkuDifferentUnit = cleanCode && (allProducts || []).find(product =>
-      normalizeProductCode(product.product_code) === cleanCode &&
-      normalizeUnitKey(product.unit) !== normalizeUnitKey(cleanUnit)
-    )
-    if (sameSkuDifferentUnit && !window.confirm(`SKU ${cleanCode} cũng đang được dùng cho đơn vị ${sameSkuDifferentUnit.unit}. Bạn có chắc muốn tiếp tục?`)) return
+
     setSaving(true)
     try {
-      const { error: productError } = await supabase
+      const { data: allProducts, error: identityError } = await supabase
         .from('products')
-        .update({ product_code: cleanCode || null, product_name: cleanName, unit: cleanUnit })
-        .eq('id', editingProduct.id)
-      if (productError) throw productError
+        .select('id, product_code, product_name, unit, status')
+        .neq('id', editingProduct.id)
+      if (identityError) throw identityError
 
-      showToast('Cập nhật sản phẩm thành công!', 'success')
+      const collision = (allProducts || []).find(product => (
+        (cleanCode && normalizeProductCode(product.product_code) === cleanCode && normalizeUnitKey(product.unit) === normalizeUnitKey(cleanUnit)) ||
+        (canonicalNameKey(product.product_name) === canonicalNameKey(cleanName) && normalizeUnitKey(product.unit) === normalizeUnitKey(cleanUnit))
+      ))
+      if (collision) {
+        showToast(`Danh tính này đang trùng với sản phẩm ${collision.product_code || collision.product_name}.`, 'error')
+        return
+      }
+      const sameSkuDifferentUnit = cleanCode && (allProducts || []).find(product =>
+        normalizeProductCode(product.product_code) === cleanCode && normalizeUnitKey(product.unit) !== normalizeUnitKey(cleanUnit)
+      )
+      if (sameSkuDifferentUnit && !window.confirm(`SKU ${cleanCode} cũng đang được dùng cho đơn vị ${sameSkuDifferentUnit.unit}. Bạn có chắc muốn tiếp tục?`)) return
+
+      let update = filterByExactProductIdentity(
+        supabase.from('products').update({ product_code: cleanCode || null, product_name: cleanName, unit: cleanUnit }),
+        {
+          id: editingProduct.id,
+          product_code: editingProduct.original_product_code,
+          product_name: editingProduct.original_product_name,
+          unit: editingProduct.original_unit,
+          status: editingProduct.original_status,
+          group_key: editingProduct.original_group_key,
+        },
+      )
+      const { data, error } = await update.select('id').maybeSingle()
+      if (error) throw error
+      if (!data) {
+        showToast('Danh tính sản phẩm đã thay đổi ở phiên khác. Hãy tải lại danh mục rồi thử lại.', 'error')
+        return
+      }
+      showToast('Đã cập nhật danh tính sản phẩm.', 'success')
+      setIsEditModalOpen(false)
+      setEditingProduct(null)
+      fetchPriceBookFromSupabase()
+    } catch (error) {
+      console.error('Lỗi cập nhật danh tính:', error)
+      showToast('Không thể cập nhật danh tính sản phẩm.', 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleSaveEditProduct = async () => {
+    if (!editingProduct) return
+    if (editingProduct.mode === 'identity') return handleSaveIdentityEdit()
+    setSaving(true)
+    try {
+      let update = filterByExactProductIdentity(
+        supabase.from('products').update(buildDisplayNameUpdate(editingProduct.display_name)),
+        {
+          id: editingProduct.id,
+          product_code: editingProduct.original_product_code,
+          product_name: editingProduct.original_product_name,
+          unit: editingProduct.original_unit,
+          status: editingProduct.original_status,
+          group_key: editingProduct.original_group_key,
+        },
+      )
+      update = editingProduct.original_display_name == null
+        ? update.is('display_name', null)
+        : update.eq('display_name', editingProduct.original_display_name)
+      const { data, error: productError } = await update.select('id, display_name').maybeSingle()
+      if (productError) throw productError
+      if (!data) {
+        showToast('Tên hiển thị đã thay đổi ở phiên khác. Hãy tải lại danh mục rồi thử lại.', 'error')
+        return
+      }
+
+      showToast('Đã lưu tên hiển thị.', 'success')
       setIsEditModalOpen(false)
       setEditingProduct(null)
       fetchPriceBookFromSupabase(true)
@@ -584,7 +639,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                       >
                         {/* Tên */}
                         <td className="px-4 py-3.5 font-semibold text-slate-900 max-w-[240px]">
-                          <span className="line-clamp-2 leading-snug">{item.product_name || '—'}</span>
+                          <span className="line-clamp-2 leading-snug">{getProductDisplayName(item) || '—'}</span>
                         </td>
 
                         <td className="px-4 py-3.5 text-left font-mono text-xs font-semibold text-slate-600 whitespace-nowrap">
@@ -674,7 +729,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
 
                   <div className="flex items-start gap-2 px-4 pt-3">
                     <div className="min-w-0 flex-1">
-                      <div className="font-bold text-slate-900 text-sm leading-snug break-words">{item.product_name || '—'}</div>
+                      <div className="font-bold text-slate-900 text-sm leading-snug break-words">{getProductDisplayName(item) || '—'}</div>
                       {(item.product_code || item.unit) && (
                         <div className="mt-0.5 text-xs font-medium text-slate-500">
                           {[item.product_code, item.unit].filter(Boolean).join(' · ')}
@@ -686,7 +741,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                       <button
                         type="button"
                         onClick={() => handleEdit(item)}
-                        aria-label={`Sửa ${item.product_name || 'sản phẩm'}`}
+                        aria-label={`Sửa ${getProductDisplayName(item) || 'sản phẩm'}`}
                         title="Sửa"
                         className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white hover:text-[#1e3a5f]"
                       >
@@ -696,7 +751,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                         <button
                           type="button"
                           onClick={() => setHideTarget(item)}
-                          aria-label={`Ẩn ${item.product_name || 'sản phẩm'}`}
+                          aria-label={`Ẩn ${getProductDisplayName(item) || 'sản phẩm'}`}
                           title="Ẩn khỏi danh mục"
                           className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
                         >
@@ -819,7 +874,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
 
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <h3 className="text-base font-bold text-slate-900">Chỉnh sửa sản phẩm</h3>
+              <h3 className="text-base font-bold text-slate-900">{editingProduct.mode === 'identity' ? 'Chỉnh danh tính sản phẩm' : 'Chỉnh tên hiển thị'}</h3>
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
@@ -831,36 +886,52 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
 
             {/* Modal Body */}
             <div className="px-6 py-5 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Mã SKU</label>
-                <input
-                  type="text"
-                  value={editingProduct.product_code || ''}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, product_code: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 font-mono text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tên sản phẩm</label>
-                <input
-                  type="text"
-                  value={editingProduct.product_name}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, product_name: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Đơn vị tính</label>
-                <input
-                  type="text"
-                  value={editingProduct.unit}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, unit: e.target.value })}
-                  className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition"
-                />
-              </div>
-              <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
-                Giá chỉ được cập nhật từ hóa đơn để giữ đúng nguồn gốc và lịch sử giá.
-              </p>
+              {editingProduct.mode === 'display' ? (
+                <>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tên hiển thị</label>
+                    <input
+                      type="text"
+                      value={editingProduct.display_name}
+                      placeholder="Để trống để dùng tên gốc"
+                      onChange={(e) => setEditingProduct({ ...editingProduct, display_name: e.target.value })}
+                      className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition"
+                    />
+                  </div>
+                  <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-3 text-sm">
+                    <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">Tên gốc dùng để nhận diện hóa đơn</div>
+                    <div className="mt-1 break-words font-medium text-slate-800">{editingProduct.original_product_name || '—'}</div>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                      <span>SKU: {editingProduct.original_product_code || 'Không có'}</span>
+                      <span>ĐVT: {editingProduct.original_unit || '—'}</span>
+                    </div>
+                  </div>
+                  <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs leading-relaxed text-blue-700">
+                    Chế độ này chỉ cập nhật tên hiển thị. Để xóa tên hiển thị, hãy xóa nội dung ô này.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
+                    Chỉnh danh tính có thể ảnh hưởng đến việc đối chiếu hóa đơn. Tên hiển thị và lịch sử giá vẫn được giữ nguyên.
+                  </p>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Tên gốc dùng để nhận diện hóa đơn</label>
+                    <input type="text" value={editingProduct.product_name} onChange={(e) => setEditingProduct({ ...editingProduct, product_name: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Mã SKU</label>
+                    <input type="text" value={editingProduct.product_code || ''} onChange={(e) => setEditingProduct({ ...editingProduct, product_code: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 font-mono text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-1.5">Đơn vị tính</label>
+                    <input type="text" value={editingProduct.unit} onChange={(e) => setEditingProduct({ ...editingProduct, unit: e.target.value })} className="w-full px-3 py-2.5 rounded-lg border border-slate-200 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-[#1e3a5f]/20 focus:border-[#1e3a5f] transition" />
+                  </div>
+                </>
+              )}
+              <button type="button" onClick={() => setEditingProduct({ ...editingProduct, mode: editingProduct.mode === 'display' ? 'identity' : 'display' })} className="text-xs font-semibold text-[#1e3a5f] hover:underline">
+                {editingProduct.mode === 'display' ? 'Chỉnh SKU, tên gốc hoặc đơn vị tính…' : 'Quay lại chỉnh tên hiển thị'}
+              </button>
             </div>
 
             {/* Modal Footer */}
@@ -878,7 +949,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
                 disabled={saving}
                 className="px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-[#1e3a5f] hover:bg-[#16304f] transition shadow-sm disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {saving ? 'Đang lưu...' : 'Lưu thay đổi'}
+                {saving ? 'Đang lưu...' : editingProduct.mode === 'identity' ? 'Lưu danh tính' : 'Lưu tên hiển thị'}
               </button>
             </div>
           </div>
@@ -892,7 +963,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadVatSo
             <div className="px-6 py-5">
               <h3 className="text-base font-bold text-slate-900 mb-2">Ẩn sản phẩm khỏi danh mục?</h3>
               <p className="text-sm leading-relaxed text-slate-500">
-                <span className="font-semibold text-slate-800">{hideTarget.product_name}</span><br />
+                <span className="font-semibold text-slate-800">{getProductDisplayName(hideTarget)}</span><br />
                 Sản phẩm sẽ được ẩn khỏi danh sách tra cứu. Dữ liệu hóa đơn và lịch sử giá vẫn được giữ nguyên.
               </p>
             </div>

@@ -1,3 +1,5 @@
+import { isNonProductCatalogEntry, matchesNonProductCatalogName } from './nonProductCatalogEntries.js'
+
 export const PRODUCT_RESOLUTION = Object.freeze({
   MATCHED: 'MATCHED',
   AMBIGUOUS: 'AMBIGUOUS',
@@ -108,7 +110,12 @@ function ambiguous(reason, candidates = [], evidence = []) {
 
 export function resolveProduct(sourceItem, products = []) {
   const source = normalizeSourceProduct(sourceItem)
-  const activeProducts = products.filter(product => product?.id && product.status !== 'INACTIVE')
+  if (matchesNonProductCatalogName(source.candidateName) || matchesNonProductCatalogName(source.sourceDescription)) {
+    return ambiguous('NON_PRODUCT_CATALOG_ENTRY', [], ['NON_PRODUCT_CATALOG_ENTRY'])
+  }
+  const activeProducts = products.filter(product => (
+    product?.id && product.status !== 'INACTIVE' && !isNonProductCatalogEntry(product)
+  ))
 
   if (sourceItem?._resolved_product_id) {
     const selected = activeProducts.find(product => product.id === sourceItem._resolved_product_id)

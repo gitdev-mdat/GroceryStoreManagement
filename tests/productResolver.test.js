@@ -204,3 +204,54 @@ test('a new item without enough evidence requires confirmation', () => {
   assert.equal(result.status, PRODUCT_RESOLUTION.AMBIGUOUS)
   assert.equal(result.reason, 'INSUFFICIENT_NEW_PRODUCT_EVIDENCE')
 })
+
+test('adding a display name leaves SKU and canonical-name resolution on the same product ID', () => {
+  const identity = catalog.find(product => product.id === CREAMER_ID)
+  const withDisplayName = { ...identity, display_name: 'Kem đặc Ngôi Sao Phương Nam xanh biển 1,284g' }
+  const sourceBySku = source({ product_code: identity.product_code, item_name: 'SUPPLIER CREAMER DESCRIPTION', unit: identity.unit })
+  const sourceByName = source({ product_code: '', item_name: identity.product_name, unit: identity.unit })
+
+  for (const invoiceLine of [sourceBySku, sourceByName]) {
+    const before = resolveProduct(invoiceLine, [identity])
+    const after = resolveProduct(invoiceLine, [withDisplayName])
+    assert.equal(before.product?.id, CREAMER_ID)
+    assert.equal(after.product?.id, before.product?.id)
+  }
+})
+
+test('accounting and sales-accumulation catalog rows are never checkout product candidates', () => {
+  const nonProducts = [
+    {
+      id: '497938de-54a0-4841-9971-1621648490ab',
+      product_code: null,
+      product_name: 'Sản phẩm NDFC (trừ HN o, bn25, MAYO simply, meizan): 5t/2%, 10t/3% chiết khấu',
+      unit: 'VND',
+      status: 'ACTIVE',
+    },
+    {
+      id: 'b592bcd8-892e-4a9f-b0b7-113d30767262',
+      product_code: null,
+      product_name: 'Chiết khấu thương mại sữa đậu nành + VOUCHER',
+      unit: '',
+      status: 'ACTIVE',
+    },
+    {
+      id: '213b75fa-2d10-44dc-8070-a23b33915795',
+      product_code: null,
+      product_name: 'Tích lũy doanh số - KC (Kỳ trước)',
+      unit: 'Kỳ',
+      status: 'ACTIVE',
+    },
+  ]
+
+  for (const product of nonProducts) {
+    const result = resolveProduct({
+      product_code: 'INVOICE-LINE-CODE',
+      item_name: product.product_name,
+      unit: product.unit,
+    }, nonProducts)
+    assert.equal(result.status, PRODUCT_RESOLUTION.AMBIGUOUS)
+    assert.equal(result.reason, 'NON_PRODUCT_CATALOG_ENTRY')
+    assert.deepEqual(result.candidates, [])
+  }
+})

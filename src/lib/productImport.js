@@ -1,4 +1,5 @@
 import { PRODUCT_RESOLUTION, preflightProductItems, resolveProduct } from './productResolver.js'
+import { isNonProductCatalogEntry } from './nonProductCatalogEntries.js'
 
 export function createSupabaseProductRepository(client) {
   return {
@@ -8,7 +9,7 @@ export function createSupabaseProductRepository(client) {
         .select('id, product_code, product_name, unit, status, group_key')
         .eq('status', 'ACTIVE')
       if (error) throw error
-      return data || []
+      return (data || []).filter(product => !isNonProductCatalogEntry(product))
     },
 
     async insertProduct(product) {

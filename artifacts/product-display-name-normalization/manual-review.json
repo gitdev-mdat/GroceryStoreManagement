@@ -2,25 +2,80 @@
   "products_inspected": 653,
   "rows": [
     {
+      "product_id": "086dd9e1-2847-46d6-a35b-6a12f9446701",
+      "sku": null,
+      "original_product_name": "CCBB kẹo mút GUM tuổi 24x36gx12g+sticker",
+      "unit": "Gói",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã CCBB và cụm OCR 'GUM tuổi' không xác định được thương hiệu/biến thể; quy cách 12g chưa đủ để chốt tên tự nhiên.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "09bb0838-c10e-46ee-ba7d-3fb0eb906fde",
+      "sku": null,
+      "original_product_name": "Kđòa CC STAR BELI 1M 1hộpx80g",
+      "unit": "Hộp",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Không tìm được nguồn xác nhận tên kẹo/nhãn hiệu từ chuỗi OCR 'Kđòa CC STAR BELI'; không tự giải mã hoặc gán hương vị.",
+      "product_status": "ACTIVE"
+    },
+    {
       "product_id": "26914f5a-82ee-4f36-8b22-c59751af0dd6",
       "sku": null,
       "original_product_name": "Cck-dầu hướng dương VANI 14hộpx1.2dâyx80g",
       "unit": "Hộp",
-      "category": "Condiments",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
       "product_status": "ACTIVE"
     },
     {
+      "product_id": "45c97a4a-a671-4db2-bb9c-21e320158a3b",
+      "sku": null,
+      "original_product_name": "Thạch T hộp KQ 910gr/gói X 08 gói /thùng)",
+      "unit": "Thùng",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "T-Hợp/KQ trong nhãn catalog chưa giải nghĩa được; không có nguồn đối chiếu đáng tin để chốt loại thạch và biến thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "4dee8fc4-af26-4693-972f-952ab72446bf",
+      "sku": null,
+      "original_product_name": "24d/10x6g/24g KDHITC",
+      "unit": "Dây",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã hàng và quy cách chưa xác định được tên kẹo/biến thể đáng tin cậy; không tự giải mã các chữ viết tắt.",
+      "product_status": "INACTIVE"
+    },
+    {
       "product_id": "5443c66a-188e-4240-b081-80b0fca66ad8",
       "sku": null,
       "original_product_name": "Cck-dò hộp tỷ cặp VANI 14hộpx1.2dâyx80g",
       "unit": "Hộp",
-      "category": "Other grocery products",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "636adc1e-3aa0-43be-a039-9540b6829a6e",
+      "sku": null,
+      "original_product_name": "Bánh TNS PM wc_32g_3y26",
+      "unit": "Gói",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Nguồn chỉ xác nhận một mặt hàng tên TNS PM 32g; không giải nghĩa được PM/WC để chốt vị hoặc dạng bánh.",
       "product_status": "ACTIVE"
     },
     {
@@ -28,7 +83,7 @@
       "sku": null,
       "original_product_name": "CC k.dẻo SUA bơ (m) 14 hộp/50 thanh/8.4g",
       "unit": "Hộp",
-      "category": "Milk and dairy",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
@@ -39,10 +94,21 @@
       "sku": null,
       "original_product_name": "MT NANO xoài mật lạnh 12KHAY X 6/10g",
       "unit": "Khay",
-      "category": "Other grocery products",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "6a6bde26-9b47-49c1-b488-acff3f08c9f9",
+      "sku": null,
+      "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thùng",
+      "unit": "Thùng",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "T-Hợp/KQ trong nhãn catalog chưa giải nghĩa được; không có nguồn đối chiếu đáng tin để chốt loại thạch và biến thể.",
       "product_status": "ACTIVE"
     },
     {
@@ -61,21 +127,10 @@
       "sku": null,
       "original_product_name": "CC k.dẻo SUA bơ (m) 14d/12d/8x0.5g túi",
       "unit": "Hộp",
-      "category": "Milk and dairy",
-      "research_source": null,
-      "confidence": "LOW",
-      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
-      "product_status": "ACTIVE"
-    },
-    {
-      "product_id": "76590249-b50d-4e1c-8eec-5576685d2683",
-      "sku": null,
-      "original_product_name": "AL jelly-votksthái kđhtc 24D40GX6X24G",
-      "unit": "Dây",
       "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
-      "reason": "Tên dòng AL và biến thể còn lỗi gõ/viết tắt, chưa tìm được sản phẩm khớp chính xác để chuẩn hóa an toàn.",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
       "product_status": "ACTIVE"
     },
     {
@@ -83,10 +138,32 @@
       "sku": null,
       "original_product_name": "MT NANO dừa hạt 12KHAY X 6/10g",
       "unit": "Khay",
-      "category": "Other grocery products",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "80eb92da-f90a-405b-b19c-fb69a8084bdb",
+      "sku": null,
+      "original_product_name": "Bánh CSTS MELON 23.5g_12p_5y26",
+      "unit": "Hộp",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "CSTS/Melon trong nhãn nội bộ không tìm được nguồn đủ tin cậy để xác định tên thương mại hoặc vị; chỉ rõ khối lượng 23,5g.",
+      "product_status": "ACTIVE"
+    },
+    {
+      "product_id": "9cdae141-a083-4393-b31c-f29458a030f2",
+      "sku": null,
+      "original_product_name": "CCKB kẹo mút GUM thỏi 24x36gx12g-sticker",
+      "unit": "Gói",
+      "category": "Snacks and confectionery",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Mã CCKB và cách ghi 'GUM thỏi' không đủ căn cứ để xác nhận loại kẹo/nhãn hiệu và quy cách bán.",
       "product_status": "ACTIVE"
     },
     {
@@ -101,14 +178,14 @@
       "product_status": "INACTIVE"
     },
     {
-      "product_id": "b3e88bc4-f58a-46c6-8194-7f416fee4bf0",
+      "product_id": "c523f52f-5d14-4cea-9191-d3b398db11b3",
       "sku": null,
-      "original_product_name": "XXTT hạt điều dương HOA gói 175G",
-      "unit": "Thùng",
+      "original_product_name": "Kẹo mút al-starcinnamon 20hộpx36g X 1KG",
+      "unit": "Túi",
       "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
-      "reason": "Mã XXTT đứng trước nhiều nhóm hàng khác nhau (xúc xích, hạt điều); chưa xác định đây là tên dòng hay mã nhà cung cấp cho SKU này.",
+      "reason": "Tên “Star Cinnamon” và quy cách 20 hộp x 36g x 1kg chưa khớp được với sản phẩm Alpenliebe có nguồn xác nhận; chưa rõ đơn vị bán lẻ túi là gói 1kg hay hộp.",
       "product_status": "ACTIVE"
     },
     {
@@ -116,7 +193,7 @@
       "sku": null,
       "original_product_name": "Cck-dò snurbeli-24dâyx10gx24g",
       "unit": "Dây",
-      "category": "Other grocery products",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
@@ -134,36 +211,36 @@
       "product_status": "ACTIVE"
     },
     {
+      "product_id": "da66805d-e1fa-46af-8988-659048442558",
+      "sku": null,
+      "original_product_name": "Nước mắm GAO LEN MEN 400ML8",
+      "unit": "Thùng",
+      "category": "Condiments",
+      "research_source": null,
+      "confidence": "LOW",
+      "reason": "Nhãn ghi 'nước mắm gạo lên men' nhưng kết quả tra cứu công khai khớp sản phẩm giấm gạo lên men 400ml. Chưa đủ căn cứ để phân biệt OCR sai loại hàng hay sản phẩm khác.",
+      "product_status": "ACTIVE"
+    },
+    {
       "product_id": "e033bcc1-c3a9-4970-98f6-e5619047782e",
       "sku": null,
       "original_product_name": "Cck-dò START BELI 1M 1hộpx1.2dâyx80g",
       "unit": "Túi",
-      "category": "Other grocery products",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
       "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
       "product_status": "ACTIVE"
     },
     {
-      "product_id": "e87d7b40-e4f7-4715-acbe-833c0bf38c62",
+      "product_id": "e7e0fd22-123e-42fb-b30a-29c5f2b11865",
       "sku": null,
-      "original_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN (kg) khuyến mãi 1CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
-      "unit": "Gói",
-      "category": "Condiments",
+      "original_product_name": "CC kẹo SUABEARBIT 24d/8x10x6g/24g",
+      "unit": "Hộp",
+      "category": "Snacks and confectionery",
       "research_source": null,
       "confidence": "LOW",
-      "reason": "Tên nguồn gộp hàng chính với quà/khuyến mãi; cần xác nhận thành phần SKU và quy cách trước khi đặt tên ngắn.",
-      "product_status": "ACTIVE"
-    },
-    {
-      "product_id": "f70e5307-d544-4ed2-8aea-48260474f71d",
-      "sku": null,
-      "original_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN khuyến mãi 2CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
-      "unit": "Gói",
-      "category": "Condiments",
-      "research_source": null,
-      "confidence": "LOW",
-      "reason": "Tên nguồn gộp hàng chính với quà/khuyến mãi; cần xác nhận thành phần SKU và quy cách trước khi đặt tên ngắn.",
+      "reason": "Tên thương hiệu/biến thể và quy cách chưa được nguồn đáng tin cậy xác nhận; cần kiểm tra bao bì trước khi chuẩn hóa.",
       "product_status": "ACTIVE"
     }
   ]

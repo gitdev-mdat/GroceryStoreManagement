@@ -5,7 +5,10 @@ import {
   buildDisplayNameManifest,
   categorizeProduct,
   fetchAllCatalogProducts,
+  hasSameDisplayNameIdentity,
+  manifestIdentity,
 } from '../src/lib/displayNameNormalization.js'
+import { filterByExactProductIdentity } from '../src/lib/productIdentityGuard.js'
 
 test('manifest keeps verified proposals ready, reports display-name collisions, and preserves manual names', () => {
   const products = [
@@ -34,7 +37,49 @@ test('manifest keeps verified proposals ready, reports display-name collisions, 
   assert.equal(byId.get('p2').product_status, 'INACTIVE')
   assert.deepEqual(DISPLAY_NAME_WRITE_ALLOWLIST, ['display_name'])
   assert.equal(rows.every(row => 'unit' in row), true)
+  assert.equal(rows.every(row => 'group_key' in row), true)
   assert.equal(rows.some(row => 'price' in row || 'purchase_price' in row), false)
+})
+
+test('manifest identity guards require exact SKU, source name, unit, status, and group', () => {
+  const expected = manifestIdentity({
+    product_id: 'p1',
+    sku: 'SKU-1',
+    original_product_name: 'Original name',
+    unit: 'Chai',
+    product_status: 'ACTIVE',
+    group_key: 'Beverages',
+  })
+  const product = { ...expected }
+
+  assert.equal(hasSameDisplayNameIdentity(product, expected), true)
+  for (const field of ['id', 'product_code', 'product_name', 'unit', 'status', 'group_key']) {
+    const changed = { ...product, [field]: `${product[field]}-changed` }
+    assert.equal(hasSameDisplayNameIdentity(changed, expected), false, `${field} mismatch must block writes`)
+  }
+  assert.equal(hasSameDisplayNameIdentity(product, { ...expected, group_key: undefined }), false)
+})
+
+test('identity-filtered updates constrain every identifier and use IS NULL for nullable identifiers', () => {
+  const applied = []
+  const query = {
+    eq(field, value) { applied.push(['eq', field, value]); return query },
+    is(field, value) { applied.push(['is', field, value]); return query },
+  }
+  const filtered = filterByExactProductIdentity(query, {
+    id: 'p1', product_code: null, product_name: 'Original', unit: 'Chai', status: 'ACTIVE', group_key: null,
+  })
+
+  assert.equal(filtered, query)
+  assert.deepEqual(applied, [
+    ['eq', 'id', 'p1'],
+    ['is', 'product_code', null],
+    ['eq', 'product_name', 'Original'],
+    ['eq', 'unit', 'Chai'],
+    ['eq', 'status', 'ACTIVE'],
+    ['is', 'group_key', null],
+  ])
+  assert.throws(() => filterByExactProductIdentity(query, { id: 'p1' }), /product_code/)
 })
 
 test('manifest reports exact name and unit duplicates without blocking display-name suggestions', () => {

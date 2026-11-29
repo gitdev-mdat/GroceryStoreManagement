@@ -1,0 +1,2324 @@
+{
+  "version": 1,
+  "review_note": "Name-based overrides are applied only when the exact source product_name matches. Duplicate product IDs remain separate rows.",
+  "recommendations": [
+    {
+      "expected_product_name": "Tích lũy doanh số - KC (Kỳ trước)",
+      "proposed_display_name": null,
+      "method": "non_product",
+      "decision": "NON_PRODUCT",
+      "category": "Non-product accounting entry",
+      "confidence": "HIGH",
+      "reason": "Dòng tích lũy doanh số, đơn vị tính là kỳ, không phải hàng bán lẻ. Giữ nguyên bản ghi; loại khỏi ứng viên đối chiếu hóa đơn/camera."
+    },
+    {
+      "expected_product_name": "NY SANEST thùng xuân S001K30 190ML",
+      "proposed_display_name": "Nước yến Sanest có đường thùng Xuân 30 lon x 190ml",
+      "research_source": "https://yensaokhanhhoasanest.com.vn/products/index/nuoc-yen-sao-khanh-hoa-sanest-co-duong-dong-lon",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Trang Sanest xác nhận mã S001K30 là nước yến có đường 30 lon x 190ml; giữ chi tiết thùng Xuân có trong catalog."
+    },
+    {
+      "expected_product_name": "NY SANEST lọ trẻ EM S161",
+      "proposed_display_name": "Nước yến Sanest Kids lọ 62ml",
+      "research_source": "https://yensaokhanhhoasanest.com.vn/products/index/nuoc-yen-sao-khanh-hoa-sanest-kids",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Trang chính hãng ghi mã S161 là nước yến Sanest dành cho trẻ em, lọ 62ml."
+    },
+    {
+      "expected_product_name": "Bún giò HEO 65GRX30 nđ (m)",
+      "proposed_display_name": "Bún giò heo 65g x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Loại bún, vị giò heo, khối lượng 65g và quy cách thùng 30 gói đã có trong nhãn catalog. Bỏ phần mã nội bộ không rõ nghĩa; không gán thương hiệu khi nguồn không ghi."
+    },
+    {
+      "expected_product_name": "Bún bò huế 65GRX30 nđ (m)",
+      "proposed_display_name": "Bún bò Huế 65g x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Loại bún, vị bò Huế, khối lượng 65g và quy cách thùng 30 gói đã có trong nhãn catalog. Bỏ phần mã nội bộ không rõ nghĩa; không gán thương hiệu khi nguồn không ghi."
+    },
+    {
+      "expected_product_name": "Phở CHAY RAU nấm 65GRX30 nđ (mcpp)",
+      "proposed_display_name": "Phở chay rau nấm 65g x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Loại phở, biến thể chay rau nấm, khối lượng 65g và quy cách 30 gói có trong catalog. Bỏ mã vật liệu/nhà cung cấp ở cuối tên."
+    },
+    {
+      "expected_product_name": "Bún riêu CUA 80GRX30 nđ (m)",
+      "proposed_display_name": "Bún riêu cua 80g x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Loại bún, vị riêu cua, khối lượng 80g và quy cách 30 gói đã có trong catalog. Bỏ mã nội bộ cuối tên."
+    },
+    {
+      "expected_product_name": "Mì xào tương đen KHAY 90GRX18 nđ (km60)",
+      "proposed_display_name": "Mì xào tương đen Vifon khay 90g x 18 khay",
+      "research_source": "https://vifon.com.vn/vnt_upload/safety/HSTCB-Mi-co-goi-s%E1%BB%91t-mi-xao-t%C6%B0%C6%A1ng-%C4%91en-khay-90g-ky-ngay-29.05.2023.pdf; https://nppsenviet.com/products/mi-xao-tuong-den-vifon-90g-x-18-khay-th-h22988",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Hồ sơ công bố của Vifon xác nhận mì xào tương đen khay 90g; nhà phân phối xác nhận quy cách thùng 18 khay."
+    },
+    {
+      "expected_product_name": "Mì lẩu thái hương vị tôm 30",
+      "proposed_display_name": "Mì Lẩu Thái Acecook vị tôm",
+      "research_source": "https://acecookvietnam.vn/go-global/product/mi-lau-thai/",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Trang Acecook xác nhận dòng Mì Lẩu Thái vị tôm và quy cách 30 gói/thùng. Catalog không ghi trọng lượng từng gói nên không thêm số gram."
+    },
+    {
+      "expected_product_name": "Đồ uống COKE 235ML 24 SC CARTON ENTRY",
+      "proposed_display_name": "Nước ngọt Coca-Cola lon 235ml x 24",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên gốc nêu rõ Coke, lon, dung tích 235ml và 24 đơn vị; chuẩn hóa thương hiệu và bỏ ghi chú nhập thùng."
+    },
+    {
+      "expected_product_name": "Đồ uống COKE 250ML 4X6 PET CARTON UTC",
+      "proposed_display_name": "Nước ngọt Coca-Cola chai PET 250ml x 24",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên gốc nêu rõ Coke, chai PET 250ml và lốc/thùng 4 x 6. Bỏ mã giao nhận UTC."
+    },
+    {
+      "expected_product_name": "Đồ uống COKE 320ML 4X6 SLEEK CAN SF SAC",
+      "proposed_display_name": "Nước ngọt Coca-Cola lon Sleek 320ml x 24",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên gốc nêu rõ Coke, lon Sleek 320ml và quy cách 4 x 6. Bỏ mã giao nhận."
+    },
+    {
+      "expected_product_name": "Đồ uống FANTA CREAM 250ML P12 PET SF UTC",
+      "proposed_display_name": "Nước ngọt Fanta Cream chai PET 250ml x 12",
+      "research_source": "https://tahomart.com/do-uong-fanta-cream-250ml-12-chai",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán lẻ khớp Fanta Cream chai 250ml, quy cách 12 chai. Bỏ mã vận chuyển và đóng gói nội bộ."
+    },
+    {
+      "expected_product_name": "Bánh TAYOX trmuối 28G",
+      "proposed_display_name": "Snack khoai tây TAYO! X vị trứng muối 28g",
+      "research_source": "https://orion.vn/san-pham/san-pham/banh-snack-khoai-tay-tayo-x-vi-trung-muoi/",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Trang Orion xác nhận TayoX là snack khoai tây vị trứng muối 28g. Mã OCR trmuối được giải nghĩa theo nhãn sản phẩm."
+    },
+    {
+      "expected_product_name": "Bánh TAYOX táo ngọt28g",
+      "proposed_display_name": "Snack TayoX vị táo ngọt 28g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Loại snack, thương hiệu TayoX, vị táo ngọt và khối lượng 28g đều được ghi trực tiếp trên catalog; chỉ sửa cách viết và khoảng trắng."
+    },
+    {
+      "expected_product_name": "Bánh CCHIP CAY 35G",
+      "proposed_display_name": "Bánh snack CChip vị cay 35g",
+      "research_source": "https://0945865331.taphoa.so/home",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Danh mục cửa hàng khớp tên Bánh CChip Cay 35g; bổ sung loại snack theo nhóm sản phẩm, giữ vị và khối lượng trong catalog."
+    },
+    {
+      "expected_product_name": "Bánh CCHIP BO 35G",
+      "proposed_display_name": "Bánh snack CChip vị bơ 35g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nhãn catalog ghi rõ loại bánh CChip, vị bơ và 35g; chuẩn hóa viết tắt/viết hoa."
+    },
+    {
+      "expected_product_name": "Bánh JUNGLE BOY CHOCO 40G",
+      "proposed_display_name": "Bánh khủng long Jungle Boy vị socola lúa mạch 40g",
+      "research_source": "https://www.lottemart.vn/vi-dda/product/banh-khung-long-jungle-boy-vi-socola-lua-mach-40g-8936036027853-p12401",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nhà bán lẻ xác nhận Jungle Boy là bánh hình khủng long vị socola lúa mạch 40g."
+    },
+    {
+      "expected_product_name": "Bánh MBOY 35G",
+      "proposed_display_name": "Bánh Marine Boy 35g",
+      "research_source": "https://shopthuyanh.com/banh-marine-boy-vi-rong-bien-35g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Tên viết tắt MBOY được xác nhận là Marine Boy; nguồn catalog không nêu vị nên không bổ sung hương vị."
+    },
+    {
+      "expected_product_name": "Bánh miboytáo 35G",
+      "proposed_display_name": "Bánh Marine Boy vị táo 35g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi rõ Marine Boy dạng rút gọn, vị táo và khối lượng 35g; chuẩn hóa tên và khoảng trắng."
+    },
+    {
+      "expected_product_name": "Bánh SWING gà WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị gà 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Swing thuộc dòng snack khoai tây; vị gà và 31g theo catalog. Bỏ mã chiến dịch cuối tên."
+    },
+    {
+      "expected_product_name": "Bánh SWING bò WC 31g_3y26_100p",
+      "proposed_display_name": "Snack khoai tây Swing vị bò 31g",
+      "research_source": "https://orion.vn/tin-tuc/thong-tin-san-pham/snack-ostar-tu-orion-vina-snack-khoai-tay-que-huong/",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Orion xác nhận Swing thuộc dòng snack khoai tây; vị bò và 31g theo catalog. Bỏ mã chiến dịch cuối tên."
+    },
+    {
+      "expected_product_name": "SLIDE BARBECUE 90G X 14 LON",
+      "proposed_display_name": "Snack khoai tây Slide vị thịt nướng 90g",
+      "research_source": "https://www.lottemart.vn/kr-wle/product/khoai-tay-chien-slide-barbecue-90g-8934680011983-p35557",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Lotte Mart xác nhận Slide BBQ là snack khoai tây 90g; 14 lon là quy cách thùng, không phải biến thể bán lẻ."
+    },
+    {
+      "expected_product_name": "SLIDE CHEESE 90G X 14 LON",
+      "proposed_display_name": "Snack khoai tây Slide vị phô mai 90g",
+      "research_source": "https://www.aeon.com.vn/wp-content/uploads/2025/06/xt-4.pdf",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Tài liệu AEON ghi Slide snack khoai tây 90g các loại; vị phô mai có trong catalog. Số 14 là quy cách thùng."
+    },
+    {
+      "expected_product_name": "SLIDE HOT & SPICY 90G X 14 LON",
+      "proposed_display_name": "Snack khoai tây Slide vị cay 90g",
+      "research_source": "https://banhkinhdo.vn/catalogue-qua-tet-kinh-do-2025.pdf",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Danh mục sản phẩm Kinh Đô xác nhận Slide có vị Hot & Spicy và quy cách 90g; số 14 là quy cách thùng."
+    },
+    {
+      "expected_product_name": "SLIDE CREAM ONION 90G X 14 LON",
+      "proposed_display_name": "Snack khoai tây Slide vị kem chua và hành 90g",
+      "research_source": "https://banhkinhdo.vn/catalogue-qua-tet-kinh-do-2025.pdf",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Danh mục sản phẩm Kinh Đô xác nhận Slide có vị kem chua và hành; catalog ghi 90g."
+    },
+    {
+      "expected_product_name": "NY SANEST lọ",
+      "proposed_display_name": "Nước yến Sanest lọ",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên gốc ghi rõ thương hiệu Sanest và dạng lọ; không thêm dung tích chưa có trong catalog."
+    },
+    {
+      "expected_product_name": "NY SANEST LON",
+      "proposed_display_name": "Nước yến Sanest lon",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên gốc ghi rõ thương hiệu Sanest và dạng lon; không thêm dung tích chưa có trong catalog."
+    },
+    {
+      "expected_product_name": "Bánh CUSTAS 06P",
+      "proposed_display_name": "Bánh bông lan Custas 6 cái",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Custas là dòng bánh bông lan nhân kem; 06P là 6 cái theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "Bánh CUSTAS 12P",
+      "proposed_display_name": "Bánh bông lan Custas 12 cái",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Custas là dòng bánh bông lan nhân kem; 12P là 12 cái theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "XMEN DG WOOD SACH GAU 610G",
+      "proposed_display_name": "Dầu gội X-Men hương gỗ sạch gàu 610g",
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Tên gốc nêu rõ dầu gội X-Men, hương gỗ, sạch gàu và 610g; mở rộng chữ viết tắt DG."
+    },
+    {
+      "expected_product_name": "Hảo hảo mì CHAY 30",
+      "proposed_display_name": "Mì Hảo Hảo vị chay",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu, loại hàng và biến thể chay theo catalog; đơn vị bán đã được ghi ở cột riêng."
+    },
+    {
+      "expected_product_name": "Hảo hảo mì sườn 30",
+      "proposed_display_name": "Mì Hảo Hảo vị sườn",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu, loại hàng và vị sườn theo catalog; đơn vị bán đã được ghi ở cột riêng."
+    },
+    {
+      "expected_product_name": "Hảo hảo tôm CHUA CAY (gói)",
+      "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Nhãn gốc ghi mì Hảo Hảo vị tôm chua cay; bỏ cách ghi đơn vị trùng với cột đơn vị bán."
+    },
+    {
+      "expected_product_name": "Mì gấu đỏ 30 gói CHAY SP",
+      "proposed_display_name": "Mì Gấu Đỏ vị chay x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu và vị chay; giữ quy cách 30 gói, bỏ mã nội bộ SP."
+    },
+    {
+      "expected_product_name": "Mì Gấu Đỏ 30 gói Chay RN",
+      "proposed_display_name": "Mì Gấu Đỏ vị chay x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu và vị chay; giữ quy cách 30 gói, bỏ mã nội bộ RN."
+    },
+    {
+      "expected_product_name": "Mì gấu đỏ 30 gói tôm CC",
+      "proposed_display_name": "Mì Gấu Đỏ vị tôm x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu và vị tôm; giữ quy cách 30 gói, bỏ mã nội bộ CC."
+    },
+    {
+      "expected_product_name": "Mì gấu đỏ 30 gói gà SP",
+      "proposed_display_name": "Mì Gấu Đỏ vị gà x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu và vị gà; giữ quy cách 30 gói, bỏ mã nội bộ SP."
+    },
+    {
+      "expected_product_name": "Mì Gấu Đỏ 30 gói tôm gà",
+      "proposed_display_name": "Mì Gấu Đỏ vị tôm gà x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu và vị tôm gà; giữ quy cách 30 gói."
+    },
+    {
+      "expected_product_name": "Mì KOKOMI tôm CHUA CAY 33 gói X 65GR",
+      "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Mì KOKOMI tôm CHUA CAY 33gói X 65GR",
+      "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Mì Kokomi Tôm chua cay 30gói x 65gr",
+      "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "KINH đô bánh mì tươi O DAI SOCOLA 80GR X 50G",
+      "proposed_display_name": "Bánh mì tươi Kinh Đô ổ dài socola 80g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa thương hiệu, loại bánh, vị socola và trọng lượng; bỏ số lượng bao thùng."
+    },
+    {
+      "expected_product_name": "NUI trắng ngắn THANH đại (10kg/bao)",
+      "proposed_display_name": "Nui trắng ngắn Thanh Đại 10kg/bao",
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Tên gốc đã ghi rõ loại nui, nhãn Thanh Đại và quy cách 10kg/bao; chỉ chuẩn hóa viết hoa, dấu câu."
+    },
+    {
+      "expected_product_name": "COSY BANH QUY MARIE 408GX12 GOI",
+      "proposed_display_name": "Bánh quy Marie Cosy 408g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "COSY BANHQUE CHOCO 117.6GX24 GOI",
+      "proposed_display_name": "Bánh quế Cosy vị socola 117,6g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa loại bánh quế, nhãn Cosy, vị socola và trọng lượng mỗi gói; bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "COSY QUE TC 117.6grx24g(dauxoaiduacho)",
+      "proposed_display_name": "Bánh quế Cosy thập cẩm 117,6g",
+      "research_source": "https://minhcaumart.vn/san-pham/tim-ket-qua.html?hcb=1&keyword=B%C3%A1nh+cosy&location=-1&n955795=v904115&start=0&zardata-src=30&zarsrc=30",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán lẻ xác nhận Cosy Quế TC là bánh quế; TC là thập cẩm, catalog ghi hỗn hợp dâu, xoài, dứa và chocolate. Giữ tên vị ngắn gọn, không lặp quy cách thùng."
+    },
+    {
+      "expected_product_name": "Thực phẩm dinh dưỡng y học: Ensure Gold 237ml",
+      "proposed_display_name": "Ensure Gold 237ml",
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Giữ thương hiệu, dòng Gold và thể tích; bỏ mô tả hành chính 'thực phẩm dinh dưỡng y học' khỏi nhãn ngắn."
+    },
+    {
+      "expected_product_name": "Nước Tương Thanh Vị 500ml",
+      "proposed_display_name": "Nước tương Thanh Vị 500ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa tên riêng Thanh Vị, loại hàng và thể tích theo catalog."
+    },
+    {
+      "expected_product_name": "Nước tương THANH vị 500ML",
+      "proposed_display_name": "Nước tương Thanh Vị 500ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Chuẩn hóa tên riêng Thanh Vị, loại hàng và thể tích theo catalog."
+    },
+    {
+      "expected_product_name": "NUVI sữa CHUA uống dâu hộp 180ML",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu 180ml",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog.",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach"
+    },
+    {
+      "expected_product_name": "NUVI sữa CHUA uống dầu hộp 110ML",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog.",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach"
+    },
+    {
+      "expected_product_name": "NUVI sữa CHUA uống dầu có thạch hộp 170ML",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 170ml",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dầu là lỗi gõ của dâu trong tên gốc; giữ loại, vị, thạch và thể tích đã ghi."
+    },
+    {
+      "expected_product_name": "Nước tăng lực WAKE UP 247 AMAZON 4BL X 6LON X 245ML",
+      "proposed_display_name": "Nước tăng lực Wake-Up 247 vị Amazon 245ml",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Lon; 4 lốc x 6 lon là quy cách thùng ngoài."
+    },
+    {
+      "expected_product_name": "Bánh xốp sôcôla SUPERSTAR - BOX 10 X 375G (30x12.5g) (normal)",
+      "proposed_display_name": "Bánh xốp Superstar socola 375g (30 x 12,5g)",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Giữ loại bánh, thương hiệu, vị và quy cách bên trong; bỏ ghi chú kho normal."
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT GRAPE DISP 12X12X1.75G",
+      "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối xác nhận Mentos Grape Disp; catalog ghi khối lượng không rõ nên không gắn trọng lượng vào tên.",
+      "research_source": "https://nppsenviet.com/products/keo-ngam-mentos"
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT PEACH DISP 12X12X1.75G",
+      "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối xác nhận Mentos Peach Disp; bỏ khối lượng không thống nhất giữa catalog và nguồn.",
+      "research_source": "https://www.nhaphanphoibanhkeohochiminh.vn/keo-ngam-mt-peach-disp-12x12x175g"
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT PEACH DISP 12X1.7G-5G",
+      "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối xác nhận Mentos Peach Disp; bỏ hai khối lượng mâu thuẫn trong catalog.",
+      "research_source": "https://www.nhaphanphoibanhkeohochiminh.vn/keo-ngam-mt-peach-disp-12x12x175g"
+    },
+    {
+      "expected_product_name": "Nước mắm GAO LEN MEN 400ML8",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Condiments",
+      "confidence": "LOW",
+      "reason": "Nhãn ghi 'nước mắm gạo lên men' nhưng kết quả tra cứu công khai khớp sản phẩm giấm gạo lên men 400ml. Chưa đủ căn cứ để phân biệt OCR sai loại hàng hay sản phẩm khác.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Kđòa CC STAR BELI 1M 1hộpx80g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Không tìm được nguồn xác nhận tên kẹo/nhãn hiệu từ chuỗi OCR 'Kđòa CC STAR BELI'; không tự giải mã hoặc gán hương vị.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "CCBB kẹo mút GUM tuổi 24x36gx12g+sticker",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Mã CCBB và cụm OCR 'GUM tuổi' không xác định được thương hiệu/biến thể; quy cách 12g chưa đủ để chốt tên tự nhiên.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "CCKB kẹo mút GUM thỏi 24x36gx12g-sticker",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Mã CCKB và cách ghi 'GUM thỏi' không đủ căn cứ để xác nhận loại kẹo/nhãn hiệu và quy cách bán.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Thạch T hộp KQ 910gr/gói X 08 gói /thùng)",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "T-Hợp/KQ trong nhãn catalog chưa giải nghĩa được; không có nguồn đối chiếu đáng tin để chốt loại thạch và biến thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thùng",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "T-Hợp/KQ trong nhãn catalog chưa giải nghĩa được; không có nguồn đối chiếu đáng tin để chốt loại thạch và biến thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Lẩu thái 280GR X 24",
+      "proposed_display_name": "Gia vị lẩu Thái Cholimex chai 280g",
+      "research_source": "https://aeoneshop.com/product/9685/gia-vi-lau-thai; https://cholimexfood.com.vn/",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "AEON xác nhận đây là gia vị lẩu Thái Cholimex 280g; catalog ghi đơn vị chai nên bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Xúc xích thảnh giống 35GR",
+      "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+      "research_source": "https://seaspimex.com.vn/vn/xuc-xich-heo-dinh-duong-thanh-giong-35g-x-10-cay.html",
+      "method": "web_research",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Trang nhà sản xuất Seaspimex xác nhận xúc xích heo Thánh Gióng quy cách 35g; catalog giữ hai bản ghi riêng."
+    },
+    {
+      "expected_product_name": "Xúc xích THANH giòng 35GR",
+      "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+      "research_source": "https://seaspimex.com.vn/vn/xuc-xich-heo-dinh-duong-thanh-giong-35g-x-10-cay.html",
+      "method": "web_research",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Trang nhà sản xuất Seaspimex xác nhận xúc xích heo Thánh Gióng quy cách 35g; giữ nguyên product_id và đơn vị bán."
+    },
+    {
+      "expected_product_name": "Tương ớt CHIN-SU MN 2BL X 6CHAI X 1KG",
+      "proposed_display_name": "Tương ớt Chin-Su 1kg",
+      "research_source": "https://masanconsumer.com/nganh-hang/gia-vi/tuong-ot/tuong-ot-chin-su-1kg/",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Trang Masan xác nhận tương ớt CHIN-SU 1kg; bỏ mã kho và quy cách thùng vì đơn vị catalog là chai."
+    },
+    {
+      "expected_product_name": "Muối I ốt CAO cấp VIFON 950GR X 12 ND (hd)",
+      "proposed_display_name": "Muối i-ốt cao cấp Vifon 950g x 12 gói",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Loại muối, thương hiệu, khối lượng mỗi gói và số lượng 12 có trong nhãn; bỏ mã nội bộ ND/HD."
+    },
+    {
+      "expected_product_name": "Nước tương TAM thái tử nhất CA IODE 4BL X 6CHAI X 500ML",
+      "proposed_display_name": "Nước tương Tam Thái Tử Nhất Ca bổ sung i-ốt 500ml",
+      "research_source": "https://www.lottemart.vn/vi-tbh/product/nuoc-tuong-tam-thai-tu-nhat-ca-i-ot-500ml-8936017367091-p1013",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán lẻ xác nhận đúng Nhất Ca bổ sung i-ốt chai 500ml; bỏ cách ghi số lốc/thùng do đơn vị catalog là chai."
+    },
+    {
+      "expected_product_name": "Đồ uống SPRITE 250ML P12 PET SF UTC",
+      "proposed_display_name": "Nước ngọt Sprite chai PET 250ml x 12 chai",
+      "research_source": "https://www.coca-cola.com/vn/vi/brands/sprite",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Trang Coca-Cola Việt Nam xác nhận Sprite có chai PET 250ml; P12 ghi quy cách 12 chai, các mã SF/UTC không phải biến thể sản phẩm đã xác minh."
+    },
+    {
+      "expected_product_name": "Nước mắm NAM ngư nhãn vàng 2BL X 6CHAI X 650ML",
+      "proposed_display_name": "Nước mắm Nam Ngư Nhãn Vàng 650ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Nhãn catalog ghi rõ nước mắm Nam Ngư Nhãn Vàng và 650ml; đơn vị bán là chai nên bỏ số chai/thùng."
+    },
+    {
+      "expected_product_name": "BIA LON SAIGON CHILL 250 - 24 tết 2026 (chlc_25t)",
+      "proposed_display_name": "Bia lon Saigon Chill phiên bản Tết 2026 250ml x 24",
+      "research_source": "https://www.sabeco.com.vn/san-pham/cong-bo-hop-quy",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "SABECO công bố riêng phiên bản Tết 2026 của Saigon Chill 250ml; giữ phiên bản và quy cách 24 lon, bỏ mã logistics."
+    },
+    {
+      "expected_product_name": "Thực phẩm bổ SUNG nước tăng lực vị cà phê WAKE UP 247 (qr) 4BL X 6CHAI X 330ML",
+      "proposed_display_name": "Nước tăng lực Wake-Up 247 vị cà phê chai 330ml",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Tên nguồn ghi rõ loại nước tăng lực, vị cà phê, thương hiệu và 330ml; đơn vị catalog là chai, bỏ mã khuyến mãi/đóng thùng."
+    },
+    {
+      "expected_product_name": "Mì LY MODERN hương vị lẩu thái tôm 24 sơn tùng 2026",
+      "proposed_display_name": "Mì ly Modern vị lẩu Thái tôm",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Giữ loại mì ly, thương hiệu và vị ghi trên catalog; bỏ số lượng thùng và mã chương trình theo mùa."
+    },
+    {
+      "expected_product_name": "Nước mắm NAM ngư (qr) MN 3BL X 8CHAI X 500ML",
+      "proposed_display_name": "Nước mắm Nam Ngư 500ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Tên nguồn nêu rõ nước mắm Nam Ngư và 500ml; đơn vị catalog là chai, bỏ mã kho và số chai/thùng."
+    },
+    {
+      "expected_product_name": "Đồ uống FANTA GRAPE 250ML P12 PET SF UTC",
+      "proposed_display_name": "Nước ngọt Fanta vị nho chai PET 250ml x 12 chai",
+      "research_source": "https://tahomart.com/do-uong-fanta-grape-250ml-12-chai",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán lẻ xác nhận Fanta Grape chai 250ml, quy cách 12 chai; bỏ mã nội bộ SF/UTC."
+    },
+    {
+      "expected_product_name": "Muối TINH sấy CAO cấp VIFON 950GR X 12 nđ (hd)",
+      "proposed_display_name": "Muối tinh sấy cao cấp Vifon 950g x 12 gói",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Loại muối, thương hiệu, khối lượng và 12 gói có trong nhãn catalog; bỏ mã nội bộ nđ/hd."
+    },
+    {
+      "expected_product_name": "Bánh TNS PM wc_32g_3y26",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Nguồn chỉ xác nhận một mặt hàng tên TNS PM 32g; không giải nghĩa được PM/WC để chốt vị hoặc dạng bánh.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Nước tăng lực vị cà phê WAKE UP 247 - 4BL X 6CHAI X 330ML",
+      "proposed_display_name": "Nước tăng lực Wake-Up 247 vị cà phê chai 330ml",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Giữ loại hàng, vị, thương hiệu và dung tích trong catalog; đơn vị catalog là chai nên bỏ số chai/thùng."
+    },
+    {
+      "expected_product_name": "Sữa đậu nành NUTI nguyên chất hộp 200-MN",
+      "proposed_display_name": "Sữa đậu nành Nuti nguyên chất 200ml",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Giữ loại sữa đậu nành, nhãn Nuti, vị nguyên chất và 200ml; bỏ mã kho MN."
+    },
+    {
+      "expected_product_name": "Mì KOKOMI đại 90 tôm CHUA CAY (có thịt) (qr) 24LY X 90GR",
+      "proposed_display_name": "Mì ly Kokomi Đại 90 tôm chua cay có thịt 90g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Giữ dạng mì ly, thương hiệu/dòng Đại 90, vị tôm chua cay, chi tiết có thịt và 90g; bỏ mã QR và số lượng thùng."
+    },
+    {
+      "expected_product_name": "Mì Gấu Đỏ 30 gói SP",
+      "proposed_display_name": "Mì Gấu Đỏ x 30 gói",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Nhãn nguồn ghi Mì Gấu Đỏ và quy cách 30 gói/thùng; bỏ mã nội bộ SP, không tự thêm hương vị."
+    },
+    {
+      "expected_product_name": "BIA LON SAIGON EXPORT PREMIUM 250 - 24 RCP5 2026 (exlc_26r5)",
+      "proposed_display_name": "Bia lon Saigon Export Premium 250ml x 24",
+      "research_source": "https://sabeco.com.vn/san-pham/cong-bo-hop-quy/bia-saigon-export-premium",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "SABECO xác nhận dòng bia Saigon Export Premium; tên catalog nêu lon 250ml và 24 lon, bỏ mã chương trình/logistics."
+    },
+    {
+      "expected_product_name": "Mì KOKOMI đại 90 tôm CHUA CAY MN 30gói X 90GR",
+      "proposed_display_name": "Mì Kokomi Đại 90 tôm chua cay 90g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Giữ tên dòng, vị và khối lượng được ghi rõ; đơn vị bán là gói nên bỏ số lượng thùng và mã MN."
+    },
+    {
+      "expected_product_name": "TUSTC NUVI NHO có thạch h170mlx48_km7",
+      "proposed_display_name": "Thức uống sữa trái cây NuVi vị nho có thạch 170ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng thức uống sữa NuVi có thạch vị nho và quy cách 170ml; đơn vị catalog là hộp, bỏ số thùng/mã khuyến mãi."
+    },
+    {
+      "expected_product_name": "Cà phê VCF 3in1 Gold Original (QR) 20bịch x 24gói x 20gr",
+      "proposed_display_name": "Cà phê hòa tan Vinacafé 3in1 Gold Original 24 gói x 20g",
+      "research_source": "https://nppsenviet.com/products/coffe-vcf-3in1-gold-original-20-bich-x-24-goi-x-20gr; https://vinacafebienhoa.com/wp-content/uploads/2025/10/e305f6a7596ddd72c621d89c6347ad9c.pdf",
+      "method": "web_research",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Nhà phân phối xác nhận VCF là Vinacafé 3in1 Gold Original, 24 gói x 20g mỗi bịch; QR và 20 bịch là mã/quy cách thùng."
+    },
+    {
+      "expected_product_name": "Mì LY MODERN hương vị lẩu thái tôm 24 hè 2026",
+      "proposed_display_name": "Mì ly Modern vị lẩu Thái tôm",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Giữ loại mì ly, thương hiệu và vị ghi trên catalog; bỏ số lượng thùng và mã chương trình theo mùa."
+    },
+    {
+      "expected_product_name": "Tương ớt CHIN-SU MN (qr) 2BL X 6CHAI X 500GR",
+      "proposed_display_name": "Tương ớt Chin-Su 500g",
+      "research_source": "https://masanconsumer.com/san-pham/thuong-hieu/",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Masan xác nhận dòng tương ớt CHIN-SU 500g; đơn vị catalog là chai, bỏ mã kho/QR và số lượng thùng."
+    },
+    {
+      "expected_product_name": "Cpp Maccoffee Cafephố - Sữa Đá Hộp Tết 2026 (24g X 10s X 60 Boxes)",
+      "proposed_display_name": "Cà phê Café Phố sữa đá hộp Tết 2026 10 gói x 24g",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Giữ nhãn Café Phố, vị sữa đá, phiên bản hộp Tết 2026 và quy cách 10 gói x 24g; bỏ số thùng."
+    },
+    {
+      "expected_product_name": "Nước chấm NAM ngư đệ nhị (qr) 18CHAI X 800ML",
+      "proposed_display_name": "Nước chấm Nam Ngư Đệ Nhị 800ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Giữ loại nước chấm, nhãn Đệ Nhị và 800ml; đơn vị catalog là chai, bỏ số lượng thùng/mã QR."
+    },
+    {
+      "expected_product_name": "Nước mắm NAM ngư (qr) MN 3BL X 6CHAI X 750ML",
+      "proposed_display_name": "Nước mắm Nam Ngư 750ml",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Giữ loại nước mắm, nhãn Nam Ngư và dung tích 750ml; đơn vị catalog là chai, bỏ mã kho và quy cách thùng."
+    },
+    {
+      "expected_product_name": "Xúc xích DAILY gói_500g (dl)",
+      "proposed_display_name": "Xúc xích Daily 500g",
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Bánh MIZ-BLACK 2P",
+      "proposed_display_name": "Bánh quy socola Miz-Black 2P",
+      "research_source": "https://minhcaumart.vn/san-pham/banh-keo/banh-keo-cao-cap.html?sort_options=b.product_name-ASC&start=240; https://storage-vnportal.vnpt.vn/cbg-ubnd/4799/2025/T2/1.%20Cty%20Con%20C%C6%B0ng.pdf",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Danh mục bán lẻ và danh sách sản phẩm ghi rõ đây là bánh quy socola Miz-Black 2P."
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT GRAPE DISP 12x12x17.5g(35g)",
+      "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối xác nhận Mentos Grape Disp; catalog ghi cả 17,5g và 35g nên không đoán khối lượng bán lẻ.",
+      "research_source": "https://nppsenviet.com/products/keo-ngam-mentos"
+    },
+    {
+      "expected_product_name": "Bánh CSTS MELON 23.5g_12p_5y26",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "CSTS/Melon trong nhãn nội bộ không tìm được nguồn đủ tin cậy để xác định tên thương mại hoặc vị; chỉ rõ khối lượng 23,5g.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Băng quần KOTEX SOFT cỡ m/l 2X16",
+      "proposed_display_name": "Băng vệ sinh dạng quần Kotex Soft M/L 2 miếng",
+      "research_source": "https://shopee.vn/B%C4%83ng-v%E1%BB%87-sinh-qu%E1%BA%A7n-Kotex-Soft-c%E1%BB%A1-M-L-2-mi%E1%BA%BFng-g%C3%B3i-i.535487681.49866409176",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ khớp Kotex Soft M/L 2 miếng/gói; đơn vị catalog là gói nên bỏ x16 của thùng."
+    },
+    {
+      "expected_product_name": "STTT ít đường TH TRUE MILK TRUE MILK 180MLX48",
+      "proposed_display_name": "Sữa tươi tiệt trùng TH true MILK ít đường 180ml",
+      "research_source": "https://www.thmilk.vn/san-pham/",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang sản phẩm TH xác nhận dòng sữa tươi tiệt trùng ít đường và dung tích; đơn vị catalog là hộp nên bỏ quy cách x48 của thùng."
+    },
+    {
+      "expected_product_name": "STTT ít đường TH TRUE MILK TRUE MILK 110MLX48",
+      "proposed_display_name": "Sữa tươi tiệt trùng TH true MILK ít đường 110ml",
+      "research_source": "https://www.thmilk.vn/products/sua-tuoi-tiet-trung-it-duong-110ml/",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang TH xác nhận sản phẩm ít đường 110ml/hộp; đơn vị catalog là hộp nên bỏ quy cách x48 của thùng."
+    },
+    {
+      "expected_product_name": "SPDDCT sữa tươi TH TRUE MILK TRUE FORMULA 180MLX24",
+      "proposed_display_name": "Sản phẩm dinh dưỡng công thức TH true FORMULA 180ml x 24 hộp",
+      "research_source": "https://www.thmilk.vn/products/san-pham-dinh-duong-cong-thuc-tu-sua-tuoi-cho-tre-tren-2-tuoi-th-true-formula-180ml/",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang chính hãng xác nhận TH true FORMULA 180ml; catalog ghi đơn vị thùng và 24 hộp."
+    },
+    {
+      "expected_product_name": "SCA có đường TH TRUE MILK TRUE YOGURT 100GX48",
+      "proposed_display_name": "Sữa chua ăn TH true YOGURT có đường 100g",
+      "research_source": "https://www.thmilk.vn/san-pham/",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang sản phẩm TH liệt kê sữa chua ăn TH true YOGURT 100g; đơn vị catalog là hộp nên bỏ x48 của thùng."
+    },
+    {
+      "expected_product_name": "SCA NHA đam TH TRUE MILK TRUE YOGURT 100GX48",
+      "proposed_display_name": "Sữa chua ăn TH true YOGURT nha đam 100g",
+      "research_source": "https://www.thmilk.vn/products/sua-chua-an-nha-dam-tu-nhien/",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang TH xác nhận sữa chua ăn nha đam 100g/hộp; không giữ số hộp/thùng vào tên đơn vị hộp."
+    },
+    {
+      "expected_product_name": "SCA có đường STAR 100G",
+      "proposed_display_name": "Sữa chua ăn Star có đường 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, nhãn Star, vị có đường và khối lượng đều có trong catalog. Bỏ nguồn trước đó không liên quan đến sản phẩm Star."
+    },
+    {
+      "expected_product_name": "SCA STAR có đường 100G",
+      "proposed_display_name": "Sữa chua ăn Star có đường 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, nhãn Star, vị có đường và khối lượng đều có trong catalog; đơn vị bán được giữ riêng trong manifest."
+    },
+    {
+      "expected_product_name": "SCA CO DUONG VNM 100G",
+      "proposed_display_name": "Sữa chua ăn Vinamilk có đường 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, thương hiệu, vị và khối lượng được ghi trực tiếp trên catalog."
+    },
+    {
+      "expected_product_name": "SCA VNM không đường 100G",
+      "proposed_display_name": "Sữa chua ăn Vinamilk không đường 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, thương hiệu, vị và khối lượng được ghi trực tiếp trên catalog."
+    },
+    {
+      "expected_product_name": "SCA không đường VNM 100G",
+      "proposed_display_name": "Sữa chua ăn Vinamilk không đường 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, thương hiệu, vị và khối lượng được ghi trực tiếp trên catalog."
+    },
+    {
+      "expected_product_name": "SCA NHAM DAM CO DUONG VNM 100G",
+      "proposed_display_name": "Sữa chua ăn Vinamilk nha đam có đường 100g",
+      "research_source": "https://www.vinamilk.com.vn/products/sua-chua-vinamilk-nha-dam",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Vinamilk xác nhận sữa chua ăn nha đam 100g; catalog ghi phiên bản có đường."
+    },
+    {
+      "expected_product_name": "SCA nếp cẩm VNM 100G (24h/t)",
+      "proposed_display_name": "Sữa chua nếp cẩm Vinamilk 100g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Tên loại hàng, vị nếp cẩm, thương hiệu và khối lượng được ghi trực tiếp trên catalog."
+    },
+    {
+      "expected_product_name": "XMB DG INTENSE KERATIN 650G",
+      "proposed_display_name": "Dầu gội X-Men For Boss Intense Keratin 650g",
+      "research_source": "https://www.guardian.com.vn/dau-goi-nuoc-hoa-x-men-for-boss-intense-keratin-huong-tram-noi-luc-650gr.html",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Nhà bán lẻ xác nhận đây là dầu gội X-Men For Boss Intense Keratin chai 650g; không thêm hương trầm vì catalog không nêu."
+    },
+    {
+      "expected_product_name": "BVS DIANA HN kháng khuẩn 20 - 2304",
+      "proposed_display_name": "Băng vệ sinh Diana hàng ngày kháng khuẩn 20 miếng",
+      "research_source": "https://nhathuoclongchau.com.vn/cham-soc-ca-nhan/bang-ve-sinh-hang-ngay-khang-khuan-diana-20-mieng.html",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ khớp Diana hàng ngày kháng khuẩn 20 miếng; bỏ mã ngày/tháng nội bộ."
+    },
+    {
+      "expected_product_name": "BVS DIANA HN COOL FRESH 20 - 2304",
+      "proposed_display_name": "Băng vệ sinh Diana hàng ngày Sensi Cool Fresh 20 miếng",
+      "research_source": "https://nhathuoclongchau.com.vn/cham-soc-ca-nhan/bang-ve-sinh-diana-hang-ngay-sensi-cool-fresh-20-mieng-17923.html",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận Diana Sensi Cool Fresh hàng ngày 20 miếng; bỏ mã ngày/tháng nội bộ."
+    },
+    {
+      "expected_product_name": "BVS DIANA STSM cánh 08 (2)-2208",
+      "proposed_display_name": "Băng vệ sinh Diana siêu thấm siêu mỏng cánh 8 miếng",
+      "research_source": "https://danavimart.vn/products/bvs-diana-stsm-canh-8",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận STSM là siêu thấm siêu mỏng có cánh, gói 8 miếng; bỏ mã sau tên."
+    },
+    {
+      "expected_product_name": "BVS DIANA SENSI COOL FRESH SMC 8(1)-2407",
+      "proposed_display_name": "Băng vệ sinh Diana Sensi Cool Fresh siêu mỏng cánh",
+      "research_source": "https://www.guardian.com.vn/bang-ve-sinh-diana-sensi-cool-fresh-sieu-mong-canh-23cm-20-mieng.html",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Diana xác nhận dòng Sensi Cool Fresh siêu mỏng cánh; bỏ ký hiệu 8(1) chưa rõ là quy cách hay chương trình tặng."
+    },
+    {
+      "expected_product_name": "BVS KOTEX siêu BAN đêm mặt lưới mềm hóa 28CM 4X48",
+      "proposed_display_name": "Băng vệ sinh Kotex Siêu Ban Đêm mặt lưới mềm hóa 28cm 4 miếng",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Giữ quy cách của gói bán lẻ; bỏ số gói thùng và mã nội bộ."
+    },
+    {
+      "expected_product_name": "KOTEX FREEDOM MAT BONG DAY CANH 8X48",
+      "proposed_display_name": "Băng vệ sinh Kotex Freedom Mặt Bông Maxi Cánh 8 miếng",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Giữ quy cách của gói bán lẻ; bỏ số gói thùng và mã nội bộ."
+    },
+    {
+      "expected_product_name": "BVS KOTEX Hàng Ngày Kháng Khuẩn Tự Nhiên 20X48",
+      "proposed_display_name": "Băng vệ sinh Kotex hàng ngày kháng khuẩn tự nhiên 20 miếng",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Giữ quy cách của gói bán lẻ; bỏ số gói thùng và mã nội bộ."
+    },
+    {
+      "expected_product_name": "BVS KOTEX MAXCOOL FRENCH SPA SMC 23CM (8 + 1 ctp)x48",
+      "proposed_display_name": "Băng vệ sinh Kotex MaxCool French Spa siêu mỏng cánh 23cm (8+1 miếng)",
+      "research_source": "https://www.kotex.com.vn/san-pham/bang-ve-sinh-ban-ngay/kotex-max-cool-french-spa/sieu-mong-canh",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Trang Kotex xác nhận dòng Max Cool French Spa siêu mỏng cánh; catalog nêu chương trình 8+1 và gói 23cm. Bỏ x48 thùng."
+    },
+    {
+      "expected_product_name": "MAXCOOL FRENCH SPA SMC 23CM 8X48",
+      "proposed_display_name": "Băng vệ sinh Kotex MaxCool French Spa siêu mỏng cánh 23cm 8 miếng",
+      "research_source": "https://www.kotex.com.vn/san-pham/bang-ve-sinh-ban-ngay/kotex-max-cool-french-spa/sieu-mong-canh",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Trang Kotex xác nhận dòng Max Cool French Spa siêu mỏng cánh; catalog nêu 23cm, 8 miếng. Bỏ x48 thùng."
+    },
+    {
+      "expected_product_name": "Kẹo mút AL dâu KEM 2hộpx1.3kg X 1KG",
+      "proposed_display_name": "Kẹo mút Alpenliebe vị dâu kem",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Tên loại, thương hiệu và vị rõ; bỏ quy cách nhiều tầng có khối lượng mâu thuẫn."
+    },
+    {
+      "expected_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN (kg) khuyến mãi 1CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
+      "proposed_display_name": "Hạt nêm Chin-Su Ngọt Tôm Thơm Thịt 900g (tặng 1 chai nước chấm Nam Ngư Đệ Nhị 900ml)",
+      "research_source": "https://aeoneshop.com/products/highlight/663/chinsu",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận hạt nêm Chin-Su 900g và nước chấm Đệ Nhị Nam Ngư 900ml; gói quà 1 chai được ghi rõ trong tên catalog. Đơn vị là gói nên bỏ số gói/thùng."
+    },
+    {
+      "expected_product_name": "Hạt nêm CHIN-SU ngọt tôm thơm thịt MN khuyến mãi 2CHAI nước chấm đệ nhị 900ML - 8gói X 900GR",
+      "proposed_display_name": "Hạt nêm Chin-Su Ngọt Tôm Thơm Thịt 900g (tặng 2 chai nước chấm Nam Ngư Đệ Nhị 900ml)",
+      "research_source": "https://aeoneshop.com/products/highlight/663/chinsu",
+      "method": "web_research",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận hạt nêm Chin-Su 900g và nước chấm Đệ Nhị Nam Ngư 900ml; gói quà 2 chai được ghi rõ trong tên catalog. Đơn vị là gói nên bỏ số gói/thùng."
+    },
+    {
+      "expected_product_name": "Khăn ướt EM bé HUGGIES ESSENTIAL CLEAN 8 0 X 12",
+      "proposed_display_name": "Khăn ướt em bé Huggies Essential Clean 80 miếng",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Giữ quy cách của gói bán lẻ; bỏ số gói thùng và mã nội bộ."
+    },
+    {
+      "expected_product_name": "Miếng lót HUG SKIN PERFECT NB1 (64m + 4M nb1) X 8",
+      "proposed_display_name": "Miếng lót Huggies Skin Perfect NB1 64+4 miếng",
+      "research_source": "https://www.huggies.com.vn/cham-soc-be/cham-soc-tre-so-sinh/cach-chon-bim-ta-tot-cho-tre-so-sinh",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Trang Huggies xác nhận Skin Perfect NB1; catalog nêu khuyến mãi 64+4 miếng. Đơn vị catalog là gói nên bỏ x8 thùng."
+    },
+    {
+      "expected_product_name": "Miếng lót HUG SKIN PERFECT NB1 (108m + 6M nb1) X 4",
+      "proposed_display_name": "Miếng lót Huggies Skin Perfect NB1 108+6 miếng",
+      "research_source": "https://www.huggies.com.vn/cham-soc-be/cham-soc-tre-so-sinh/cach-chon-bim-ta-tot-cho-tre-so-sinh",
+      "method": "web_research",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Trang Huggies xác nhận Skin Perfect NB1; catalog nêu khuyến mãi 108+6 miếng. Đơn vị catalog là gói nên bỏ x4 thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI xốt bò hầm 18tô X 93GR",
+      "proposed_display_name": "Mì Omachi khoai tây xốt bò hầm 93g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là tô; giữ trọng lượng mỗi tô, bỏ số tô của thùng."
+    },
+    {
+      "expected_product_name": "Mì Khoai Tây Omachi Trộn Cua Xốt Ớt 12túi X 90gr",
+      "proposed_display_name": "Mì Omachi khoai tây trộn cua xốt ớt 90g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là tô; giữ trọng lượng mỗi tô, bỏ số tô của thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI xốt bò hầm 24LY X 69GR",
+      "proposed_display_name": "Mì Omachi khoai tây xốt bò hầm 69g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ly; giữ trọng lượng mỗi ly, bỏ số ly của thùng."
+    },
+    {
+      "expected_product_name": "Mì KHOAI tây OMACHI hương vị hải sản CHUA CAY 24LY X 66GR",
+      "proposed_display_name": "Mì Omachi khoai tây vị hải sản chua cay 66g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ly; giữ trọng lượng mỗi ly, bỏ số ly của thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI hương vị lẩu tôm càng 24LY X 67GR",
+      "proposed_display_name": "Mì Omachi khoai tây vị lẩu tôm càng 67g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ly; giữ trọng lượng mỗi ly, bỏ số ly của thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI sườn hầm ngũ quả 24LY X 70GR",
+      "proposed_display_name": "Mì Omachi khoai tây sườn hầm ngũ quả 70g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ly; giữ trọng lượng mỗi ly, bỏ số ly của thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI hương vị lẩu tôm càng 30gói X 80GR",
+      "proposed_display_name": "Mì Omachi khoai tây vị lẩu tôm càng 80g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI mì trộn xốt SPAGHETTI 30gói X 90GR",
+      "proposed_display_name": "Mì Omachi khoai tây mì trộn xốt spaghetti 90g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI sườn hầm ngũ quả 30gói X 80GR",
+      "proposed_display_name": "Mì Omachi khoai tây sườn hầm ngũ quả 80g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI xốt bò hầm 30gói X 81GR",
+      "proposed_display_name": "Mì Omachi khoai tây xốt bò hầm 81g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Mì OMACHI CUA xốt ớt 24gói X 126GR",
+      "proposed_display_name": "Mì Omachi cua xốt ớt 126g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là gói, tô hoặc ly; giữ khối lượng của phần bán lẻ và bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "COSY MARIE BANH QUY 480GR X 8 TUI",
+      "proposed_display_name": "Bánh quy Marie Cosy 480g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Bia Heineken Silver 250x24C Ctn",
+      "proposed_display_name": "Bia Heineken Silver 250ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "BIA HEINEKEN SILVER 330X24C CTN",
+      "proposed_display_name": "Bia Heineken Silver 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "BIA HEINEKEN SILVER 250X24C CTN 13",
+      "proposed_display_name": "Bia Heineken Silver 250ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "HEINEKEN SILVER CAN CASE 24*33cl VN",
+      "proposed_display_name": "Bia Heineken Silver 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "TIGER CRYSTAL CAN CASE 24*33clslk VN",
+      "proposed_display_name": "Bia Tiger Crystal 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "Bia Tiger Crystal 250x24C SLK Ctn",
+      "proposed_display_name": "Bia Tiger Crystal 250ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "BIA TIGER CRYSTAL 250X24C SLK CTN 13",
+      "proposed_display_name": "Bia Tiger Crystal 250ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "BIA TIGER 330 * 24C SLK CTN",
+      "proposed_display_name": "Bia Tiger 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "Bia Tiger 250x24C SLK Ctn",
+      "proposed_display_name": "Bia Tiger 250ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích từng lon và bỏ số lon của thùng."
+    },
+    {
+      "expected_product_name": "BIA LARUE SPECIAL 330X24C CTN 13",
+      "proposed_display_name": "Bia Larue Special 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích lon và bỏ số lon cùng mã thùng."
+    },
+    {
+      "expected_product_name": "Bia Larue Smooth 330x24C SLK Ctn Prm",
+      "proposed_display_name": "Bia Larue Smooth 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích lon và bỏ số lon cùng mã thùng."
+    },
+    {
+      "expected_product_name": "Bia Larue Special 330x24C Ctn 13 SW",
+      "proposed_display_name": "Bia Larue Special 330ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là lon; giữ dung tích lon và bỏ số lon cùng mã thùng."
+    },
+    {
+      "expected_product_name": "Nước chấm TAM thái tử nhị CA 25CHAI X 500ML",
+      "proposed_display_name": "Nước chấm Tam Thái Tử Nhị Ca 500ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Tương cà CHAI PET 270G X 24",
+      "proposed_display_name": "Tương cà PET 270g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Tương CHUA ngọt PET 270G X 24",
+      "proposed_display_name": "Tương chua ngọt PET 270g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Xốt muối ớt CHIN-SU đỏ 12CHAI X 200GR",
+      "proposed_display_name": "Xốt muối ớt Chin-Su đỏ 200g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Xốt muối ớt CHIN-SU XANH 12CHAI X 200GR",
+      "proposed_display_name": "Xốt muối ớt Chin-Su xanh 200g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "SA tế tôm 450G X 24",
+      "proposed_display_name": "Sa tế tôm 450g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Dầu gạo lứt LIGHT 5 dưỡng chất 1L X 12CHAI",
+      "proposed_display_name": "Dầu gạo lứt Light 5 dưỡng chất 1l",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Dầu gạo lứt LIGHT 5 dưỡng chất 2L X 6CHAI",
+      "proposed_display_name": "Dầu gạo lứt Light 5 dưỡng chất 2l",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "SPDDPS VARNA DIABETES_C237MLX24 DCM",
+      "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "SUDD GP+ ĐỎ SDD H180MLX48",
+      "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 180ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "SUDD gp+ đô SDD H110MLX48",
+      "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "SUDD gp+ đỏ SDD H110MLX48",
+      "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "SUDD gp+ đô SDD h110mlx48( trà chương trình CLB SBPS trẻ EM t1.2025)",
+      "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "TPBS SUDD gp+ XANH BA 1+ H110MLX48",
+      "proposed_display_name": "Sữa GrowPLUS+ Biếng ăn Xanh 110ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "SUDD gp+ SN (vàng) 1+ 110MLX48",
+      "proposed_display_name": "Sữa GrowPLUS+ Sữa non Vàng 1+ 110ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là hộp; giữ dòng/vị/dung tích và bỏ số lượng hộp/thùng."
+    },
+    {
+      "expected_product_name": "SCU NUVI dầu có thạch H100ML X 48 KM4",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "SCU NUVI dâu có thạch H100ML X 48 KM4",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ tương ứng; giữ loại hàng, biến thể và quy cách từng đơn vị, bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT GRAPE DISP 12x1.7g(5g)",
+      "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+      "research_source": "https://nppsenviet.com/products/keo-ngam-mentos",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối xác nhận Mentos Grape Disp; catalog ghi nhiều khối lượng nên không gắn trọng lượng vào tên."
+    },
+    {
+      "expected_product_name": "KUN STC hương ổi 110MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị ổi 110ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "NUVI thức uống hương CAM sữa lắc trái cây hộp 110ML",
+      "proposed_display_name": "Thức uống sữa trái cây NuVi vị cam 110ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "NUVI- thức uống có thạch hương CAM- sữa lắc trái cây hộp 170ML",
+      "proposed_display_name": "Thức uống sữa trái cây NuVi vị cam có thạch 170ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "NUVI thức uống hương NHO sữa lắc trái cây hộp 180ML",
+      "proposed_display_name": "Thức uống sữa trái cây NuVi vị nho 180ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "NUVI sữa CHUA uống dâu hộp 110ML",
+      "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "NUVI thức uống sữa lúa mạch CACAO có thạch hộp100ml-km",
+      "proposed_display_name": "Thức uống sữa lúa mạch NuVi cacao có thạch 100ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "TU NUVI ST KHOAI môn có thạch H100X48 thẻ ID",
+      "proposed_display_name": "Thức uống NuVi vị khoai môn có thạch 100ml",
+      "research_source": "https://nutifood.com.vn/san-pham/nuvi-sua-ngon-co-thach",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang Nutifood xác nhận dòng NuVi thức uống có thạch; hương vị/dung tích giữ theo nhãn catalog."
+    },
+    {
+      "expected_product_name": "KUN STC hương táo kẹo bông gòn 180MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị táo kẹo bông gòn 180ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương CAM 180MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị cam 180ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương táo kẹo bông gòn 110MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị táo kẹo bông gòn 110ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương dâu 110MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị dâu 110ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương trái cây 110MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị trái cây 110ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương trái cây 180MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị trái cây 180ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương dâu 180MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị dâu 180ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương CAM 110MLX48",
+      "proposed_display_name": "Sữa trái cây Kun vị cam 110ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC NHO thạch 100MLX48 TBA",
+      "proposed_display_name": "Sữa trái cây Kun vị nho có thạch 100ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "KUN STC hương CAM có thạch 170ml*48",
+      "proposed_display_name": "Sữa trái cây Kun vị cam 170ml x 48 hộp",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Dòng sữa trái cây Kun và quy cách thùng 48 hộp được nêu trong catalog; chuẩn hóa tên và giữ số hộp do đơn vị bán là thùng."
+    },
+    {
+      "expected_product_name": "AL jelly-votksthái kđhtc 24D40GX6X24G",
+      "proposed_display_name": "Kẹo AL Jelly Vũ trụ kỳ thú 24g",
+      "research_source": "https://minhcaumart.vn/san-pham/banh-keo/banh-keo-nhap-khau/keo.html?location=-1%2Fmedia%2Fcom_eshop%2Fproducts%2Fno-image.webp",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận tên Kẹo AL Jelly Vũ trụ kỳ thú 24g; giải được phần biến thể viết tắt KDHTC trong catalog."
+    },
+    {
+      "expected_product_name": "XXTT hạt điều dương HOA gói 175G",
+      "proposed_display_name": "Hạt điều Dương Hoa 175g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Tên mặt hàng, nhãn Dương Hoa và khối lượng 175g đã có trong catalog; bỏ mã nhóm XXTT không cần cho tên bán lẻ."
+    },
+    {
+      "expected_product_name": "Bê khỏe HEO hầm hạt SEN CA 30g*50",
+      "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ cái (ea); giữ khối lượng 30g mỗi cây và bỏ quy cách 50 cây của thùng."
+    },
+    {
+      "expected_product_name": "xúc xích Bé khỏe HEO hầm hạt SEN CA 30g*50",
+      "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50 cây",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ca/thùng và quy cách 50 cây; giữ số lượng thùng trong tên."
+    },
+    {
+      "expected_product_name": "Bé khỏe HEO hầm hạt SEN CA 30g*50",
+      "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50 cây",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán là ca/thùng và quy cách 50 cây; giữ số lượng thùng trong tên."
+    },
+    {
+      "expected_product_name": "Kẹo mút AL dâu KEM 20túi X 36V X 10G",
+      "proposed_display_name": "Kẹo mút Alpenliebe dâu kem 36 viên x 10g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Kẹo mút AL STRACARAMEN 20túi X 36V X 10G",
+      "proposed_display_name": "Kẹo mút Alpenliebe sữa caramen 36 viên x 10g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "SOLITE CUON KEM DAU khuyến mãi 18 4 396GX12K",
+      "proposed_display_name": "Bánh bông lan cuộn Solite kem dâu 396g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "SOLITE CUON KEM BO SUA khuyến mãi 18 4 396GX12K",
+      "proposed_display_name": "Bánh bông lan cuộn Solite kem bơ sữa 396g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "SOLITE CUON KEM LA DUA khuyến mãi 18 4 396GX12K",
+      "proposed_display_name": "Bánh bông lan cuộn Solite kem lá dứa 396g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "SOLITE CUON KEM DAU DO khuyến mãi 18 2 360GX12K",
+      "proposed_display_name": "Bánh bông lan cuộn Solite kem dâu đỏ 360g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Cà phê WAKE UP sài gòn 20bịch X 24gói X 19GR",
+      "proposed_display_name": "Cà phê Wake-Up Sài Gòn 24 gói x 19g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Cà Phê Wake Up Sài Gòn 20bịch X 24gói X 19gr",
+      "proposed_display_name": "Cà phê Wake-Up Sài Gòn 24 gói x 19g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Cà phê WAKE UP sài gòn (qr) 20bịch X 24gói X 19GR",
+      "proposed_display_name": "Cà phê Wake-Up Sài Gòn 24 gói x 19g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Cà phê WAKE UP sài gòn ORIGINAL 20bịch X 24gói X 20GR",
+      "proposed_display_name": "Cà phê Wake-Up Sài Gòn Original 24 gói x 20g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "OREO VANILLA 24X110.4G VN TH TRUE MILK",
+      "proposed_display_name": "Bánh quy Oreo kem vani 110,4g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "OREO CHOCO 24X110.4G VN TH TRUE MILK",
+      "proposed_display_name": "Bánh quy Oreo kem socola 110,4g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "OREO STRAWBERRY CREAM 24X105G",
+      "proposed_display_name": "Bánh quy Oreo kem dâu 105g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "OREO STRAWBERRY CREAM 24X110.4G",
+      "proposed_display_name": "Bánh quy Oreo kem dâu 110,4g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "OREO CHOCO 24X105G C2",
+      "proposed_display_name": "Bánh quy Oreo kem socola 105g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "LKM BOSS INTENSE 48H 50ml(+20ml)x24",
+      "proposed_display_name": "Lăn khử mùi X-Men For Boss Intense 48h 50ml + 20ml",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Quần HG SKC (l 36) X 4",
+      "proposed_display_name": "Tã quần Huggies Skin Care size L 36 miếng",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Personal care",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "Xốt Nhả Hàng Chin-su Nướng Muối Ớt 8hộp X 10túi X 80gr",
+      "proposed_display_name": "Xốt Chin-Su nướng muối ớt 10 gói x 80g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "KINH đô bánh bông LAN bơ NHO 38GR X 120G",
+      "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi đơn vị bán lẻ và quy cách mỗi sản phẩm; bỏ số lượng thùng, giữ thành phần gói bán lẻ."
+    },
+    {
+      "expected_product_name": "CC k.đèo SOUR BELT 1M 14túi X 12dàyx45g",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups Sour Belt 1m 45g",
+      "research_source": "https://nppsenviet.com/products/keo-deo-chupa-chups-sour-belt",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn phân phối xác nhận CC Sour Belt là kẹo dẻo Chupa Chups; catalog ghi 1m và 45g. Đơn vị là túi nên bỏ số lượng thùng."
+    },
+    {
+      "expected_product_name": "Kẹo GOLIA SYRO thảo dược 24gói X 16 hộp/6g",
+      "proposed_display_name": "Kẹo Golia Syro thảo dược",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Tên nhãn hiệu và vị thảo dược rõ; bỏ chuỗi quy cách nhiều tầng vì không xác định được khối lượng đơn vị bán lẻ."
+    },
+    {
+      "expected_product_name": "Kẹo ngậm MT PEACH DISP 12X12X17.5G",
+      "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+      "research_source": "https://www.nhaphanphoibanhkeohochiminh.vn/keo-ngam-mt-peach-disp-12x12x175g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn nhà phân phối khớp sản phẩm Mentos Peach Disp; do các dòng catalog khác ghi khối lượng không nhất quán, tên này không đoán khối lượng."
+    },
+    {
+      "expected_product_name": "Kẹo mút al-starcinnamon 20hộpx36g X 1KG",
+      "proposed_display_name": null,
+      "research_source": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên “Star Cinnamon” và quy cách 20 hộp x 36g x 1kg chưa khớp được với sản phẩm Alpenliebe có nguồn xác nhận; chưa rõ đơn vị bán lẻ túi là gói 1kg hay hộp."
+    },
+    {
+      "expected_product_name": "KINH đô bánh bông LAN BO NHO 38GR X 120G",
+      "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+      "research_source": null,
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Catalog ghi bánh bông lan Kinh Đô bơ nho 38g; đơn vị bán là cái nên bỏ 120g của quy cách thùng."
+    },
+    {
+      "expected_product_name": "Sữa hộp giấy TH TRUE MILK TRUE MILK 110ML X 48",
+      "proposed_display_name": "Sữa TH true MILK 110ml x 48 hộp",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Thùng bán theo lốc/thùng 48 hộp; bỏ lặp nhãn thương hiệu TRUE MILK."
+    },
+    {
+      "expected_product_name": "Sữa TH TRUE MILK TRUE MILK 110ML X 48",
+      "proposed_display_name": "Sữa TH true MILK 110ml x 48 hộp",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Thùng bán theo lốc/thùng 48 hộp; bỏ lặp nhãn thương hiệu TRUE MILK."
+    },
+    {
+      "expected_product_name": "Sữa hộp TH TRUE MILK TRUE MILK 180ML X 48",
+      "proposed_display_name": "Sữa TH true MILK 180ml x 48 hộp",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Thùng bán theo lốc/thùng 48 hộp; bỏ lặp nhãn thương hiệu TRUE MILK."
+    },
+    {
+      "expected_product_name": "Sữa TH TRUE MILK TRUE MILK 180ML X 48",
+      "proposed_display_name": "Sữa TH true MILK 180ml x 48 hộp",
+      "method": "deterministic",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Thùng bán theo lốc/thùng 48 hộp; bỏ lặp nhãn thương hiệu TRUE MILK."
+    },
+    {
+      "expected_product_name": "Sữa CHUA TH TRUE MILK TRUE YOGURT 180ML X 48",
+      "proposed_display_name": "Sữa chua uống TH true YOGURT 180ml x 48 hộp",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Nguồn TH xác nhận dòng TH true YOGURT là sữa chua uống; giữ dung tích và quy cách 48 hộp trong tên nguồn.",
+      "research_source": "https://www.thmilk.vn/products/sua-chua-uong-tiet-trung-huong-dua-tu-nhien-th-true-yogurt-topping-180-ml/"
+    },
+    {
+      "expected_product_name": "Sữa TH TRUE MILK TRUE YOGURT 180ML X 48",
+      "proposed_display_name": "Sữa chua uống TH true YOGURT 180ml x 48 hộp",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Nguồn TH xác nhận dòng TH true YOGURT là sữa chua uống; giữ dung tích và quy cách 48 hộp trong tên nguồn.",
+      "research_source": "https://www.thmilk.vn/products/sua-chua-uong-tiet-trung-huong-dua-tu-nhien-th-true-yogurt-topping-180-ml/"
+    },
+    {
+      "expected_product_name": "Thức uống bổ sung ION POCARI SWEAT chai 500ML (Lốc 6) (24 chai/Thùng)",
+      "proposed_display_name": "Nước uống bổ sung ion Pocari Sweat 500ml",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán lẻ là Chai; bỏ thông tin lốc và thùng ngoài chai."
+    },
+    {
+      "expected_product_name": "Thức uống bổ SUNG ION POCARI SWEAT CHAI 500ML (lốc 6)",
+      "proposed_display_name": "Nước uống bổ sung ion Pocari Sweat 500ml",
+      "method": "deterministic",
+      "category": "Beverages",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán lẻ là Chai; bỏ thông tin lốc ngoài chai."
+    },
+    {
+      "expected_product_name": "CUNG đình hủ tiếu hương vị bò KHO 30 gói việt NAM",
+      "proposed_display_name": "Hủ tiếu Cung Đình vị bò kho",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài và cụm xuất xứ không cần thiết."
+    },
+    {
+      "expected_product_name": "CUNG đình hủ tiếu NAM VANG thùng 30 gói 83G",
+      "proposed_display_name": "Hủ tiếu Cung Đình vị Nam Vang 83g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài, giữ khối lượng mỗi gói."
+    },
+    {
+      "expected_product_name": "CUNG đình hủ tiếu sườn HEO thùng 30 gói 84G",
+      "proposed_display_name": "Hủ tiếu Cung Đình vị sườn heo 84g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài, giữ khối lượng mỗi gói."
+    },
+    {
+      "expected_product_name": "CUNG đình hủ tiếu hương vị bò khô 30 gói việt NAM",
+      "proposed_display_name": "Hủ tiếu Cung Đình vị bò khô",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài và cụm xuất xứ không cần thiết."
+    },
+    {
+      "expected_product_name": "CUNG đình phở bò hà nội thùng 30 gói 80G",
+      "proposed_display_name": "Phở Cung Đình bò Hà Nội 80g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài, giữ khối lượng mỗi gói."
+    },
+    {
+      "expected_product_name": "CUNG đình phở gà hà nội thùng 30 gói 80G",
+      "proposed_display_name": "Phở Cung Đình gà Hà Nội 80g",
+      "method": "deterministic",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; bỏ số gói thùng ngoài, giữ khối lượng mỗi gói."
+    },
+    {
+      "expected_product_name": "Hạt nêm MEIZAN thịt,xương ống,tủy, cà rốt vị HEO 400g*24",
+      "proposed_display_name": "Hạt nêm Meizan vị heo 400g",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Bao; 24 là quy cách thùng ngoài, giữ vị và khối lượng mỗi bao."
+    },
+    {
+      "expected_product_name": "Hạt nêm MEIZAN thịt - xương ống - tủy - cà rốt - vị HEO 1KG (10)",
+      "proposed_display_name": "Hạt nêm Meizan vị heo 1kg",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Bao; 10 là quy cách thùng ngoài, giữ vị và khối lượng mỗi bao."
+    },
+    {
+      "expected_product_name": "Bột năng đa dụng MEIZAN 400G (12)",
+      "proposed_display_name": "Bột năng đa dụng Meizan 400g",
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Bao; 12 là quy cách thùng ngoài."
+    },
+    {
+      "expected_product_name": "Bột ngọt MEIZAN 400G (30)",
+      "proposed_display_name": "Bột ngọt Meizan 400g",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Túi; 30 là quy cách thùng ngoài."
+    },
+    {
+      "expected_product_name": "Bột ngọt MEIZAN 1KG (12)",
+      "proposed_display_name": "Bột ngọt Meizan 1kg",
+      "method": "deterministic",
+      "category": "Condiments",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Bao; 12 là quy cách thùng ngoài."
+    },
+    {
+      "expected_product_name": "Bột mì đa dụng CAO cấp hiệu MEIZAN 500g*20",
+      "proposed_display_name": "Bột mì đa dụng cao cấp Meizan 500g",
+      "method": "deterministic",
+      "category": "Other grocery products",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Bao; 20 là quy cách thùng ngoài. Bột mì thuộc nhóm thực phẩm khô, không phải mì ăn liền."
+    },
+    {
+      "expected_product_name": "Miến Phú Hương Hương Vị Sườn Heo 24",
+      "proposed_display_name": "Miến Phú Hương vị sườn heo",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Acecook xác nhận sản phẩm Miến Phú Hương vị sườn heo; bỏ 24 gói ngoài vì đơn vị bán là Gói.",
+      "research_source": "https://acecookvietnam.vn/product/mien-phu-huong/"
+    },
+    {
+      "expected_product_name": "Miến Phú Hương Hương Vị Lẩu Thái Tôm 24",
+      "proposed_display_name": "Miến Phú Hương vị lẩu Thái tôm",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Acecook xác nhận dòng Miến Phú Hương và vị lẩu Thái; bỏ 24 gói ngoài vì đơn vị bán là Gói.",
+      "research_source": "https://acecookvietnam.vn/product/mien-phu-huong/"
+    },
+    {
+      "expected_product_name": "Miến Phú Hương Hương Vị Thịt Bằm 24",
+      "proposed_display_name": "Miến Phú Hương vị thịt bằm",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "reason": "Acecook xác nhận dòng Miến Phú Hương; bỏ 24 gói ngoài vì đơn vị bán là Gói.",
+      "research_source": "https://acecookvietnam.vn/product/mien-phu-huong/"
+    },
+    {
+      "expected_product_name": "Hạt dưa trường đạt lộc 40G bì đỏ-vị bơ(dây)",
+      "proposed_display_name": "Hạt dưa Trường Đạt Lộc vị bơ 40g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Giữ nhãn hiệu, vị bơ và khối lượng; lược mô tả màu bao bì."
+    },
+    {
+      "expected_product_name": "Hạt dưa trường đạt 450G túi đỏ new-vị bơ",
+      "proposed_display_name": "Hạt dưa Trường Đạt vị bơ 450g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Giữ nhãn hiệu, vị bơ và khối lượng; lược mô tả màu túi và chữ new."
+    },
+    {
+      "expected_product_name": "OREO PIE SOCOLA 392GRX8HG promo12+2",
+      "proposed_display_name": "Bánh Oreo Pie vị socola 392g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Hộp; bỏ quy cách thùng ngoài và chương trình khuyến mãi."
+    },
+    {
+      "expected_product_name": "OREO PIE SOCOLA 336GRX8HG",
+      "proposed_display_name": "Bánh Oreo Pie vị socola 336g",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Hộp; bỏ quy cách thùng ngoài."
+    },
+    {
+      "expected_product_name": "OREO SOCOLA PIE NHUNG DO 392grx8hgpromo",
+      "proposed_display_name": "Bánh Oreo Pie vị nhung đỏ",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Mondelez xác nhận biến thể Oreo Pie Red Velvet; nguồn bán lẻ ghi 336g trong khi catalog ghi 392g nên không đưa khối lượng chưa khớp vào tên.",
+      "research_source": "https://www.mondelezinternational.com/vietnam/documents/"
+    },
+    {
+      "expected_product_name": "24d/10x6g/24g KDHITC",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Mã hàng và quy cách chưa xác định được tên kẹo/biến thể đáng tin cậy; không tự giải mã các chữ viết tắt.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "CC kẹo SUABEARBIT 24d/8x10x6g/24g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên thương hiệu/biến thể và quy cách chưa được nguồn đáng tin cậy xác nhận; cần kiểm tra bao bì trước khi chuẩn hóa.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Thạch RCLH BS CANXI (500g X 12 túi/thùng)",
+      "proposed_display_name": "Thạch RCLH bổ sung canxi 500g x 12 túi",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Giữ nguyên mã nhãn RCLH chưa giải mã, công dụng canxi, khối lượng và số túi ghi trong tên gốc."
+    },
+    {
+      "expected_product_name": "KUN MALT SOCOLA lúa mạch thạch 100MLX48",
+      "proposed_display_name": "Sữa Kun socola lúa mạch có thạch 100ml x 48 hộp",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận Kun Malt socola lúa mạch có thạch 100ml; catalog ghi quy cách thùng 48 hộp.",
+      "research_source": "https://minhcaumart.vn/san-pham/sua-bot-va-sua-khac/kun-malt-socola-lua-mach-thach-100ml.html"
+    },
+    {
+      "expected_product_name": "KUN MALT SOCOLA lúa mạch thạch 170MLX48",
+      "proposed_display_name": "Sữa Kun socola lúa mạch có thạch 170ml x 48 hộp",
+      "method": "web_research",
+      "category": "Milk and dairy",
+      "confidence": "HIGH",
+      "reason": "Trang chính hãng LOF xác nhận Kun socola lúa mạch có thạch 170ml; catalog ghi quy cách thùng 48 hộp.",
+      "research_source": "https://lofkun.vn/products/kun-socola-lua-mach-co-thach-thung-48-hop-x-170ml-1"
+    },
+    {
+      "expected_product_name": "CC k.dẻo hương dâu VANI 14hộp/12dây/3g",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups hươu cao cổ vị dâu vani",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận đúng thương hiệu, dòng hươu cao cổ và vị dâu vani; bỏ khối lượng/quy cách mâu thuẫn trong catalog.",
+      "research_source": "https://emartmall.com.vn/index.php?path=54&product_id=102240&route=product%2Fproduct"
+    },
+    {
+      "expected_product_name": "CC k.dẻo trái cây VANI 14hộp/12dây/3g",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups hươu cao cổ vị trái cây vani",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nguồn bán lẻ xác nhận dòng Chupa Chups hươu cao cổ vị trái cây vani; bỏ khối lượng/quy cách mâu thuẫn trong catalog.",
+      "research_source": "https://emartmall.com.vn/index.php?order=DESC&page=45&path=10_47&route=product%2Fcategory&sort=pd.name"
+    },
+    {
+      "expected_product_name": "Giấy vuông LAN dũng, 1 thùng 30 gói",
+      "proposed_display_name": "Giấy vuông Lan Dũng",
+      "method": "deterministic",
+      "category": "Household cleaning",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; 30 gói là số lượng thùng ngoài nên không đưa vào tên gói lẻ."
+    },
+    {
+      "expected_product_name": "Giấy rút LAN dũng gói to, 1 thùng 40 gói",
+      "proposed_display_name": "Giấy rút Lan Dũng gói lớn",
+      "method": "deterministic",
+      "category": "Household cleaning",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Gói; 40 gói là số lượng thùng ngoài. Chuẩn hóa “gói to” thành “gói lớn”."
+    },
+    {
+      "expected_product_name": "Giấy rút LAN dũng TREO tường, 1 thùng 6 túi",
+      "proposed_display_name": "Giấy rút Lan Dũng treo tường 6 túi/thùng",
+      "method": "deterministic",
+      "category": "Household cleaning",
+      "confidence": "HIGH",
+      "reason": "Đơn vị bán là Thùng; giữ quy cách 6 túi mỗi thùng."
+    },
+    {
+      "expected_product_name": "Bánh gạo Nhật KOJIKY vị Phô mai ngô (110g/gói x 20 gói/thùng)",
+      "proposed_display_name": "Bánh gạo Nhật KOJIKY vị phô mai ngô 110g/gói x 20 gói/thùng",
+      "method": "deterministic",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Bánh gạo là đồ ăn vặt, không phải mì ăn liền; giữ quy cách mỗi gói và số gói/thùng."
+    },
+    {
+      "expected_product_name": "CC kẹo dẻo TOPMIX 24dâyx10góix24g",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups Topmix 24g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nhà phân phối ghi đúng Chupa Chups Topmix 24g; đơn vị Dây có 10 gói, bỏ số lượng thùng ngoài.",
+      "research_source": "https://www.cuongnily.com/cc-keo-deo-topmix-24dayx10goix24g"
+    },
+    {
+      "expected_product_name": "CC kẹo đèo TOPMIX 24dâyx10gói X24G",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups Topmix 24g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Chuỗi “kẹo đèo” là lỗi gõ so với mặt hàng Topmix 24g cùng quy cách; nhà phân phối xác nhận tên Chupa Chups.",
+      "research_source": "https://www.cuongnily.com/cc-keo-deo-topmix-24dayx10goix24g"
+    },
+    {
+      "expected_product_name": "CC kẹo dẻo COOL COLA 24dâyx10góix24g",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups Cool Cola 24g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Nhà phân phối xác nhận Chupa Chups Cool Cola 24g; đơn vị Dây có 10 gói, bỏ số lượng thùng ngoài.",
+      "research_source": "https://cuongnily.com/cc-keo-deo-cool-cola-24dayx10goix24g"
+    },
+    {
+      "expected_product_name": "CC kẹo đèo COOL COLA 24dâyx10gói X24G",
+      "proposed_display_name": "Kẹo dẻo Chupa Chups Cool Cola 24g",
+      "method": "web_research",
+      "category": "Snacks and confectionery",
+      "confidence": "HIGH",
+      "reason": "Chuỗi “kẹo đèo” là lỗi gõ so với mặt hàng Cool Cola cùng quy cách; nhà phân phối xác nhận tên Chupa Chups.",
+      "research_source": "https://cuongnily.com/cc-keo-deo-cool-cola-24dayx10goix24g"
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI sườn hầm ngũ quả khuyến mãi 2gói - 30gói X 80GR",
+      "proposed_display_name": "Mì khoai tây Omachi vị sườn hầm ngũ quả 80g",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "research_source": "https://masanconsumer.com/uncategorized/mi-dinh-duong-khoai-tay-omachi-suon-ham-ngu-qua-goi-80gr/",
+      "reason": "Nguồn Masan xác nhận dòng Omachi sườn hầm ngũ quả 80g; đơn vị bán là Gói, bỏ 30 gói/thùng và thông tin khuyến mãi ngoài sản phẩm."
+    },
+    {
+      "expected_product_name": "Mì DINH dưỡng KHOAI tây OMACHI xốt bò hầm khuyến mãi 2gói - 30gói X 81GR",
+      "proposed_display_name": "Mì khoai tây Omachi xốt bò hầm 81g",
+      "method": "web_research",
+      "category": "Instant noodles",
+      "confidence": "HIGH",
+      "research_source": "https://masanconsumer.com/",
+      "reason": "Đơn vị bán là Gói; bỏ số gói/thùng và thông tin khuyến mãi ngoài sản phẩm, giữ hương vị và khối lượng gói."
+    },
+    {
+      "expected_product_name": "Cck-dầu hướng dương VANI 14hộpx1.2dâyx80g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Cck-dò hộp tỷ cặp VANI 14hộpx1.2dâyx80g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "CC k.dẻo SUA bơ (m) 14 hộp/50 thanh/8.4g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "CC k.dẻo SUA bơ (m) 14d/12d/8x0.5g túi",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "MT NANO xoài mật lạnh 12KHAY X 6/10g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "MT NANO dừa hạt 12KHAY X 6/10g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên Mentos Nano có vị và quy cách dạng khay chưa khớp được với nguồn sản phẩm đủ chính xác.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Cck-dò snurbeli-24dâyx10gx24g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    },
+    {
+      "expected_product_name": "Cck-dò START BELI 1M 1hộpx1.2dâyx80g",
+      "proposed_display_name": null,
+      "method": "manual_review",
+      "category": "Snacks and confectionery",
+      "confidence": "LOW",
+      "reason": "Tên kẹo còn mã/viết tắt OCR; chưa ghép được chắc chắn với một sản phẩm và vị cụ thể.",
+      "research_source": null
+    }
+  ]
+}

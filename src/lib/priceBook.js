@@ -1,9 +1,11 @@
 import { summarizeVatSources } from './vatSources.js'
 import { fetchAllRows } from './invoiceSave.js'
+import { isMissingDisplayNameColumnError } from './productPresentation.js'
 
 // Trusted boundary for the price lookup screen. Keep source fields explicit and
 // avoid deriving product metadata or prices in the UI.
-export const PRICE_BOOK_PRODUCT_FIELDS = 'id, product_code, product_name, unit, status'
+export const PRICE_BOOK_PRODUCT_FIELDS = 'id, product_code, product_name, display_name, unit, status, group_key'
+export const PRICE_BOOK_PRODUCT_FIELDS_WITHOUT_DISPLAY_NAME = 'id, product_code, product_name, unit, status, group_key'
 export const PRICE_BOOK_HISTORY_FIELDS = 'id, product_id, invoice_id, import_date, unit_price_after_vat, suggested_retail_price, is_active_price, invoices(id, invoice_number, serial_number, issue_date, invoice_type)'
 
 export function normalizeSearch(value) {
@@ -47,8 +49,10 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
       id: product.id,
       product_code: product.product_code ?? '',
       product_name: product.product_name ?? '',
+      display_name: product.display_name ?? null,
       unit: product.unit ?? '',
       status: product.status,
+      group_key: product.group_key ?? null,
       purchase_price: price?.unit_price_after_vat ?? null,
       suggested_retail_price: price?.suggested_retail_price ?? null,
       vat_source_count: sourceSummary.vatSourceCount,
@@ -66,7 +70,7 @@ const searchKeys = new WeakMap()
 function searchKeyOf(item) {
   let key = searchKeys.get(item)
   if (key === undefined) {
-    key = `${normalizeSearch(item.product_name)} ${normalizeSearch(item.product_code)}`
+    key = `${normalizeSearch(item.display_name)} ${normalizeSearch(item.product_name)} ${normalizeSearch(item.product_code)}`
     searchKeys.set(item, key)
   }
   return key
@@ -96,11 +100,14 @@ export async function queryPriceBook(client, { status = 'ACTIVE' } = {}) {
   // PostgREST caps each response at 1000 rows; the catalog is already ~650
   // products, so read every page instead of silently dropping the tail.
   const readAll = (makeQuery) => fetchAllRows(makeQuery).then(data => ({ data, error: null }), error => ({ data: null, error }))
-  const [productsResult, historyResult, summaryResult] = await Promise.all([
+  const [initialProductsResult, historyResult, summaryResult] = await Promise.all([
     readAll(() => client.from('products').select(PRICE_BOOK_PRODUCT_FIELDS).eq('status', status).order('product_name', { ascending: true }).order('id', { ascending: true })),
     readAll(() => client.from('price_history').select(PRICE_BOOK_HISTORY_FIELDS).eq('is_active_price', true).order('import_date', { ascending: false }).order('created_at', { ascending: false }).order('id', { ascending: false })),
     summaryRequest,
   ])
+  const productsResult = initialProductsResult.error && isMissingDisplayNameColumnError(initialProductsResult.error)
+    ? await readAll(() => client.from('products').select(PRICE_BOOK_PRODUCT_FIELDS_WITHOUT_DISPLAY_NAME).eq('status', status).order('product_name', { ascending: true }).order('id', { ascending: true }))
+    : initialProductsResult
   if (productsResult.error) throw productsResult.error
   if (historyResult.error) throw historyResult.error
   const summaryError = summaryResult?.error || null

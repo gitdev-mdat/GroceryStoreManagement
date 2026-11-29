@@ -44,6 +44,47 @@
     },
     {
       "product_ids": [
+        "047bafba-3dfe-4d7e-ba09-37d5de3f085f",
+        "c01f0e5e-dc04-40b2-a088-1dbd3262fdb2",
+        "c232b6ca-ac54-40db-ad12-77018df481ac"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "047bafba-3dfe-4d7e-ba09-37d5de3f085f",
+          "sku": null,
+          "original_product_name": "Mì Kokomi Tôm chua cay 30gói x 65gr",
+          "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c01f0e5e-dc04-40b2-a088-1dbd3262fdb2",
+          "sku": null,
+          "original_product_name": "Mì KOKOMI tôm CHUA CAY 33 gói X 65GR",
+          "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c232b6ca-ac54-40db-ad12-77018df481ac",
+          "sku": null,
+          "original_product_name": "Mì KOKOMI tôm CHUA CAY 33gói X 65GR",
+          "proposed_display_name": "Mì Kokomi tôm chua cay 65g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "08081ac0-bb10-4fe9-8e71-47dd533e0b09",
         "8de85d31-3e81-475b-9079-4f8be895823c"
       ],
@@ -68,6 +109,38 @@
           "sku": null,
           "original_product_name": "SCU MEN SONG - VINAMILK PROBI 130ML",
           "proposed_display_name": "Sữa chua uống men sống Vinamilk Probi 130ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "0828d043-52ec-46e0-a678-12a66b7d4f01",
+        "57486007-c68a-47e4-82cf-2783fcfb7410"
+      ],
+      "category": [
+        "Beverages"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "0828d043-52ec-46e0-a678-12a66b7d4f01",
+          "sku": null,
+          "original_product_name": "Thức uống bổ sung ION POCARI SWEAT chai 500ML (Lốc 6) (24 chai/Thùng)",
+          "proposed_display_name": "Nước uống bổ sung ion Pocari Sweat 500ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "57486007-c68a-47e4-82cf-2783fcfb7410",
+          "sku": null,
+          "original_product_name": "Thức uống bổ SUNG ION POCARI SWEAT CHAI 500ML (lốc 6)",
+          "proposed_display_name": "Nước uống bổ sung ion Pocari Sweat 500ml",
           "unit": "Chai",
           "product_status": "ACTIVE"
         }
@@ -297,6 +370,38 @@
     },
     {
       "product_ids": [
+        "12330898-7126-4f69-b032-28a312d6db66",
+        "3912ca58-0d27-40f7-9cfd-97869d67f56b"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "12330898-7126-4f69-b032-28a312d6db66",
+          "sku": null,
+          "original_product_name": "Mì gấu đỏ 30 gói CHAY SP",
+          "proposed_display_name": "Mì Gấu Đỏ vị chay x 30 gói",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "3912ca58-0d27-40f7-9cfd-97869d67f56b",
+          "sku": null,
+          "original_product_name": "Mì Gấu Đỏ 30 gói Chay RN",
+          "proposed_display_name": "Mì Gấu Đỏ vị chay x 30 gói",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "126f0bd5-e2c9-45f7-b038-06c50e7554a3",
         "ab84fefd-80be-4f84-af9e-9d0a6fbaa6e1"
       ],
@@ -425,6 +530,48 @@
     },
     {
       "product_ids": [
+        "19935e23-a55f-42b4-b2d1-28405d2b578c",
+        "31caf15f-7368-4d54-b8b1-6a6c73365b32",
+        "e6ed61fb-77dd-494c-9baf-8258b1c8fe38"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "SAME_DISPLAY_LABEL_DIFFERENT_SELLING_UNITS",
+      "selling_units": [
+        "CAI",
+        "Cái"
+      ],
+      "products": [
+        {
+          "product_id": "19935e23-a55f-42b4-b2d1-28405d2b578c",
+          "sku": null,
+          "original_product_name": "KINH đô bánh bông LAN BO NHO 38GR X 120G",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+          "unit": "CAI",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "31caf15f-7368-4d54-b8b1-6a6c73365b32",
+          "sku": null,
+          "original_product_name": "KD BBL bo nho 38GR x 120G",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e6ed61fb-77dd-494c-9baf-8258b1c8fe38",
+          "sku": null,
+          "original_product_name": "KINH đô bánh bông LAN bơ NHO 38GR X 120G",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
+          "unit": "Cái",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Một display name phục vụ nhiều đơn vị bán; đơn vị đã được thể hiện riêng trong manifest nên không tự gộp hoặc chặn."
+    },
+    {
+      "product_ids": [
         "1b23bab7-edb5-4307-b422-7c340312176d",
         "93d76485-8d0d-4cb9-af84-56466f941dc8",
         "94356d70-0de0-44d0-90ef-243b64f46eb5"
@@ -491,6 +638,38 @@
           "original_product_name": "Xốt bò KHO gói 90G",
           "proposed_display_name": "Xốt bò kho gói 90g",
           "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "1cc4f625-037b-4b89-88c9-f0a43d0cbb78",
+        "e00102f0-b1d2-40b4-b79e-dd62fad44708"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "1cc4f625-037b-4b89-88c9-f0a43d0cbb78",
+          "sku": null,
+          "original_product_name": "Sữa hộp giấy TH TRUE MILK TRUE MILK 110ML X 48",
+          "proposed_display_name": "Sữa TH true MILK 110ml x 48 hộp",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e00102f0-b1d2-40b4-b79e-dd62fad44708",
+          "sku": null,
+          "original_product_name": "Sữa TH TRUE MILK TRUE MILK 110ML X 48",
+          "proposed_display_name": "Sữa TH true MILK 110ml x 48 hộp",
+          "unit": "Thùng",
           "product_status": "ACTIVE"
         }
       ],
@@ -594,32 +773,22 @@
     },
     {
       "product_ids": [
-        "25fe5165-b350-4c54-b6a9-8c1bb9b41aec",
         "2aa19b7f-59d2-416b-9354-4b78bfde165b",
         "aee719bb-0463-44e6-ad9a-cf2ebde4ae6e"
       ],
       "category": [
         "Other grocery products"
       ],
-      "assessment": "SAME_DISPLAY_LABEL_DIFFERENT_SELLING_UNITS",
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
       "selling_units": [
-        "ea",
         "ca"
       ],
       "products": [
         {
-          "product_id": "25fe5165-b350-4c54-b6a9-8c1bb9b41aec",
-          "sku": null,
-          "original_product_name": "Bê khỏe HEO hầm hạt SEN CA 30g*50",
-          "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50",
-          "unit": "ea",
-          "product_status": "ACTIVE"
-        },
-        {
           "product_id": "2aa19b7f-59d2-416b-9354-4b78bfde165b",
           "sku": null,
           "original_product_name": "xúc xích Bé khỏe HEO hầm hạt SEN CA 30g*50",
-          "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50",
+          "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50 cây",
           "unit": "ca",
           "product_status": "ACTIVE"
         },
@@ -627,12 +796,12 @@
           "product_id": "aee719bb-0463-44e6-ad9a-cf2ebde4ae6e",
           "sku": null,
           "original_product_name": "Bé khỏe HEO hầm hạt SEN CA 30g*50",
-          "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50",
+          "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50 cây",
           "unit": "ca",
           "product_status": "ACTIVE"
         }
       ],
-      "review_note": "Một display name phục vụ nhiều đơn vị bán; đơn vị đã được thể hiện riêng trong manifest nên không tự gộp hoặc chặn."
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
     },
     {
       "product_ids": [
@@ -797,6 +966,47 @@
     },
     {
       "product_ids": [
+        "35de22eb-a7df-42af-9de0-8d21e390e26c",
+        "54ba06b7-f0fd-4c3f-905c-793ce8614879",
+        "a07b5ba0-f496-40a0-8949-4c3cd37813b9"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Hộp"
+      ],
+      "products": [
+        {
+          "product_id": "35de22eb-a7df-42af-9de0-8d21e390e26c",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT PEACH DISP 12X12X1.75G",
+          "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "54ba06b7-f0fd-4c3f-905c-793ce8614879",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT PEACH DISP 12X1.7G-5G",
+          "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "a07b5ba0-f496-40a0-8949-4c3cd37813b9",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT PEACH DISP 12X12X17.5G",
+          "proposed_display_name": "Kẹo ngậm Mentos vị đào",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "3703ae4e-17dc-4c9c-9c40-bcebb708a028",
         "ae1833c8-dafa-411b-843b-096f0bd35b08"
       ],
@@ -878,7 +1088,7 @@
           "product_id": "3898fee2-cc97-409e-83b7-a564f4da80dd",
           "sku": null,
           "original_product_name": "Bia Heineken Silver 250x24C Ctn",
-          "proposed_display_name": "Bia Heineken Silver 250ml x 24 lon",
+          "proposed_display_name": "Bia Heineken Silver 250ml",
           "unit": "Lon",
           "product_status": "ACTIVE"
         },
@@ -886,7 +1096,7 @@
           "product_id": "fcf12840-89e0-409e-8f5c-b58072463501",
           "sku": null,
           "original_product_name": "BIA HEINEKEN SILVER 250X24C CTN 13",
-          "proposed_display_name": "Bia Heineken Silver 250ml x 24 lon",
+          "proposed_display_name": "Bia Heineken Silver 250ml",
           "unit": "LON",
           "product_status": "ACTIVE"
         }
@@ -959,6 +1169,70 @@
     },
     {
       "product_ids": [
+        "3d5ef56d-98f4-489e-9107-2aa191fe2566",
+        "b4f7c8a0-e82f-4f7a-af16-bf6696144199"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Dây"
+      ],
+      "products": [
+        {
+          "product_id": "3d5ef56d-98f4-489e-9107-2aa191fe2566",
+          "sku": null,
+          "original_product_name": "CC kẹo dẻo TOPMIX 24dâyx10góix24g",
+          "proposed_display_name": "Kẹo dẻo Chupa Chups Topmix 24g",
+          "unit": "Dây",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "b4f7c8a0-e82f-4f7a-af16-bf6696144199",
+          "sku": null,
+          "original_product_name": "CC kẹo đèo TOPMIX 24dâyx10gói X24G",
+          "proposed_display_name": "Kẹo dẻo Chupa Chups Topmix 24g",
+          "unit": "Dây",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "3db90ebd-fe15-4b7b-849d-3cc00beef448",
+        "6ce24c37-e411-4b23-9d87-d2406833b78c"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "3db90ebd-fe15-4b7b-849d-3cc00beef448",
+          "sku": null,
+          "original_product_name": "Sữa CHUA TH TRUE MILK TRUE YOGURT 180ML X 48",
+          "proposed_display_name": "Sữa chua uống TH true YOGURT 180ml x 48 hộp",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "6ce24c37-e411-4b23-9d87-d2406833b78c",
+          "sku": null,
+          "original_product_name": "Sữa TH TRUE MILK TRUE YOGURT 180ML X 48",
+          "proposed_display_name": "Sữa chua uống TH true YOGURT 180ml x 48 hộp",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "3f4b1991-48f3-4753-b485-d8935a7550e4",
         "bf4ef9ac-1821-4264-a6e7-85aec755925b"
       ],
@@ -1023,11 +1297,43 @@
     },
     {
       "product_ids": [
-        "43e39980-7c65-4719-ab41-e8809ed16353",
-        "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5"
+        "43e2c61b-c2be-417d-91f2-44ad1cb568d4",
+        "6f80868c-847c-4fe2-bc64-39b339652962"
       ],
       "category": [
-        "Other grocery products"
+        "Beverages"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "43e2c61b-c2be-417d-91f2-44ad1cb568d4",
+          "sku": null,
+          "original_product_name": "Thực phẩm bổ SUNG nước tăng lực vị cà phê WAKE UP 247 (qr) 4BL X 6CHAI X 330ML",
+          "proposed_display_name": "Nước tăng lực Wake-Up 247 vị cà phê chai 330ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "6f80868c-847c-4fe2-bc64-39b339652962",
+          "sku": null,
+          "original_product_name": "Nước tăng lực vị cà phê WAKE UP 247 - 4BL X 6CHAI X 330ML",
+          "proposed_display_name": "Nước tăng lực Wake-Up 247 vị cà phê chai 330ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "43e39980-7c65-4719-ab41-e8809ed16353",
+        "9b5b2d5e-4266-45cb-be35-e590501d579a"
+      ],
+      "category": [
+        "Instant noodles"
       ],
       "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
       "selling_units": [
@@ -1038,15 +1344,15 @@
           "product_id": "43e39980-7c65-4719-ab41-e8809ed16353",
           "sku": null,
           "original_product_name": "Hảo hảo tôm CHUA CAY (gói)",
-          "proposed_display_name": "Hảo Hảo tôm chua cay (gói)",
+          "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
           "unit": "Gói",
           "product_status": "ACTIVE"
         },
         {
-          "product_id": "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5",
+          "product_id": "9b5b2d5e-4266-45cb-be35-e590501d579a",
           "sku": null,
-          "original_product_name": "HAO HAO tôm CHUA CAY (gói)",
-          "proposed_display_name": "Hảo Hảo tôm chua cay (gói)",
+          "original_product_name": "Thực phẩm bổ SUNG hảo hảo hương vị mì tôm CHUA CAY 33",
+          "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
           "unit": "Gói",
           "product_status": "ACTIVE"
         }
@@ -1087,6 +1393,47 @@
     },
     {
       "product_ids": [
+        "44c1a185-2e17-4dc8-baec-d44302ec19bb",
+        "e144ffa4-f362-409a-9626-8ea8e338d91c",
+        "eaa0550b-927d-4b4e-b30a-42ffae7d5f39"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Chai"
+      ],
+      "products": [
+        {
+          "product_id": "44c1a185-2e17-4dc8-baec-d44302ec19bb",
+          "sku": null,
+          "original_product_name": "SPDDPS VARNA DIABETES_C237MLX24 DCM",
+          "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e144ffa4-f362-409a-9626-8ea8e338d91c",
+          "sku": null,
+          "original_product_name": "SPDDPPS VARNA DIABETES CHAI 237 ML",
+          "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "eaa0550b-927d-4b4e-b30a-42ffae7d5f39",
+          "sku": null,
+          "original_product_name": "SPDDPS VARNA DIABETES CHAI 237 ML",
+          "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
+          "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "45b09c2c-e0c0-45b9-a668-a57a27a7257f",
         "73aee1f9-898f-41b0-a948-70bbbe9c6e43"
       ],
@@ -1103,7 +1450,7 @@
           "product_id": "45b09c2c-e0c0-45b9-a668-a57a27a7257f",
           "sku": null,
           "original_product_name": "BIA HEINEKEN SILVER 330X24C CTN",
-          "proposed_display_name": "Bia Heineken Silver 330ml x 24 lon",
+          "proposed_display_name": "Bia Heineken Silver 330ml",
           "unit": "LON",
           "product_status": "ACTIVE"
         },
@@ -1111,7 +1458,7 @@
           "product_id": "73aee1f9-898f-41b0-a948-70bbbe9c6e43",
           "sku": null,
           "original_product_name": "HEINEKEN SILVER CAN CASE 24*33cl VN",
-          "proposed_display_name": "Bia Heineken Silver 330ml x 24 lon",
+          "proposed_display_name": "Bia Heineken Silver 330ml",
           "unit": "Lon",
           "product_status": "ACTIVE"
         }
@@ -1193,6 +1540,38 @@
     },
     {
       "product_ids": [
+        "4cd32bbe-10a2-473f-a802-e2099db6d745",
+        "94d8da5f-cac3-46ae-9299-9f3b0fb01479"
+      ],
+      "category": [
+        "Other grocery products"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "4cd32bbe-10a2-473f-a802-e2099db6d745",
+          "sku": null,
+          "original_product_name": "Xúc xích thảnh giống 35GR",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "94d8da5f-cac3-46ae-9299-9f3b0fb01479",
+          "sku": null,
+          "original_product_name": "Xúc xích THANH giòng 35GR",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "508a5ef6-3c69-411a-bd8c-180e5135ca34",
         "ca14f813-7179-4208-ab63-fbe8c6fe8afc"
       ],
@@ -1250,6 +1629,47 @@
           "original_product_name": "SPDDPS VARNA COMPLETE CHAI 237 ML",
           "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Complete 237ml",
           "unit": "Chai",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "51725854-e30c-4122-b9d1-ca86bfa4bbcf",
+        "574523f2-9c5f-412d-ba8f-e48e8b6db108",
+        "e4420ce9-c46e-4fb1-b972-15d9f8ef2e5f"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Hộp"
+      ],
+      "products": [
+        {
+          "product_id": "51725854-e30c-4122-b9d1-ca86bfa4bbcf",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT GRAPE DISP 12X12X1.75G",
+          "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "574523f2-9c5f-412d-ba8f-e48e8b6db108",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT GRAPE DISP 12x1.7g(5g)",
+          "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+          "unit": "Hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "e4420ce9-c46e-4fb1-b972-15d9f8ef2e5f",
+          "sku": null,
+          "original_product_name": "Kẹo ngậm MT GRAPE DISP 12x12x17.5g(35g)",
+          "proposed_display_name": "Kẹo ngậm Mentos vị nho",
+          "unit": "Hộp",
           "product_status": "ACTIVE"
         }
       ],
@@ -1339,7 +1759,7 @@
           "product_id": "541fe8ad-bfb9-45b9-b61b-983a75e6982f",
           "sku": null,
           "original_product_name": "SUDD gp+ đô SDD H110MLX48",
-          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml x 48 hộp",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },
@@ -1347,7 +1767,7 @@
           "product_id": "94b71b7b-bcf5-4eb2-94d0-ec6a628e6400",
           "sku": null,
           "original_product_name": "SUDD gp+ đỏ SDD H110MLX48",
-          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml x 48 hộp",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },
@@ -1355,7 +1775,7 @@
           "product_id": "e2e668f1-9ff6-43a6-9d28-a42f6f0b5e89",
           "sku": null,
           "original_product_name": "SUDD gp+ đô SDD h110mlx48( trà chương trình CLB SBPS trẻ EM t1.2025)",
-          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml x 48 hộp",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         }
@@ -1432,7 +1852,7 @@
         "5959b083-b804-4342-b86c-679dc1415a2a"
       ],
       "category": [
-        "Snacks and confectionery"
+        "Milk and dairy"
       ],
       "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
       "selling_units": [
@@ -1443,7 +1863,7 @@
           "product_id": "57b5bc23-ae30-443f-979a-5c95fc00522a",
           "sku": null,
           "original_product_name": "SCU NUVI dầu có thạch H100ML X 48 KM4",
-          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml x 48 hộp",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },
@@ -1451,8 +1871,40 @@
           "product_id": "5959b083-b804-4342-b86c-679dc1415a2a",
           "sku": null,
           "original_product_name": "SCU NUVI dâu có thạch H100ML X 48 KM4",
-          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml x 48 hộp",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
           "unit": "hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "5af6ebaf-39af-4d5f-bfd3-7a30f329c33e",
+        "c2d3ca59-cf3d-477f-99d6-4b83260c4a73"
+      ],
+      "category": [
+        "Instant noodles"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Ly"
+      ],
+      "products": [
+        {
+          "product_id": "5af6ebaf-39af-4d5f-bfd3-7a30f329c33e",
+          "sku": null,
+          "original_product_name": "Mì LY MODERN hương vị lẩu thái tôm 24 sơn tùng 2026",
+          "proposed_display_name": "Mì ly Modern vị lẩu Thái tôm",
+          "unit": "Ly",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c2d3ca59-cf3d-477f-99d6-4b83260c4a73",
+          "sku": null,
+          "original_product_name": "Mì LY MODERN hương vị lẩu thái tôm 24 hè 2026",
+          "proposed_display_name": "Mì ly Modern vị lẩu Thái tôm",
+          "unit": "Ly",
           "product_status": "ACTIVE"
         }
       ],
@@ -1509,7 +1961,7 @@
           "product_id": "67a37775-7492-4795-b57c-90c31bca9e2c",
           "sku": null,
           "original_product_name": "Bia Tiger Crystal 250x24C SLK Ctn",
-          "proposed_display_name": "Bia Tiger Crystal 250ml x 24 lon",
+          "proposed_display_name": "Bia Tiger Crystal 250ml",
           "unit": "Lon",
           "product_status": "ACTIVE"
         },
@@ -1517,7 +1969,7 @@
           "product_id": "72515bf3-2453-4a18-8c1b-1a4c230073e0",
           "sku": null,
           "original_product_name": "BIA TIGER CRYSTAL 250X24C SLK CTN 13",
-          "proposed_display_name": "Bia Tiger Crystal 250ml x 24 lon",
+          "proposed_display_name": "Bia Tiger Crystal 250ml",
           "unit": "LON",
           "product_status": "ACTIVE"
         }
@@ -1606,7 +2058,7 @@
           "product_id": "7bc8af5e-67fd-4ae9-b209-6e5545ccab27",
           "sku": null,
           "original_product_name": "Nước Tương Thanh Vị 500ml",
-          "proposed_display_name": "Nước tương thanh vị 500ml",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
           "unit": "chai",
           "product_status": "ACTIVE"
         },
@@ -1614,7 +2066,7 @@
           "product_id": "7c6a99e8-7e5a-46d4-91d2-24ddf4bf3771",
           "sku": null,
           "original_product_name": "Nước tương THANH vị 500ML",
-          "proposed_display_name": "Nước tương thanh vị 500ml",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
           "unit": "chai",
           "product_status": "ACTIVE"
         }
@@ -1687,6 +2139,39 @@
     },
     {
       "product_ids": [
+        "43e39980-7c65-4719-ab41-e8809ed16353",
+        "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5"
+      ],
+      "category": [
+        "Instant noodles",
+        "Other grocery products"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Gói"
+      ],
+      "products": [
+        {
+          "product_id": "43e39980-7c65-4719-ab41-e8809ed16353",
+          "sku": null,
+          "original_product_name": "Hảo hảo tôm CHUA CAY (gói)",
+          "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5",
+          "sku": null,
+          "original_product_name": "HAO HAO tôm CHUA CAY (gói)",
+          "proposed_display_name": "Hảo Hảo tôm chua cay (gói)",
+          "unit": "Gói",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
         "a063c13a-a93d-4de7-af7a-df9ae9137648",
         "c9de15e6-0146-4098-872c-358664591242"
       ],
@@ -1712,6 +2197,70 @@
           "original_product_name": "Bánh GOUTE 8P",
           "proposed_display_name": "Bánh quy Gouté 8P",
           "unit": "Hộp",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "a7ba2aae-8b96-4869-b043-4537711ed896",
+        "cfa4f5e7-8927-4bd1-b009-c2af1774d7be"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Thùng"
+      ],
+      "products": [
+        {
+          "product_id": "a7ba2aae-8b96-4869-b043-4537711ed896",
+          "sku": null,
+          "original_product_name": "Sữa TH TRUE MILK TRUE MILK 180ML X 48",
+          "proposed_display_name": "Sữa TH true MILK 180ml x 48 hộp",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "cfa4f5e7-8927-4bd1-b009-c2af1774d7be",
+          "sku": null,
+          "original_product_name": "Sữa hộp TH TRUE MILK TRUE MILK 180ML X 48",
+          "proposed_display_name": "Sữa TH true MILK 180ml x 48 hộp",
+          "unit": "Thùng",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Nhiều product_id dùng cùng nhãn trình bày; so sánh product_name/quy cách trong từng dòng. display_name không phải khóa duy nhất và không tự chặn ghi."
+    },
+    {
+      "product_ids": [
+        "b281a398-3019-4511-97e9-7efefafa5bd1",
+        "c2fe07fc-3f89-443a-96f4-5795565a83f5"
+      ],
+      "category": [
+        "Milk and dairy"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "hộp"
+      ],
+      "products": [
+        {
+          "product_id": "b281a398-3019-4511-97e9-7efefafa5bd1",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dâu hộp 110ML",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+          "unit": "hộp",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "c2fe07fc-3f89-443a-96f4-5795565a83f5",
+          "sku": null,
+          "original_product_name": "NUVI sữa CHUA uống dầu hộp 110ML",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
+          "unit": "hộp",
           "product_status": "ACTIVE"
         }
       ],
@@ -1931,31 +2480,64 @@
     },
     {
       "product_ids": [
-        "e144ffa4-f362-409a-9626-8ea8e338d91c",
-        "eaa0550b-927d-4b4e-b30a-42ffae7d5f39"
+        "ca374bd5-58b0-4a11-8e22-0ef6d50fec99",
+        "ec557ca7-9417-4569-abbe-86e93f0db4ee"
       ],
       "category": [
-        "Milk and dairy"
+        "Beverages"
       ],
-      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "assessment": "SAME_DISPLAY_LABEL_DIFFERENT_SELLING_UNITS",
       "selling_units": [
-        "Chai"
+        "LON",
+        "Lon"
       ],
       "products": [
         {
-          "product_id": "e144ffa4-f362-409a-9626-8ea8e338d91c",
+          "product_id": "ca374bd5-58b0-4a11-8e22-0ef6d50fec99",
           "sku": null,
-          "original_product_name": "SPDDPPS VARNA DIABETES CHAI 237 ML",
-          "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
-          "unit": "Chai",
+          "original_product_name": "BIA LARUE SPECIAL 330X24C CTN 13",
+          "proposed_display_name": "Bia Larue Special 330ml",
+          "unit": "LON",
           "product_status": "ACTIVE"
         },
         {
-          "product_id": "eaa0550b-927d-4b4e-b30a-42ffae7d5f39",
+          "product_id": "ec557ca7-9417-4569-abbe-86e93f0db4ee",
           "sku": null,
-          "original_product_name": "SPDDPS VARNA DIABETES CHAI 237 ML",
-          "proposed_display_name": "Sữa dinh dưỡng pha sẵn Värna Diabetes 237ml",
-          "unit": "Chai",
+          "original_product_name": "Bia Larue Special 330x24C Ctn 13 SW",
+          "proposed_display_name": "Bia Larue Special 330ml",
+          "unit": "Lon",
+          "product_status": "ACTIVE"
+        }
+      ],
+      "review_note": "Một display name phục vụ nhiều đơn vị bán; đơn vị đã được thể hiện riêng trong manifest nên không tự gộp hoặc chặn."
+    },
+    {
+      "product_ids": [
+        "d881b334-0331-4f5c-948a-190d3cde3d3a",
+        "f1afbd90-df20-4ffc-a664-5ee8ac3c1a7d"
+      ],
+      "category": [
+        "Snacks and confectionery"
+      ],
+      "assessment": "REPEATED_DISPLAY_LABEL_SAME_UNIT",
+      "selling_units": [
+        "Dây"
+      ],
+      "products": [
+        {
+          "product_id": "d881b334-0331-4f5c-948a-190d3cde3d3a",
+          "sku": null,
+          "original_product_name": "CC kẹo dẻo COOL COLA 24dâyx10góix24g",
+          "proposed_display_name": "Kẹo dẻo Chupa Chups Cool Cola 24g",
+          "unit": "Dây",
+          "product_status": "ACTIVE"
+        },
+        {
+          "product_id": "f1afbd90-df20-4ffc-a664-5ee8ac3c1a7d",
+          "sku": null,
+          "original_product_name": "CC kẹo đèo COOL COLA 24dâyx10gói X24G",
+          "proposed_display_name": "Kẹo dẻo Chupa Chups Cool Cola 24g",
+          "unit": "Dây",
           "product_status": "ACTIVE"
         }
       ],

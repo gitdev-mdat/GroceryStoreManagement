@@ -275,7 +275,7 @@
           "product_id": "19935e23-a55f-42b4-b2d1-28405d2b578c",
           "sku": null,
           "original_product_name": "KINH đô bánh bông LAN BO NHO 38GR X 120G",
-          "proposed_display_name": "bánh bông lan Kinh Đô bo nho 38g x 120g",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
           "unit": "CAI",
           "product_status": "ACTIVE"
         },
@@ -283,7 +283,7 @@
           "product_id": "e6ed61fb-77dd-494c-9baf-8258b1c8fe38",
           "sku": null,
           "original_product_name": "KINH đô bánh bông LAN bơ NHO 38GR X 120G",
-          "proposed_display_name": "bánh bông lan Kinh Đô bơ nho 38g x 120g",
+          "proposed_display_name": "Bánh bông lan Kinh Đô bơ nho 38g",
           "unit": "Cái",
           "product_status": "ACTIVE"
         }
@@ -328,7 +328,7 @@
         "b5dec1a2-5b3a-4530-a682-5e90540e115d"
       ],
       "category": [
-        "Other grocery products"
+        "Instant noodles"
       ],
       "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
       "selling_units": [
@@ -339,7 +339,7 @@
           "product_id": "20517109-94ec-46bd-8746-b46d5f418934",
           "sku": null,
           "original_product_name": "CUNG đình hủ tiếu hương vị bò KHO 30 gói việt NAM",
-          "proposed_display_name": "Cung Đình hủ tiếu hương vị bò kho 30 gói việt nam",
+          "proposed_display_name": "Hủ tiếu Cung Đình vị bò kho",
           "unit": "Gói",
           "product_status": "ACTIVE"
         },
@@ -347,7 +347,7 @@
           "product_id": "b5dec1a2-5b3a-4530-a682-5e90540e115d",
           "sku": null,
           "original_product_name": "CUNG đình hủ tiếu hương vị bò khô 30 gói việt NAM",
-          "proposed_display_name": "Cung Đình hủ tiếu hương vị bò khô 30 gói việt nam",
+          "proposed_display_name": "Hủ tiếu Cung Đình vị bò khô",
           "unit": "Gói",
           "product_status": "ACTIVE"
         }
@@ -584,6 +584,7 @@
         "9f7a3ebe-90ac-439c-bcd7-5cf486c04fe5"
       ],
       "category": [
+        "Instant noodles",
         "Other grocery products"
       ],
       "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
@@ -595,7 +596,7 @@
           "product_id": "43e39980-7c65-4719-ab41-e8809ed16353",
           "sku": null,
           "original_product_name": "Hảo hảo tôm CHUA CAY (gói)",
-          "proposed_display_name": "Hảo Hảo tôm chua cay (gói)",
+          "proposed_display_name": "Mì Hảo Hảo tôm chua cay",
           "unit": "Gói",
           "product_status": "ACTIVE"
         },
@@ -628,7 +629,7 @@
           "product_id": "45c97a4a-a671-4db2-bb9c-21e320158a3b",
           "sku": null,
           "original_product_name": "Thạch T hộp KQ 910gr/gói X 08 gói /thùng)",
-          "proposed_display_name": "Thạch t hộp kq 910g/gói x 08 gói /thùng)",
+          "proposed_display_name": null,
           "unit": "Thùng",
           "product_status": "ACTIVE"
         },
@@ -636,7 +637,7 @@
           "product_id": "6a6bde26-9b47-49c1-b488-acff3f08c9f9",
           "sku": null,
           "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thùng",
-          "proposed_display_name": "Thạch t hợp kq 910g/gói x 08 gói /thùng",
+          "proposed_display_name": null,
           "unit": "Thùng",
           "product_status": "ACTIVE"
         },
@@ -668,7 +669,7 @@
           "product_id": "4cd32bbe-10a2-473f-a802-e2099db6d745",
           "sku": null,
           "original_product_name": "Xúc xích thảnh giống 35GR",
-          "proposed_display_name": "Xúc xích thảnh giống 35g",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
           "unit": "Gói",
           "product_status": "ACTIVE"
         },
@@ -676,7 +677,7 @@
           "product_id": "94d8da5f-cac3-46ae-9299-9f3b0fb01479",
           "sku": null,
           "original_product_name": "Xúc xích THANH giòng 35GR",
-          "proposed_display_name": "Xúc xích thanh giòng 35g",
+          "proposed_display_name": "Xúc xích heo Thánh Gióng 35g",
           "unit": "Gói",
           "product_status": "ACTIVE"
         }
@@ -700,7 +701,7 @@
           "product_id": "541fe8ad-bfb9-45b9-b61b-983a75e6982f",
           "sku": null,
           "original_product_name": "SUDD gp+ đô SDD H110MLX48",
-          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml x 48 hộp",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },
@@ -708,7 +709,7 @@
           "product_id": "94b71b7b-bcf5-4eb2-94d0-ec6a628e6400",
           "sku": null,
           "original_product_name": "SUDD gp+ đỏ SDD H110MLX48",
-          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml x 48 hộp",
+          "proposed_display_name": "Sữa GrowPLUS+ Suy dinh dưỡng Đỏ 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         }
@@ -721,7 +722,7 @@
         "5959b083-b804-4342-b86c-679dc1415a2a"
       ],
       "category": [
-        "Snacks and confectionery"
+        "Milk and dairy"
       ],
       "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
       "selling_units": [
@@ -732,7 +733,7 @@
           "product_id": "57b5bc23-ae30-443f-979a-5c95fc00522a",
           "sku": null,
           "original_product_name": "SCU NUVI dầu có thạch H100ML X 48 KM4",
-          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml x 48 hộp",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },
@@ -740,7 +741,7 @@
           "product_id": "5959b083-b804-4342-b86c-679dc1415a2a",
           "sku": null,
           "original_product_name": "SCU NUVI dâu có thạch H100ML X 48 KM4",
-          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml x 48 hộp",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu có thạch 100ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         }
@@ -785,7 +786,8 @@
         "8a652b97-a926-4e52-a3e8-7e6cc5bb8e49"
       ],
       "category": [
-        "Snacks and confectionery"
+        "Snacks and confectionery",
+        "Milk and dairy"
       ],
       "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
       "selling_units": [
@@ -828,7 +830,7 @@
           "product_id": "7bc8af5e-67fd-4ae9-b209-6e5545ccab27",
           "sku": null,
           "original_product_name": "Nước Tương Thanh Vị 500ml",
-          "proposed_display_name": "Nước tương thanh vị 500ml",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
           "unit": "chai",
           "product_status": "ACTIVE"
         },
@@ -836,7 +838,7 @@
           "product_id": "7c6a99e8-7e5a-46d4-91d2-24ddf4bf3771",
           "sku": null,
           "original_product_name": "Nước tương THANH vị 500ML",
-          "proposed_display_name": "Nước tương thanh vị 500ml",
+          "proposed_display_name": "Nước tương Thanh Vị 500ml",
           "unit": "chai",
           "product_status": "ACTIVE"
         }
@@ -986,7 +988,7 @@
         "c2fe07fc-3f89-443a-96f4-5795565a83f5"
       ],
       "category": [
-        "Condiments"
+        "Milk and dairy"
       ],
       "assessment": "POTENTIAL_DUPLICATE_IDENTITY",
       "selling_units": [
@@ -997,7 +999,7 @@
           "product_id": "b281a398-3019-4511-97e9-7efefafa5bd1",
           "sku": null,
           "original_product_name": "NUVI sữa CHUA uống dâu hộp 110ML",
-          "proposed_display_name": "NuVi sữa chua uống dâu hộp 110ml",
+          "proposed_display_name": "Sữa chua uống NuVi vị dâu 110ml",
           "unit": "hộp",
           "product_status": "ACTIVE"
         },

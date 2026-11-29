@@ -1,7 +1,22 @@
 import { normalizeProductDisplayName } from './productPresentation.js'
+import { hasExactProductIdentity, PRODUCT_IDENTITY_FIELDS } from './productIdentityGuard.js'
 
 export const DISPLAY_NAME_WRITE_ALLOWLIST = Object.freeze(['display_name'])
 export const DISPLAY_NAME_BATCH_SIZE = 25
+export const DISPLAY_NAME_IDENTITY_FIELDS = PRODUCT_IDENTITY_FIELDS
+
+export function manifestIdentity(row = {}) {
+  return {
+    id: row.product_id ?? null,
+    product_code: row.sku ?? null,
+    product_name: row.original_product_name ?? null,
+    unit: row.unit ?? null,
+    status: row.product_status ?? null,
+    group_key: row.group_key ?? null,
+  }
+}
+
+export const hasSameDisplayNameIdentity = hasExactProductIdentity
 
 function displayNameKey(value) {
   return normalizeProductDisplayName(value)
@@ -41,6 +56,7 @@ function reviewRow(product, recommendation, status, reason) {
     product_id: product?.id ?? recommendation?.product_id ?? '',
     sku: product?.product_code ?? null,
     original_product_name: product?.product_name ?? recommendation?.expected_product_name ?? '',
+    group_key: product?.group_key ?? null,
     existing_display_name: product?.display_name ?? null,
     unit: product?.unit ?? null,
     product_status: product?.status ?? null,
