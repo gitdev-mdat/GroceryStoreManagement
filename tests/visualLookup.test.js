@@ -87,9 +87,9 @@ test('sizes parse supplier abbreviations and decimal commas', () => {
   assert.deepEqual(extractSizes('Tương ớt 1kg').map(size => size.value), [1000])
 })
 
-test('real recognition output for the 3 AFC photos never offers the 215.6g box as a 258g bag', () => {
+for (const fixture of ['afc-gemini-2026-11-29.json', 'afc-gemini-v3-2026-11-29.json']) test(`real recognition output (${fixture}) for the 3 AFC photos never offers the 215.6g box as a 258g bag`, () => {
   const index = buildVisualIndex(read('./fixtures/quick-checkout/afc-catalog.json').products)
-  const results = Object.fromEntries(read('./fixtures/quick-checkout/afc-gemini-2026-11-29.json').results.map(r => [r.image, matchRecognition(r.recognition, index)]))
+  const results = Object.fromEntries(read('./fixtures/quick-checkout/' + fixture).results.map(r => [r.image, matchRecognition(r.recognition, index)]))
   const afc = 'a316c61f-0f91-4c71-acd9-699ba4043293'
 
   const two = results['01-afc-wheat-and-vegetable']

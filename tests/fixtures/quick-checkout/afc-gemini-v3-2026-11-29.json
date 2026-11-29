@@ -1,0 +1,95 @@
+{
+ "endpoint": "recognize-checkout-product (production Edge Function v3, verify_jwt, product_family + promotion)",
+ "model": "gemini-2.5-flash",
+ "pipeline": "PNG -> canvas JPEG q0.82 <=1024px (same as app)",
+ "results": [
+  {
+   "image": "01-afc-wheat-and-vegetable",
+   "status": 200,
+   "server_latency_ms": 2207,
+   "client_ms": 4642,
+   "recognition": {
+    "product_count": 2,
+    "products": [
+     {
+      "brand": "AFC",
+      "product_type": "Bánh Cracker",
+      "product_family": "bakery",
+      "flavor": "Vị Lúa Mì",
+      "variant": "",
+      "size": "258g",
+      "promotion": "",
+      "packaging": "bag",
+      "visible_text": "DINH DƯỠNG"
+     },
+     {
+      "brand": "AFC",
+      "product_type": "Crunchy Crackers",
+      "product_family": "bakery",
+      "flavor": "Vegetable Flavor",
+      "variant": "",
+      "size": "258g (12 packs x 21,5g)",
+      "promotion": "",
+      "packaging": "bag",
+      "visible_text": "DINH DƯỠNG"
+     }
+    ]
+   }
+  },
+  {
+   "image": "02-afc-wheat",
+   "status": 200,
+   "server_latency_ms": 1615,
+   "client_ms": 1821,
+   "recognition": {
+    "product_count": 1,
+    "products": [
+     {
+      "brand": "AFC",
+      "product_type": "Bánh quy",
+      "product_family": "snack",
+      "flavor": "Wheat Flavor",
+      "variant": "",
+      "size": "200g",
+      "promotion": "",
+      "packaging": "bag",
+      "visible_text": "CRACKERS"
+     }
+    ]
+   }
+  },
+  {
+   "image": "03-afc-vegetable",
+   "status": 200,
+   "server_latency_ms": 2319,
+   "client_ms": 2799,
+   "recognition": {
+    "product_count": 2,
+    "products": [
+     {
+      "brand": "AFC",
+      "product_type": "Bánh Cracker",
+      "product_family": "snack",
+      "flavor": "Vị Rau",
+      "variant": "",
+      "size": "21,5g",
+      "promotion": "",
+      "packaging": "bag",
+      "visible_text": "DINH DƯỠNG THỰC PHẨM BỔ SUNG 100 CALXY"
+     },
+     {
+      "brand": "AFC",
+      "product_type": "THỰC PHẨM BỔ SUNG CRACKER",
+      "product_family": "snack",
+      "flavor": "",
+      "variant": "",
+      "size": "",
+      "promotion": "",
+      "packaging": "carton",
+      "visible_text": "KINH ĐÔ DINH DƯỠNG"
+     }
+    ]
+   }
+  }
+ ]
+}
