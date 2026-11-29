@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useState, useEffect } from 'react'
-import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark } from 'lucide-react'
+import { LogOut, Menu, Wallet, ScanLine, Search, ReceiptText, BarChart3, Package, Users, Landmark, ShoppingCart } from 'lucide-react'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import HoSoS1A from './pages/HoSoS1A'
@@ -13,11 +13,13 @@ const loadBaoCao = () => import('./pages/BaoCao')
 const loadHoaDonVAT = () => import('./pages/HoaDonVAT')
 const loadNhatKyHoaDon = () => import('./pages/NhatKyHoaDon')
 const loadTraCuuGia = () => import('./pages/TraCuuGia')
+const loadQuickCheckout = () => import('./pages/QuickCheckout')
 const TonKhoDauNam = lazy(() => import('./pages/TonKhoDauNam'))
 const BaoCao = lazy(loadBaoCao)
 const HoaDonVAT = lazy(loadHoaDonVAT)
 const NhatKyHoaDon = lazy(loadNhatKyHoaDon)
 const TraCuuGia = lazy(loadTraCuuGia)
+const QuickCheckout = lazy(loadQuickCheckout)
 const ThueNam = lazy(() => import('./pages/ThueNam'))
 
 // Once the first screen is up and the phone is idle, fetch the code of the
@@ -47,6 +49,7 @@ const NAV_GROUPS = [
       { to: '/s1a', label: 'Doanh thu S1A', short: 'Doanh thu', icon: Wallet, roles: ['ADMIN'] },
       { to: '/hoa-don', label: 'Nhập hóa đơn', short: 'Nhập HĐ', icon: ScanLine, roles: ['ADMIN', 'STAFF'] },
       { to: '/tra-cuu-gia', label: 'Tra cứu giá', short: 'Tra giá', icon: Search, roles: ['ADMIN', 'STAFF'] },
+      { to: '/quick-checkout', label: 'Bán hàng nhanh', short: 'Bán hàng', icon: ShoppingCart, roles: ['ADMIN', 'STAFF'] },
     ],
   },
   {
@@ -67,7 +70,7 @@ const NAV_GROUPS = [
 ]
 
 // Phone bottom bar: the four daily destinations, one tap away.
-const MOBILE_TABS = ['/s1a', '/hoa-don', '/tra-cuu-gia', '/bao-cao', '/nhat-ky-hoa-don']
+const MOBILE_TABS = ['/s1a', '/quick-checkout', '/hoa-don', '/tra-cuu-gia', '/bao-cao']
 
 function allNavItems() {
   return NAV_GROUPS.flatMap(group => group.items)
@@ -103,7 +106,7 @@ function MobileTabBar({ role }) {
   const items = allNavItems()
     .filter(item => item.roles.includes(role) && MOBILE_TABS.includes(item.to))
     .sort((a, b) => MOBILE_TABS.indexOf(a.to) - MOBILE_TABS.indexOf(b.to))
-    .slice(0, 4)
+    .slice(0, 5)
   return (
     <nav className="mobile-tabbar" aria-label="Điều hướng nhanh">
       {items.map(({ to, short, label, icon: Icon }) => (
@@ -284,6 +287,7 @@ function Dashboard() {
               <Route path="/bang-ke-mua-vao" element={<Navigate to="/nhat-ky-hoa-don" replace />} />
               <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao canOpenLedger={userRole === 'ADMIN'} /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
+              <Route path="/quick-checkout" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><QuickCheckout key={user?.id || 'unknown'} userId={user?.id} userRole={userRole} /></RoleGuard>} />
               <Route path="/tong-hop-thang" element={<Navigate to="/bao-cao" replace />} />
               <Route path="/thue-nam" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><ThueNam /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />
@@ -305,6 +309,22 @@ export default function App() {
   // still uses the anon Supabase client/RLS; production builds remove this path.
   const visualReport = import.meta.env.DEV
     && new URLSearchParams(window.location.search).get('visual-report') === '1'
+  const quickCheckoutPreview = import.meta.env.DEV
+    && new URLSearchParams(window.location.search).get('quick-checkout-preview') === '1'
+
+  if (quickCheckoutPreview) {
+    return (
+      <BrowserRouter>
+        <div className="app-shell">
+          <div className="app-body">
+            <MobileTopbar onMenu={() => {}} />
+            <Suspense fallback={<PageLoading />}><QuickCheckout preview userRole="ADMIN" /></Suspense>
+          </div>
+          <MobileTabBar role="ADMIN" />
+        </div>
+      </BrowserRouter>
+    )
+  }
 
   if (visualReport) {
     return (
