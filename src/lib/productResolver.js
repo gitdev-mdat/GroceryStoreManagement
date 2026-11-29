@@ -1,5 +1,3 @@
-import { isNonProductCatalogEntry, matchesNonProductCatalogName } from './nonProductCatalogEntries.js'
-
 export const PRODUCT_RESOLUTION = Object.freeze({
   MATCHED: 'MATCHED',
   AMBIGUOUS: 'AMBIGUOUS',
@@ -110,12 +108,12 @@ function ambiguous(reason, candidates = [], evidence = []) {
 
 export function resolveProduct(sourceItem, products = []) {
   const source = normalizeSourceProduct(sourceItem)
-  if (matchesNonProductCatalogName(source.candidateName) || matchesNonProductCatalogName(source.sourceDescription)) {
-    return ambiguous('NON_PRODUCT_CATALOG_ENTRY', [], ['NON_PRODUCT_CATALOG_ENTRY'])
-  }
-  const activeProducts = products.filter(product => (
-    product?.id && product.status !== 'INACTIVE' && !isNonProductCatalogEntry(product)
-  ))
+  // Invoice resolution must keep matching accounting rows (discounts, sales
+  // accumulation) to their existing catalog IDs: they are real invoice lines
+  // and blocking them makes the invoice impossible to save. Excluding them
+  // from sellable products is a checkout/catalog concern; see
+  // isSellableCatalogProduct in nonProductCatalogEntries.js.
+  const activeProducts = products.filter(product => product?.id && product.status !== 'INACTIVE')
 
   if (sourceItem?._resolved_product_id) {
     const selected = activeProducts.find(product => product.id === sourceItem._resolved_product_id)

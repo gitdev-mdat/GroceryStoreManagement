@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
+import { isSellableCatalogProduct } from '../src/lib/nonProductCatalogEntries.js'
 import {
   PRODUCT_RESOLUTION,
   normalizeSourceProduct,
@@ -219,39 +220,24 @@ test('adding a display name leaves SKU and canonical-name resolution on the same
   }
 })
 
-test('accounting and sales-accumulation catalog rows are never checkout product candidates', () => {
+test('accounting rows on an invoice still resolve to their existing catalog IDs', () => {
+  // These rows appear on real supplier invoices. Blocking them in the invoice
+  // resolver leaves the line with no candidate and no way to save the invoice.
   const nonProducts = [
-    {
-      id: '497938de-54a0-4841-9971-1621648490ab',
-      product_code: null,
-      product_name: 'Sản phẩm NDFC (trừ HN o, bn25, MAYO simply, meizan): 5t/2%, 10t/3% chiết khấu',
-      unit: 'VND',
-      status: 'ACTIVE',
-    },
-    {
-      id: 'b592bcd8-892e-4a9f-b0b7-113d30767262',
-      product_code: null,
-      product_name: 'Chiết khấu thương mại sữa đậu nành + VOUCHER',
-      unit: '',
-      status: 'ACTIVE',
-    },
-    {
-      id: '213b75fa-2d10-44dc-8070-a23b33915795',
-      product_code: null,
-      product_name: 'Tích lũy doanh số - KC (Kỳ trước)',
-      unit: 'Kỳ',
-      status: 'ACTIVE',
-    },
+    { id: '497938de-54a0-4841-9971-1621648490ab', product_code: null, product_name: 'Sản phẩm NDFC (trừ HN o, bn25, MAYO simply, meizan): 5t/2%, 10t/3% chiết khấu', unit: 'VND', status: 'ACTIVE' },
+    { id: '213b75fa-2d10-44dc-8070-a23b33915795', product_code: null, product_name: 'Tích lũy doanh số - KC (Kỳ trước)', unit: 'Kỳ', status: 'ACTIVE' },
   ]
-
   for (const product of nonProducts) {
-    const result = resolveProduct({
-      product_code: 'INVOICE-LINE-CODE',
-      item_name: product.product_name,
-      unit: product.unit,
-    }, nonProducts)
-    assert.equal(result.status, PRODUCT_RESOLUTION.AMBIGUOUS)
-    assert.equal(result.reason, 'NON_PRODUCT_CATALOG_ENTRY')
-    assert.deepEqual(result.candidates, [])
+    const result = resolveProduct({ item_name: product.product_name, unit: product.unit }, nonProducts)
+    assert.equal(result.status, PRODUCT_RESOLUTION.MATCHED)
+    assert.equal(result.product.id, product.id)
   }
+})
+
+test('accounting rows are never sellable catalog products', () => {
+  assert.equal(isSellableCatalogProduct({ id: '497938de-54a0-4841-9971-1621648490ab', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: 'b592bcd8-892e-4a9f-b0b7-113d30767262', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: '213b75fa-2d10-44dc-8070-a23b33915795', status: 'ACTIVE' }), false)
+  assert.equal(isSellableCatalogProduct({ id: CREAMER_ID, status: 'ACTIVE' }), true)
+  assert.equal(isSellableCatalogProduct({ id: CREAMER_ID, status: 'INACTIVE' }), false)
 })

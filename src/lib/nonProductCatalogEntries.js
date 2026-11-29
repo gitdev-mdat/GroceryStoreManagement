@@ -35,6 +35,12 @@ export function isNonProductCatalogEntry(product) {
   return Boolean(product?.id && nonProductIds.has(product.id))
 }
 
+// Catalog/checkout view: accounting rows stay in the catalog (invoices still
+// reference them) but are never offered as something to sell.
+export function isSellableCatalogProduct(product) {
+  return Boolean(product?.id && product.status !== 'INACTIVE' && !isNonProductCatalogEntry(product))
+}
+
 export function matchesNonProductCatalogName(value) {
   const key = canonicalNameKey(value)
   return Boolean(key && [...nonProductNames].some(name => key === name || key.includes(name)))

@@ -152,7 +152,7 @@ function InvoiceProductDetails({ products, loading, highlightedProductId }) {
                 <span className="text-xs text-slate-400">{index + 1}.</span>
                 <span className="break-words text-sm font-medium text-slate-800">{getProductDisplayName(item.products) || '—'}</span>
                 {item.products?.display_name?.trim() && item.products.display_name.trim() !== item.products.product_name && (
-                  <span className="basis-full break-words pl-5 text-xs text-slate-500">Tên gốc trong danh mục: {item.products.product_name}</span>
+                  <span className="basis-full break-words pl-5 text-xs text-slate-500">Tên gốc: {item.products.product_name}</span>
                 )}
                 {isGift && <span className="rounded-md border border-amber-200 bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-700">Quà tặng</span>}
               </div>
@@ -225,7 +225,7 @@ function FocusedSourceView({
                   <div className="min-w-0">
                     <div className="break-words text-base font-bold leading-snug text-slate-900">{getProductDisplayName(sourceLine.products) || '—'}</div>
                     {sourceLine.products?.display_name?.trim() && sourceLine.products.display_name.trim() !== sourceLine.products.product_name && (
-                      <div className="mt-1 break-words text-xs text-slate-500">Tên gốc trong danh mục: {sourceLine.products.product_name}</div>
+                      <div className="mt-1 break-words text-xs text-slate-500">Tên gốc: {sourceLine.products.product_name}</div>
                     )}
                     {sourceLine.products?.unit && <div className="mt-1 text-xs text-slate-500">ĐVT: {sourceLine.products.unit}</div>}
                   </div>

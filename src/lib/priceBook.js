@@ -1,6 +1,7 @@
 import { summarizeVatSources } from './vatSources.js'
 import { fetchAllRows } from './invoiceSave.js'
-import { isMissingDisplayNameColumnError } from './productPresentation.js'
+import { compareProductsByDisplayName, hasCustomDisplayName, isMissingDisplayNameColumnError } from './productPresentation.js'
+import { isNonProductCatalogEntry } from './nonProductCatalogEntries.js'
 
 // Trusted boundary for the price lookup screen. Keep source fields explicit and
 // avoid deriving product metadata or prices in the UI.
@@ -17,7 +18,7 @@ export function normalizeSearch(value) {
     .replace(/đ/g, 'd')
 }
 
-export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE', sourceSummaries = [] } = {}) {
+export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE', sourceSummaries = [], displayNameSupported = true } = {}) {
   const latestByProduct = new Map()
   const historiesByProduct = new Map()
   const summaryByProduct = new Map(sourceSummaries.map(summary => [summary.product_id, summary]))
@@ -29,7 +30,7 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
   }
 
   const seen = new Set()
-  return products.reduce((result, product) => {
+  const items = products.reduce((result, product) => {
     if (!product?.id || product.status !== status || seen.has(product.id)) return result
     seen.add(product.id)
     const price = latestByProduct.get(product.id)
@@ -57,9 +58,26 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
       suggested_retail_price: price?.suggested_retail_price ?? null,
       vat_source_count: sourceSummary.vatSourceCount,
       current_price_source: sourceSummary.currentPriceSource,
+      // false while the display_name column is not migrated yet: the screen
+      // then shows product_name and keeps the name editor read-only.
+      display_name_supported: displayNameSupported,
+      is_non_product: isNonProductCatalogEntry(product),
+      // Raw identity exactly as stored (NULL stays NULL). Edits use it as an
+      // optimistic-concurrency guard; the display fields above turn NULL into
+      // '' and would never match a NULL column in PostgREST.
+      identity: {
+        id: product.id,
+        product_code: product.product_code ?? null,
+        product_name: product.product_name ?? null,
+        unit: product.unit ?? null,
+        status: product.status ?? null,
+        group_key: product.group_key ?? null,
+      },
     })
     return result
   }, [])
+  // Sorted by the name people actually see, not by the supplier text.
+  return items.sort(compareProductsByDisplayName)
 }
 
 // Every word must appear in the name or code, in any order:
@@ -74,6 +92,15 @@ function searchKeyOf(item) {
     searchKeys.set(item, key)
   }
   return key
+}
+
+// True when the query only matches the original (supplier) name or SKU, so the
+// card can show which original text the result came from.
+export function matchesOnlyHiddenName(item, query) {
+  const words = normalizeSearch(query).split(/\s+/).filter(Boolean)
+  if (!words.length || !hasCustomDisplayName(item)) return false
+  const visible = normalizeSearch(item.display_name)
+  return !words.every(word => visible.includes(word))
 }
 
 export function filterPriceBook(items, query) {
@@ -124,6 +151,7 @@ export async function queryPriceBook(client, { status = 'ACTIVE' } = {}) {
 
   return mapPriceBook(productsResult.data || [], historyResult.data || [], {
     status,
+    displayNameSupported: productsResult !== initialProductsResult ? false : true,
     sourceSummaries: summaryError ? [] : (summaryResult?.data || []),
   })
 }

@@ -49,6 +49,16 @@ test('price book preserves and searches the separate SKU', () => {
     suggested_retail_price: REAL_INVOICE_FIXTURE.suggestedRetailPrice,
     vat_source_count: 0,
     current_price_source: null,
+    display_name_supported: true,
+    is_non_product: false,
+    identity: {
+      id: 'fixture-a',
+      product_code: REAL_INVOICE_FIXTURE.productCode,
+      product_name: REAL_INVOICE_FIXTURE.productName,
+      unit: REAL_INVOICE_FIXTURE.unit,
+      status: 'ACTIVE',
+      group_key: null,
+    },
   })
   assert.equal(filterPriceBook(items, '01sb10').length, 1)
 })
