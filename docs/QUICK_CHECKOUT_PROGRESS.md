@@ -13,8 +13,8 @@
 | Camera and barcode | IMPLEMENTED | ZXing rear-camera flow, GTIN validation, duplicate-frame gate, mapping confirmation/correction policy and stream cleanup implemented. No physical camera permission/device test was run. |
 | AI packaging recognition | IMPLEMENTED | Edge Function authenticates/limits requests, Gemini extracts visible attributes, deterministic local candidates always require confirmation. No live API call or accuracy benchmark was run. |
 | Shared catalog and pricing | VERIFIED | Uses latest main price-book grouping and pricing policy; group/source/minimum parity covered by unit and PGlite tests. |
-| Regression and safety | VERIFIED_PARTIAL | `npm test`: 161/161 passed. Migration/RPC and conservative rollback passed under PGlite. Preview flow and horizontal overflow checks passed at 360, 390, 430, 768, 1440 and 1920px. Native Postgres/Supabase and real-device tests remain unavailable. |
-| Claude handoff | IN_PROGRESS | Technical spec, Vietnamese implementation report, this progress file, 32-item candidate index and project-specific English handoff are being completed. |
+| Regression and safety | VERIFIED_PARTIAL | `npm test`: 161/161 passed. Migration/RPC and conservative rollback passed under PGlite and a separate PostgreSQL 17 container with a minimal application-schema fixture. Preview flow and horizontal overflow checks passed at 360, 390, 430, 768, 1440 and 1920px. Full Supabase project integration and real-device tests remain open. |
+| Claude handoff | READY_FOR_AUDIT | Technical spec, Vietnamese implementation report, this progress file, 32-item candidate index and project-specific English handoff are pushed on PR #10. |
 
 ## Current decisions
 
@@ -32,13 +32,14 @@
 - `npm test`: 161 passed, 0 failed (2026-11-29).
 - `npm run build`: passed; Vite reports stale Browserslist metadata and pre-existing large chunks (`S2aImportWizard` ~519 KB; main chunks ~457–458 KB). Quick Checkout chunk ~39.6 KB / 13.2 KB gzip.
 - PGlite: full migration fixture, role checks, GTIN, price parity, grouped source snapshot, idempotency (including another user's replay rejection), append-only access and rollback passed.
+- Native PostgreSQL 17: applied the exact migration to an isolated `--network none` container using a minimal fixture for the existing application tables; confirmed minimum-price parity (14,000 → 15,000), valid GTIN, authenticated receipt RPC (10,000 VND total), same-user idempotent replay, no direct authenticated INSERT privilege, and rollback revoking RPC writes while retaining the receipt row. This is a real PostgreSQL engine check, not a full Supabase project/schema integration.
 - Browser preview: manual Coca-Cola search/add, actual-price confirmation, simulated receipt completion passed. The preview uses in-memory data and is not a database checkout.
 - Responsive viewport check: no horizontal document overflow measured at 360×640, 390×844, 430×932, 768×1024, 1440×900 and 1920×1080.
 
 ## Blockers and next actions
 
 1. Obtain package photographs with owner-approved use/license, then run a separately split and labeled recognition benchmark. Current 32-item file is catalog identity metadata only; accuracy, top-3 accuracy, false auto-add rate, confirmation rate, rejection rate, latency and API cost are **not measured**.
-2. Run migration and RPC integration in an isolated real PostgreSQL/Supabase project. This machine has Docker CLI but no running Docker daemon and has no `psql`; production migration was not attempted.
+2. Run a full Supabase project integration against the actual project schema/configuration when a non-production project is approved. The standalone PostgreSQL 17 fixture passed; production migration was not attempted.
 3. Test camera permission, rear-camera selection, repeated scan/rearm and teardown on target Android/iOS browsers.
 4. Claude should independently review integration and redesign UX. Owner must approve any production migration or release.
 
