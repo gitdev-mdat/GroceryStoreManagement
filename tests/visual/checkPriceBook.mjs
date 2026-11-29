@@ -20,18 +20,15 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const [distDir, outDir, dbFile, ...flags] = process.argv.slice(2)
 const BEFORE = flags.includes('--before')
 const TODAY = '2026-11-29'
-const VIEWPORTS = [[360, 640], [390, 844], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]
+const VIEWPORTS = [[360, 640], [375, 667], [390, 844], [430, 932], [768, 1024], [1440, 900], [1920, 1080]]
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok: Boolean(ok), detail }); console.error(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`) }
 
 const snapshot = JSON.parse(fs.readFileSync(dbFile, 'utf8'))
 const manifest = JSON.parse(fs.readFileSync(new URL('../../artifacts/product-display-name-normalization/product-display-name-manifest.json', import.meta.url), 'utf8'))
-const overrides = new Map(JSON.parse(fs.readFileSync(new URL('../../docs/product-display-name-reviewed-overrides.json', import.meta.url), 'utf8')).recommendations.map(o => [o.expected_product_name, o]))
-const displayNameOf = new Map(manifest.rows.map(row => {
-  const o = overrides.get(row.original_product_name)
-  const name = o?.proposed_display_name || (['READY', 'CLEAN_EXISTING'].includes(row.status) ? row.proposed_display_name : null)
-  return [row.product_id, name || null]
-}))
+// Exactly what the reviewed release writes: READY + HIGH rows only
+// (scripts/build-display-name-release-sql.mjs); every other product keeps NULL.
+const displayNameOf = new Map(manifest.rows.map(row => [row.product_id, row.status === 'READY' && row.confidence === 'HIGH' ? row.proposed_display_name : null]))
 
 function seed() {
   const userId = 'c0ffee00-0000-4000-8000-000000000001'
@@ -133,6 +130,17 @@ async function main() {
     check(`${tag} no tax-rate or rounding selector`, await page.evaluate(() => document.querySelectorAll('select, input[type=radio], input[type=range]').length === 0))
     check(`${tag} the 1.5% rule is not repeated on cards`, !/1,5%|98,5%/.test(await bodyText(page)))
     check(`${tag} no horizontal page scroll`, await noHScroll(page))
+    check(`${tag} status tabs stay on one line`, await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].every(tab => tab.getBoundingClientRect().height <= 40 && tab.scrollWidth <= tab.clientWidth)))
+    const firstNames = await page.evaluate(sel => [...document.querySelectorAll(sel)].slice(0, 10).map(el => el.querySelector('.font-bold, .font-semibold')?.textContent?.trim()), cardsSel(w))
+    check(`${tag} cards show normalized names, not supplier text`, firstNames.every(name => name && name !== name.toUpperCase()), firstNames.slice(0, 3).join(' | '))
+    await search(page, '7days croissant')
+    const croissants = await cardTexts(page, w)
+    check(`${tag} 7Days croissants show clean Vietnamese names`, croissants.some(t => t.includes('Bánh sừng bò 7Days nhân mứt táo quế 55g')) && croissants.some(t => t.includes('Bánh sừng bò 7Days nhân kem socola 55g')))
+    check(`${tag} supplier name is shown only because the search matched it`, croissants.every(t => !/7DAYS CROISSANT/.test(t) || t.includes('Tên gốc:')))
+    await shot(page, `10-7days-${tag}`)
+    await search(page, 'banh sung bo 7days')
+    check(`${tag} display-name search does not repeat the supplier name`, (await cardTexts(page, w)).every(t => !t.includes('Tên gốc:')))
+    await search(page, '')
 
     await search(page, 'keo ngam mentos vi dao')
     const peach = await cardTexts(page, w)

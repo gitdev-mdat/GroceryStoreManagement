@@ -1,6 +1,6 @@
 # Price book, price history and minimum selling price
 
-Status: implemented on branch `claude/project-thread-6olapw` (built on PR #7).
+Status: implemented on branch `claude/project-thread-6olapw`, the integrated release candidate (PR #5 + PR #7 + this work) targeting `main`.
 Owner decisions: 29/11/2026. Data reviewed: production catalogue, read-only, 29/11/2026.
 
 ## 1. Owner decisions (fixed)
@@ -179,8 +179,24 @@ price as the selling price without an explicit owner decision.
 
 ## 9. Database changes
 
-None. No migration is required for this feature. Production was only read.
-(Pending migrations from other work are unchanged: display_name `20261128151753`, atomic save `20261128092000`.)
+The price book itself needs no migration. The release also carries the display-name work (PR #5),
+which needs the additive column `products.display_name` (migration `20261128151753`). Without it the
+app keeps showing `product_name` (fallback, tested).
+
+Display-name rollout (owner approval required, nothing applied yet):
+
+1. `node scripts/normalize-product-display-names.mjs dry-run` on the latest catalogue snapshot
+   (reviewed rules, no research redone): 624 READY+HIGH, 22 MANUAL_REVIEW (kept as is), 4 CLEAN_EXISTING, 3 NON_PRODUCT.
+2. `node scripts/build-display-name-release-sql.mjs <manifest.json> <outDir>` writes
+   `01_migration_add_display_name.sql`, `02_apply_display_names.sql` (one transaction, full identity
+   guard per row, aborts on any catalogue change, skips manual edits, aborts on count mismatch),
+   `03_verify.sql`, `04_rollback_display_names.sql` (clears only untouched reviewed values),
+   `05_rollback_schema.sql` (last resort) and `backup-display-names.json` (same format as the script's backup).
+3. Order: 01 → 02 → 03 → merge the release → browser check with real data.
+   Rollback: revert the merge, run 04; run 05 only after the app is reverted.
+
+Only `display_name` is written. `id`, `product_name`, `product_code`, `unit`, prices, invoices and
+price history are never written. The atomic-save migration `20261128092000` is unrelated and unchanged.
 
 ## 10. Tests
 
@@ -191,5 +207,6 @@ None. No migration is required for this feature. Production was only read.
   costs, corrupted amount), E/F (tax status), accounting entries, search, status tabs, edit guard,
   group data integrity, one-request history.
 - `tests/visual/checkPriceBook.mjs <dist> <out> <snapshot.json>`: real catalogue snapshot through the
-  in-browser mock at 360×640, 390×844, 430×932, 768×1024, 1440×900, 1920×1080.
+  in-browser mock at 360×640, 375×667, 390×844, 430×932, 768×1024, 1440×900, 1920×1080, with the reviewed display names applied (status tabs on one line, 7Days and Mentos groups).
+- `tests/priceBookGrouping.test.js` also checks the release SQL generator (READY+HIGH only, guards, rollback).
 - `tests/visual/checkCatalog.mjs`: display-name regression (81 checks), updated for grouped cards.

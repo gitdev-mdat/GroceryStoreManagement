@@ -222,3 +222,30 @@ test('price history loads every member in one request', async () => {
   assert.deepEqual(calls.filter(call => call[0] !== 'select'), [['from', 'price_history'], ['in', 'product_id', ['a', 'b']]])
   assert.deepEqual(await queryPriceHistory(client, []), [])
 })
+
+test('release SQL: only READY/HIGH rows, identity-guarded, quotes escaped, never touches identity columns', async () => {
+  const { selectReleaseRows, buildApplySql, buildRollbackSql, buildBackup } = await import('../scripts/build-display-name-release-sql.mjs')
+  const row = (id, extra = {}) => ({ product_id: id, sku: null, original_product_name: `Tên gốc ${id}`, unit: 'Hộp', product_status: 'ACTIVE', group_key: null, existing_display_name: null, proposed_display_name: `Tên mới ${id}`, status: 'READY', confidence: 'HIGH', ...extra })
+  const manifest = { identity_guard_version: 2, rows: [
+    row('00000000-0000-4000-8000-000000000001', { proposed_display_name: "Bánh O'Star  55g " }),
+    row('00000000-0000-4000-8000-000000000002', { status: 'MANUAL_REVIEW', confidence: 'LOW' }),
+    row('00000000-0000-4000-8000-000000000003', { status: 'NON_PRODUCT' }),
+    row('00000000-0000-4000-8000-000000000004', { status: 'CLEAN_EXISTING' }),
+  ] }
+  const items = selectReleaseRows(manifest)
+  assert.equal(items.length, 1)
+  assert.equal(items[0].name, "Bánh O'Star 55g")
+  const apply = buildApplySql(items, { label: 'test' })
+  assert.match(apply, /'Bánh O''Star 55g'/)
+  assert.match(apply, /SET display_name = v\.display_name/)
+  assert.match(apply, /p\.product_code IS NOT DISTINCT FROM v\.product_code/)
+  assert.match(apply, /AND p\.display_name IS NULL;/)
+  assert.match(apply, /UPDATE_COUNT_MISMATCH/)
+  assert.doesNotMatch(apply, /SET (product_name|unit|product_code|status|group_key)/)
+  assert.match(buildRollbackSql(items, { label: 'test' }), /SET display_name = NULL[\s\S]*AND p\.display_name = v\.display_name/)
+  const backup = buildBackup(items, { createdAt: 'x', projectRef: 'ref' })
+  assert.deepEqual(backup.writable_columns, ['display_name'])
+  assert.equal(backup.items[0].previous_display_name, null)
+  assert.throws(() => selectReleaseRows({ identity_guard_version: 1, rows: [] }))
+  assert.throws(() => selectReleaseRows({ identity_guard_version: 2, rows: [row('a', { proposed_display_name: ' ' })] }))
+})

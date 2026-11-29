@@ -682,8 +682,9 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
 
       <div className="card">
 
-        <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Trạng thái sản phẩm">
+        <div className="mb-3 flex items-center justify-between gap-2">
+        {/* Labels never wrap: the tabs keep their width and the count gives way. */}
+        <div className="inline-flex shrink-0 rounded-xl border border-slate-200 bg-slate-50 p-1" role="tablist" aria-label="Trạng thái sản phẩm">
           {[
             [PRODUCT_STATUS.ACTIVE, 'Đang sử dụng'],
             [PRODUCT_STATUS.INACTIVE, 'Đã ẩn'],
@@ -694,14 +695,14 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
               role="tab"
               aria-selected={visibilityFilter === status}
               onClick={() => setVisibilityFilter(status)}
-              className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${visibilityFilter === status ? 'bg-white text-[#1e3a5f] shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+              className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-semibold transition sm:px-3 ${visibilityFilter === status ? 'bg-white text-[#1e3a5f] shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
             >
               {label}
             </button>
           ))}
         </div>
-          <div className="flex items-center gap-1">
-            <span className="text-xs font-medium text-slate-400 tabular-nums whitespace-nowrap">
+          <div className="flex min-w-0 items-center">
+            <span className="truncate text-xs font-medium text-slate-400 tabular-nums">
               {loading ? 'Đang tải...' : `${filtered.length} sản phẩm`}
             </span>
             {/* One explanation of the minimum price for the whole screen. */}
@@ -710,7 +711,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
               onClick={() => setPricingInfoOpen(true)}
               aria-label="Cách tính giá bán tối thiểu"
               title="Cách tính giá bán tối thiểu"
-              className="-mr-2 inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 hover:text-[#1e3a5f]"
+              className="-mr-2 inline-flex h-10 w-9 flex-shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-50 hover:text-[#1e3a5f]"
             >
               <IconInfo size={17} />
             </button>
