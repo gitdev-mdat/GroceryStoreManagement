@@ -106,7 +106,7 @@ function MobileTabBar({ role }) {
   const items = allNavItems()
     .filter(item => item.roles.includes(role) && MOBILE_TABS.includes(item.to))
     .sort((a, b) => MOBILE_TABS.indexOf(a.to) - MOBILE_TABS.indexOf(b.to))
-    .slice(0, 4)
+    .slice(0, 5)
   return (
     <nav className="mobile-tabbar" aria-label="Điều hướng nhanh">
       {items.map(({ to, short, label, icon: Icon }) => (
@@ -315,9 +315,13 @@ export default function App() {
   if (quickCheckoutPreview) {
     return (
       <BrowserRouter>
-        <main className="min-h-screen bg-slate-50">
-          <Suspense fallback={<PageLoading />}><QuickCheckout preview userRole="ADMIN" /></Suspense>
-        </main>
+        <div className="app-shell">
+          <div className="app-body">
+            <MobileTopbar onMenu={() => {}} />
+            <Suspense fallback={<PageLoading />}><QuickCheckout preview userRole="ADMIN" /></Suspense>
+          </div>
+          <MobileTabBar role="ADMIN" />
+        </div>
       </BrowserRouter>
     )
   }

@@ -1,6 +1,6 @@
 import {
   parseQuickCheckoutVisionResponse,
-  QUICK_CHECKOUT_VISION_MODEL,
+  quickCheckoutVisionModels,
   QUICK_CHECKOUT_VISION_PROMPT,
   QUICK_CHECKOUT_VISION_SCHEMA,
 } from '../_shared/quickCheckoutVision.js'
@@ -105,39 +105,53 @@ Deno.serve(async req => {
   if (!apiKey) return json({ error: 'Máy chủ chưa cấu hình nhận diện ảnh.' }, 503)
 
   activeUsers.add(userId)
+  const startedAt = Date.now()
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), 15_000)
   try {
-    const response = await fetch(
-      'https://generativelanguage.googleapis.com/v1beta/models/' + QUICK_CHECKOUT_VISION_MODEL + ':generateContent',
-      {
-        method: 'POST',
-        signal: controller.signal,
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          contents: [{
-            role: 'user',
-            parts: [
-              { text: QUICK_CHECKOUT_VISION_PROMPT },
-              { inlineData: { mimeType, data: image } },
-            ],
-          }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            responseSchema: QUICK_CHECKOUT_VISION_SCHEMA,
-            temperature: 0.1,
-            maxOutputTokens: 400,
-          },
-        }),
+    const requestBody = JSON.stringify({
+      contents: [{
+        role: 'user',
+        parts: [
+          { text: QUICK_CHECKOUT_VISION_PROMPT },
+          { inlineData: { mimeType, data: image } },
+        ],
+      }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseSchema: QUICK_CHECKOUT_VISION_SCHEMA,
+        temperature: 0.1,
+        maxOutputTokens: 1200,
+        // Reading labels needs no reasoning; thinking tokens would only add latency.
+        thinkingConfig: { thinkingBudget: 0 },
       },
-    )
-    if (!response.ok) {
-      return json({ error: 'Dịch vụ nhận diện đang bận. Hãy thử lại hoặc tìm hàng bằng tên.' }, response.status === 429 ? 429 : 502)
+    })
+    let response: Response | null = null
+    let model = ''
+    for (const candidate of quickCheckoutVisionModels(Deno.env.get('QUICK_CHECKOUT_VISION_MODEL'))) {
+      model = candidate
+      response = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/' + candidate + ':generateContent',
+        {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+          body: requestBody,
+        },
+      )
+      // Only a missing model moves on to the next one; quota or overload errors are returned.
+      if (response.status !== 404) break
+      await response.body?.cancel()
+      console.error('Quick Checkout vision model unavailable: ' + candidate)
+    }
+    if (!response || !response.ok) {
+      console.error('Quick Checkout recognition upstream status ' + (response?.status ?? 'none') + ' on ' + model)
+      return json({ error: 'Dịch vụ nhận diện đang bận. Hãy thử lại hoặc tìm hàng bằng tên.' }, response?.status === 429 ? 429 : 502)
     }
     const result = await response.json()
     const text = result?.candidates?.[0]?.content?.parts?.map((part: { text?: string }) => part.text || '').join('') || ''
-    const attributes = parseQuickCheckoutVisionResponse(text)
-    return json({ attributes })
+    const recognition = parseQuickCheckoutVisionResponse(text)
+    return json({ recognition, model, latency_ms: Date.now() - startedAt })
   } catch (error) {
     if (error instanceof Error && error.name === 'AbortError') {
       return json({ error: 'Nhận diện quá thời gian. Hãy thử lại hoặc tìm hàng bằng tên.' }, 504)

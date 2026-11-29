@@ -1,0 +1,93 @@
+{
+ "endpoint": "recognize-checkout-product (production Edge Function v1, verify_jwt)",
+ "model": "gemini-2.5-flash",
+ "pipeline": "PNG -> canvas JPEG q0.8 <=1024px (same as app)",
+ "results": [
+  {
+   "image": "01-afc-wheat-and-vegetable",
+   "status": 200,
+   "server_latency_ms": 2210,
+   "client_ms": 2938,
+   "jpeg_bytes": 27825,
+   "recognition": {
+    "product_count": 2,
+    "products": [
+     {
+      "barcode": "",
+      "brand": "AFC",
+      "flavor": "Vị Lúa Mì",
+      "packaging": "bag",
+      "product_type": "biscuit",
+      "size": "258 g",
+      "variant": "Bánh Cracker",
+      "visible_text": "THỰC PHẨM BỔ SUNG 112"
+     },
+     {
+      "barcode": "",
+      "brand": "AFC",
+      "flavor": "Vegetable Flavor",
+      "packaging": "bag",
+      "product_type": "crackers",
+      "size": "258 g (12 packs x 21,5 g)",
+      "variant": "Crunchy Crackers",
+      "visible_text": "109"
+     }
+    ]
+   }
+  },
+  {
+   "image": "03-afc-vegetable",
+   "status": 200,
+   "server_latency_ms": 1941,
+   "client_ms": 2302,
+   "jpeg_bytes": 22546,
+   "recognition": {
+    "product_count": 2,
+    "products": [
+     {
+      "barcode": "",
+      "brand": "AFC",
+      "flavor": "Vị Rau",
+      "packaging": "bag",
+      "product_type": "Bánh Cracker",
+      "size": "21.3g",
+      "variant": "",
+      "visible_text": "DINH DƯỠNGTHỰC PHẨM BỔ SUNG"
+     },
+     {
+      "barcode": "",
+      "brand": "AFC",
+      "flavor": "",
+      "packaging": "box",
+      "product_type": "CRACKER",
+      "size": "",
+      "variant": "",
+      "visible_text": "DINH DƯỠNGTHỰC PHẨM BỔ SUNG"
+     }
+    ]
+   }
+  },
+  {
+   "image": "02-afc-wheat",
+   "status": 200,
+   "server_latency_ms": 2482,
+   "client_ms": 3051,
+   "jpeg_bytes": 6107,
+   "recognition": {
+    "product_count": 1,
+    "products": [
+     {
+      "barcode": "",
+      "brand": "AFC",
+      "flavor": "Wheat Flavor",
+      "packaging": "bag",
+      "product_type": "crackers",
+      "size": "200g",
+      "variant": "Cracker",
+      "visible_text": "BISCUIT"
+     }
+    ]
+   }
+  }
+ ]
+}

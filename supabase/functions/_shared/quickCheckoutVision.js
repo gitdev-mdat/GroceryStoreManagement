@@ -1,29 +1,60 @@
-export const QUICK_CHECKOUT_VISION_MODEL = 'gemini-3.8-flash'
+// Server-side product-photo recognition for Quick Checkout.
+//
+// The model only describes what is printed on the packages. It never returns
+// a catalog id, a price or a confidence number: matching against the catalog
+// happens in the app (src/lib/quickCheckout/catalog.js) and the operator
+// always confirms the product.
+
+// gemini-2.5-flash is the model the invoice OCR already runs on with the same
+// key. QUICK_CHECKOUT_VISION_MODEL (Edge Function secret) can override it; the
+// fallback is tried only when the configured model does not exist (404).
+export const QUICK_CHECKOUT_VISION_DEFAULT_MODEL = 'gemini-2.5-flash'
+export const QUICK_CHECKOUT_VISION_FALLBACK_MODEL = 'gemini-2.5-flash-lite'
+
+export function quickCheckoutVisionModels(configured) {
+  const first = typeof configured === 'string' && /^[a-z0-9][a-z0-9.\-]{2,60}$/.test(configured.trim())
+    ? configured.trim()
+    : QUICK_CHECKOUT_VISION_DEFAULT_MODEL
+  return [...new Set([first, QUICK_CHECKOUT_VISION_DEFAULT_MODEL, QUICK_CHECKOUT_VISION_FALLBACK_MODEL])]
+}
 
 export const QUICK_CHECKOUT_VISION_PROMPT = [
-  'Read the visible packaging of the single grocery product in this image.',
-  'Return only attributes that are visibly supported by the image.',
-  'Do not guess a product ID, catalog identity, price, purchase cost, or selling price.',
-  'If a value is unclear, return an empty string for that field.',
-  'Preserve barcode digits exactly as printed, including leading zeros.',
-  'If multiple products appear, describe the clearest foreground product and note uncertainty in visible_text.',
-  'Use concise Vietnamese or the exact brand spelling visible on the package.',
+  'You are reading grocery packages photographed at a shop counter in Vietnam.',
+  'List every distinct retail package that is clearly visible, the one closest to the camera first, at most 4.',
+  'Two packages of the same brand with different flavor, size or packaging are different entries.',
+  'For each package return only what is printed and readable on it. Never guess.',
+  'size: the net weight or volume exactly as printed (for example "258g", "12 packs x 21,5g", "330ml"). If it is not legible, return an empty string.',
+  'flavor: the flavor or variant words as printed, in the printed language (for example "Vị Lúa Mì", "Vegetable Flavor").',
+  'packaging: one of can, bottle, box, bag, carton, multipack, cup, jar, other.',
+  'barcode: digits only and only when every digit is readable.',
+  'Do not return product ids, catalog names, prices, costs or confidence values.',
+  'product_count is the number of distinct retail packages you listed.',
 ].join(' ')
+
+const PACKAGE_PROPERTIES = {
+  brand: { type: 'STRING', description: 'Brand exactly as printed, or empty string.' },
+  product_type: { type: 'STRING', description: 'Product type, e.g. biscuit, crackers, instant noodles, soft drink.' },
+  flavor: { type: 'STRING', description: 'Flavor or scent as printed, or empty string.' },
+  variant: { type: 'STRING', description: 'Other printed variant words (e.g. "ít đường", "light"), or empty string.' },
+  size: { type: 'STRING', description: 'Net weight or volume as printed, or empty string when unreadable.' },
+  packaging: { type: 'STRING', description: 'can, bottle, box, bag, carton, multipack, cup, jar or other.' },
+  barcode: { type: 'STRING', description: 'Fully readable retail barcode digits, or empty string.' },
+  visible_text: { type: 'STRING', description: 'Short exact excerpt of other front-label text.' },
+}
+const PACKAGE_FIELDS = Object.keys(PACKAGE_PROPERTIES)
 
 export const QUICK_CHECKOUT_VISION_SCHEMA = {
   type: 'OBJECT',
   properties: {
-    brand: { type: 'STRING', description: 'Brand name visible on the package, or empty string.' },
-    product_type: { type: 'STRING', description: 'Visible grocery product type, or empty string.' },
-    flavor: { type: 'STRING', description: 'Flavor or scent printed on the package, or empty string.' },
-    variant: { type: 'STRING', description: 'Meaningful product variant printed on the package, or empty string.' },
-    size: { type: 'STRING', description: 'Net weight or volume as printed, or empty string.' },
-    packaging: { type: 'STRING', description: 'Visible package form such as can, bottle, box, bag, or multipack.' },
-    barcode: { type: 'STRING', description: 'A clearly readable retail barcode, digits only, or empty string.' },
-    visible_text: { type: 'STRING', description: 'A short exact excerpt of other useful front-label text.' },
+    product_count: { type: 'INTEGER', description: 'Number of distinct retail packages listed.' },
+    products: {
+      type: 'ARRAY',
+      maxItems: 4,
+      items: { type: 'OBJECT', properties: PACKAGE_PROPERTIES, required: PACKAGE_FIELDS, propertyOrdering: PACKAGE_FIELDS },
+    },
   },
-  required: ['brand', 'product_type', 'flavor', 'variant', 'size', 'packaging', 'barcode', 'visible_text'],
-  propertyOrdering: ['brand', 'product_type', 'flavor', 'variant', 'size', 'packaging', 'barcode', 'visible_text'],
+  required: ['product_count', 'products'],
+  propertyOrdering: ['product_count', 'products'],
 }
 
 const FIELD_LIMITS = Object.freeze({
@@ -32,9 +63,9 @@ const FIELD_LIMITS = Object.freeze({
   flavor: 100,
   variant: 100,
   size: 60,
-  packaging: 100,
+  packaging: 40,
   barcode: 14,
-  visible_text: 500,
+  visible_text: 300,
 })
 
 export function sanitizeQuickCheckoutAttributes(value) {
@@ -52,10 +83,21 @@ export function sanitizeQuickCheckoutAttributes(value) {
   return result
 }
 
+export function sanitizeQuickCheckoutRecognition(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('INVALID_RECOGNITION_RESPONSE')
+  // Older single-object shape is still accepted.
+  const list = Array.isArray(value.products) ? value.products : ('brand' in value ? [value] : null)
+  if (!list) throw new Error('INVALID_RECOGNITION_RESPONSE')
+  const products = list.slice(0, 4).map(sanitizeQuickCheckoutAttributes)
+    .filter(item => Object.values(item).some(Boolean))
+  const declared = Number.isInteger(value.product_count) ? value.product_count : products.length
+  return { product_count: Math.max(0, Math.min(20, Math.max(declared, products.length))), products }
+}
+
 export function parseQuickCheckoutVisionResponse(text) {
   const content = String(text || '').slice(0, 20_000)
   const start = content.indexOf('{')
   const end = content.lastIndexOf('}')
   if (start < 0 || end <= start) throw new Error('INVALID_RECOGNITION_RESPONSE')
-  return sanitizeQuickCheckoutAttributes(JSON.parse(content.slice(start, end + 1)))
+  return sanitizeQuickCheckoutRecognition(JSON.parse(content.slice(start, end + 1)))
 }

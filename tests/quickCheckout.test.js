@@ -3,17 +3,19 @@ import assert from 'node:assert/strict'
 import {
   lineTotal, minimumSellingPrice, orderTotal, parseVnd, toSafeVnd,
 } from '../src/lib/quickCheckout/money.js'
+import { readFileSync } from 'node:fs'
 import {
-  addProductToCart, confirmCartPrice, createCheckoutDraft, getCartSummary,
+  addProductToCart, createCheckoutDraft, fillMissingPrices, getCartSummary,
   restoreCheckoutDraft, setCartPrice, setCartQuantity,
 } from '../src/lib/quickCheckout/cart.js'
 import {
-  buildCatalogIndex, isValidGtin, normalizeBarcode, rankCatalogCandidates,
-  resolveVerifiedBarcode, searchCatalog,
+  buildCatalogIndex, extractSizes, isValidGtin, normalizeBarcode, rankCatalogCandidates,
+  rankRecognition, resolveVerifiedBarcode, searchCatalog,
 } from '../src/lib/quickCheckout/catalog.js'
-import { ScanEventGate, stopMediaTracks } from '../src/lib/quickCheckout/scanEventGate.js'
-import { parseQuickCheckoutVisionResponse } from '../supabase/functions/_shared/quickCheckoutVision.js'
-import { isDefinitiveCheckoutRejection } from '../src/lib/quickCheckout/repository.js'
+import { ScanGate, classifyScanPayload, expandUpcE, stopMediaTracks } from '../src/lib/quickCheckout/scanEventGate.js'
+import { parseQuickCheckoutVisionResponse, quickCheckoutVisionModels } from '../supabase/functions/_shared/quickCheckoutVision.js'
+import { attachSavedPrices, isDefinitiveCheckoutRejection, sellingPriceKeyOf } from '../src/lib/quickCheckout/repository.js'
+import { VERIFIED_PRODUCT_GROUPS } from '../src/data/verifiedProductGroups.js'
 import { mapPriceBook } from '../src/lib/priceBook.js'
 
 const product = {
@@ -37,29 +39,45 @@ test('money uses exact VND, safe bounds, and rounds the minimum price upward', (
   assert.equal(parseVnd('-15000'), null)
 })
 
-test('cart requires explicit price confirmation and keeps distinct sale-price lines', () => {
+test('cart: saved price fills in, typed price is final, minimum is only a reference', () => {
   let items = addProductToCart([], product, { idFactory: () => 'line-1' })
-  assert.equal(items[0].unit_price_vnd, null, 'minimum price is never silently used as the retail price')
-  assert.equal(items[0].price_confirmed, false)
+  assert.equal(items[0].unit_price_vnd, null, 'minimum price is never silently used as the selling price')
   assert.equal(items[0].minimum_price_snapshot_vnd, 4_000)
   assert.equal(getCartSummary(items).canComplete, false)
-  assert.throws(() => confirmCartPrice(items, 'line-1'), /SELLING_PRICE_REQUIRED/)
+  assert.equal(getCartSummary(items).missingPriceCount, 1)
   items = setCartPrice(items, 'line-1', 5_000)
-  items = confirmCartPrice(items, 'line-1')
-  assert.equal(getCartSummary(items).canComplete, true)
+  assert.equal(items[0].price_source, 'entered')
+  assert.equal(getCartSummary(items).canComplete, true, 'no separate confirmation tap')
   items = setCartPrice(items, 'line-1', 3_500)
-  items = confirmCartPrice(items, 'line-1')
-  assert.equal(getCartSummary(items).canComplete, true, 'below-minimum prices remain an operator warning')
-  items = setCartPrice(items, 'line-1', 4_500)
-  assert.equal(items[0].price_confirmed, false)
-  assert.equal(getCartSummary(items).unconfirmedCount, 1)
-  items = confirmCartPrice(items, 'line-1')
-  const repeated = addProductToCart(items, product, { idFactory: () => 'line-repeat' })
-  assert.equal(repeated.length, 1)
-  assert.equal(repeated[0].quantity, 2)
-  const separate = addProductToCart(items, { ...product, actual_selling_price: 6_000 }, { idFactory: () => 'line-2' })
-  assert.equal(separate.length, 2)
-  assert.throws(() => setCartQuantity(separate, 'line-1', 1_000), /INVALID_QUANTITY/)
+  assert.equal(getCartSummary(items).canComplete, true, 'below-minimum prices remain a non-blocking warning')
+  assert.equal(getCartSummary(items).belowMinimumCount, 1)
+  items = addProductToCart(items, product, { idFactory: () => 'line-repeat' })
+  assert.equal(items.length, 1)
+  assert.equal(items[0].quantity, 2)
+  assert.equal(items[0].unit_price_vnd, 3_500, 'a repeat scan keeps the agreed price')
+  assert.throws(() => setCartQuantity(items, 'line-1', 1_000), /INVALID_QUANTITY/)
+
+  const saved = addProductToCart([], { ...product, saved_selling_price: 6_000 }, { idFactory: () => 'line-s' })
+  assert.equal(saved[0].unit_price_vnd, 6_000)
+  assert.equal(saved[0].price_source, 'saved')
+  assert.equal(getCartSummary(saved).canComplete, true)
+
+  let two = addProductToCart([], product, { idFactory: () => 'a' })
+  two = addProductToCart(two, { ...product, id: 'p-9' }, { idFactory: () => 'b' })
+  two = setCartPrice(two, 'b', 9_000)
+  two = fillMissingPrices(two, ['p-1', 'p-9'], 7_000)
+  assert.deepEqual(two.map(item => item.unit_price_vnd), [7_000, 9_000], 'saving a default never overwrites an agreed price')
+})
+
+test('selling-price keys match the server group registry', () => {
+  const group = VERIFIED_PRODUCT_GROUPS[0]
+  assert.equal(sellingPriceKeyOf(group.productIds[1]), group.productIds[0])
+  assert.equal(sellingPriceKeyOf('lonely-id'), 'lonely-id')
+  const [withPrice] = attachSavedPrices(
+    [{ id: group.productIds[0], product_ids: group.productIds }],
+    [{ price_key: group.productIds[0], price_vnd: 12_000 }],
+  )
+  assert.equal(withPrice.saved_selling_price, 12_000)
 })
 
 test('invoice discount and sales accumulation rows are never sellable catalog products', () => {
@@ -110,7 +128,9 @@ test('image candidate ranking only returns suggestions for operator confirmation
   const result = rankCatalogCandidates({ brand: 'Hảo Hảo', product_type: 'Mì', flavor: 'tôm chua cay', size: '75g' }, catalog)
   assert.equal(result.outcome, 'NEEDS_CONFIRMATION')
   assert.equal(result.candidates[0].id, 'p-1')
-  assert.ok(result.candidates[0].score > result.candidates[1].score)
+  assert.ok(result.candidates.every(candidate => candidate.id !== 'p-3'), 'another brand is never offered')
+  const other = result.candidates.find(candidate => candidate.id === 'p-2')
+  assert.ok(!other || other.score < result.candidates[0].score)
 })
 
 test('Quick Checkout consumes shared grouped identity, latest source, and minimum price', () => {
@@ -137,14 +157,23 @@ test('Quick Checkout consumes shared grouped identity, latest source, and minimu
   assert.equal(items[0].purchase_source_history_id, 'history-b')
 })
 
-test('scanner event gate accepts once until explicitly rearmed and cleans every track', () => {
-  const gate = new ScanEventGate('order-a')
-  const accepted = []
-  assert.equal(gate.accept('x', event => accepted.push(event)), true)
-  assert.equal(gate.accept('y', event => accepted.push(event)), false)
-  gate.rearm('order-b')
-  assert.equal(gate.accept('z', event => accepted.push(event)), true)
-  assert.equal(accepted[1].eventId, 'order-b:1')
+test('scan gate: continuous, one add per presentation, repeat after lifting, pause while asking', () => {
+  const gate = new ScanGate('order-a', { releaseMs: 700 })
+  const events = []
+  const feed = (code, t) => { const e = gate.frame(code, t); if (e) events.push(e) }
+  feed('A', 0); feed('A', 100); feed('A', 200); feed(null, 300); feed('A', 400)
+  assert.equal(events.length, 1, 'a pack held in view adds once, even with dropped frames')
+  feed(null, 1200)
+  feed('A', 1300)
+  assert.equal(events.length, 2, 'lifting and showing again counts another unit')
+  feed('B', 1350)
+  assert.equal(events.length, 3, 'a different product is accepted at once')
+  gate.pause(); feed('C', 1400); gate.resume()
+  assert.equal(events.length, 3)
+  assert.equal(events[2].eventId, 'order-a:3')
+  gate.reset('order-b')
+  feed('B', 1500)
+  assert.equal(events[3].eventId, 'order-b:1', 'events are tied to the order they were scanned for')
   const stopped = []
   const video = { srcObject: { getTracks: () => [{ stop: () => stopped.push(1) }, { stop: () => stopped.push(2) }] } }
   stopMediaTracks(video, { stop() { stopped.push(0) } })
@@ -152,16 +181,64 @@ test('scanner event gate accepts once until explicitly rearmed and cleans every 
   assert.equal(video.srcObject, null)
 })
 
-test('vision parser bounds strings and never accepts malformed model attributes', () => {
+test('scan payloads: retail GTINs only; payment and arbitrary QR codes are refused', () => {
+  assert.deepEqual(classifyScanPayload('8934588012112', 'ean_13'), { kind: 'GTIN', gtin: '8934588012112' })
+  assert.deepEqual(classifyScanPayload('036000291452', 'upc_a'), { kind: 'GTIN', gtin: '0036000291452' })
+  assert.equal(expandUpcE('04252614'), '042100005264')
+  assert.equal(classifyScanPayload('04252614', 'upc_e').gtin, '0042100005264')
+  assert.equal(classifyScanPayload('https://id.gs1.org/01/08934588012112', 'qr_code').gtin, '8934588012112')
+  assert.equal(classifyScanPayload('00020101021238570010A000000727', 'qr_code').kind, 'PAYMENT_QR')
+  assert.equal(classifyScanPayload('https://shop.example/promo', 'qr_code').kind, 'OTHER_QR')
+  assert.equal(classifyScanPayload('8934588012113', 'ean_13').kind, 'INVALID_GTIN')
+  const mapped = resolveVerifiedBarcode('0036000291452', { '036000291452': { product_id: 'p-1', unit_snapshot: 'Gói' } }, new Map([['p-1', product]]))
+  assert.equal(mapped.outcome, 'MATCHED', 'UPC-A and its EAN-13 form are one code')
+})
+
+test('sizes parse supplier abbreviations and decimal commas', () => {
+  assert.deepEqual(extractSizes('AFC lúa mì 215.6GRX16'), [{ kind: 'mass', value: 215.6 }])
+  assert.deepEqual(extractSizes('258 g (12 packs x 21,5 g)').map(size => size.value), [258, 21.5])
+  assert.deepEqual(extractSizes('Bia 330ml').map(size => size.kind), ['volume'])
+})
+
+test('real Gemini output for the 3 AFC photos never matches the 215.6g catalog item silently', () => {
+  const read = name => JSON.parse(readFileSync(new URL('./fixtures/quick-checkout/' + name, import.meta.url), 'utf8'))
+  const index = buildCatalogIndex(read('afc-catalog.json').products)
+  const results = Object.fromEntries(read('afc-gemini-2026-11-29.json').results.map(r => [r.image, rankRecognition(r.recognition, index)]))
+  const afc = 'a316c61f-0f91-4c71-acd9-699ba4043293'
+
+  const two = results['01-afc-wheat-and-vegetable']
+  assert.equal(two.outcome, 'MULTIPLE', 'two bags: nothing preselected')
+  assert.equal(two.groups[0].candidates.length, 0)
+  assert.deepEqual(two.groups[0].rejected.find(item => item.id === afc).reasons, ['SIZE', 'PACKAGING'], '258g bag is not the 215.6g box')
+  assert.ok(two.groups[1].rejected.find(item => item.id === afc).reasons.includes('FLAVOR'), 'vegetable is not wheat')
+
+  const veg = results['03-afc-vegetable']
+  assert.ok(veg.groups.every(group => group.candidates.every(candidate => candidate.id !== afc)))
+  assert.ok(!veg.groups.some(group => group.candidates.some(candidate => candidate.status !== 'ACTIVE')), 'inactive vegetable item never offered')
+
+  const wheat = results['02-afc-wheat']
+  assert.equal(wheat.outcome, 'NOT_FOUND')
+  assert.ok(wheat.groups[0].rejected.find(item => item.id === afc).reasons.includes('PACKAGING'))
+})
+
+test('vision parser bounds strings, accepts several packages and never accepts malformed output', () => {
   const parsed = parseQuickCheckoutVisionResponse('```json\n' + JSON.stringify({
-    brand: '  TH  ', product_type: 'Sữa', flavor: '', variant: '', size: '180ml',
-    packaging: 'hộp', barcode: '123', visible_text: 'x'.repeat(600),
+    product_count: 2,
+    products: [
+      { brand: '  TH  ', product_type: 'Sữa', flavor: '', variant: '', size: '180ml', packaging: 'box', barcode: '123', visible_text: 'x'.repeat(600) },
+      { brand: 'AFC', product_type: 'cracker', flavor: 'Vị Rau', variant: '', size: '', packaging: 'bag', barcode: '', visible_text: '' },
+    ],
   }) + '\n```')
-  assert.equal(parsed.brand, 'TH')
-  assert.equal(parsed.barcode, '')
-  assert.equal(parsed.visible_text.length, 500)
+  assert.equal(parsed.product_count, 2)
+  assert.equal(parsed.products[0].brand, 'TH')
+  assert.equal(parsed.products[0].barcode, '')
+  assert.equal(parsed.products[0].visible_text.length, 300)
+  assert.equal(parseQuickCheckoutVisionResponse(JSON.stringify({ brand: 'Old', size: '1kg' })).products[0].brand, 'Old')
   assert.throws(() => parseQuickCheckoutVisionResponse('no structured answer'))
-  assert.throws(() => parseQuickCheckoutVisionResponse(JSON.stringify({ brand: 9 })))
+  assert.throws(() => parseQuickCheckoutVisionResponse(JSON.stringify({ products: [{ brand: 9 }] })))
+  assert.deepEqual(quickCheckoutVisionModels(undefined), ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+  assert.deepEqual(quickCheckoutVisionModels('gemini-3.8-flash'), ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])
+  assert.deepEqual(quickCheckoutVisionModels('bad model/../x'), ['gemini-2.5-flash', 'gemini-2.5-flash-lite'])
 })
 
 test('only explicit rolled-back checkout errors unlock the pending draft', () => {

@@ -1,55 +1,77 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  AlertTriangle, Camera, CameraOff, Check, CircleCheck,
-  ImagePlus, Minus, Plus, Search, ShoppingCart, Trash2, X,
+  AlertTriangle, Check, ChevronLeft, Clock, Flashlight, ImagePlus, Minus, Plus,
+  ScanLine, Search, Trash2, X,
 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { formatVnd } from '../lib/money.js'
 import {
-  addProductToCart, confirmCartPrice, createCheckoutDraft, getCartSummary,
+  addProductToCart, createCheckoutDraft, fillMissingPrices, getCartSummary, isBelowMinimum,
   removeCartLine, restoreCheckoutDraft, setCartPrice, setCartQuantity,
 } from '../lib/quickCheckout/cart.js'
 import {
-  buildCatalogIndex, isValidGtin, normalizeBarcode, rankCatalogCandidates,
-  resolveVerifiedBarcode, searchCatalog,
+  buildCatalogIndex, rankRecognition, resolveVerifiedBarcode, searchCatalog,
 } from '../lib/quickCheckout/catalog.js'
-import { captureVideoFrame, startBarcodeScanner } from '../lib/quickCheckout/cameraScanner.js'
-import { ScanEventGate, stopMediaTracks } from '../lib/quickCheckout/scanEventGate.js'
+import {
+  captureVideoFrame, compressImageFile, openCamera, primeFeedback, startDecoder, successFeedback,
+} from '../lib/quickCheckout/cameraScanner.js'
+import { ScanGate, classifyScanPayload } from '../lib/quickCheckout/scanEventGate.js'
 import { recognizeCheckoutImage } from '../lib/quickCheckout/recognition.js'
-import { createQuickCheckoutRepository, isDefinitiveCheckoutRejection } from '../lib/quickCheckout/repository.js'
-import { lineTotal, parseVnd, toSafePurchasePrice } from '../lib/quickCheckout/money.js'
+import {
+  attachSavedPrices, createQuickCheckoutRepository, isDefinitiveCheckoutRejection, sellingPriceKeyOf,
+} from '../lib/quickCheckout/repository.js'
+import { lineTotal, parseVnd } from '../lib/quickCheckout/money.js'
+import './quickCheckout.css'
 
-const DRAFT_KEY = 'haikieu.quick-checkout.draft.v1'
+const DRAFT_KEY = 'haikieu.quick-checkout.draft.v2'
 
 const PREVIEW_PRODUCTS = [
-  { id: 'preview-coca-330', product_ids: ['preview-coca-330'], product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 9000, minimum_selling_price: 10000 },
-  { id: 'preview-haha-75', product_ids: ['preview-haha-75'], product_name: 'Mì Hảo Hảo tôm chua cay 75g', display_name: 'Mì Hảo Hảo tôm chua cay 75g', product_code: 'HH75', unit: 'Gói', status: 'ACTIVE', purchase_price: 3500, minimum_selling_price: 4000 },
+  { id: 'preview-coca-330', product_ids: ['preview-coca-330'], product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 8600, minimum_selling_price: 9000, saved_selling_price: 10000 },
+  { id: 'preview-haha-75', product_ids: ['preview-haha-75'], product_name: 'Mì Hảo Hảo tôm chua cay 75g', display_name: 'Mì Hảo Hảo tôm chua cay 75g', product_code: 'HH75', unit: 'Gói', status: 'ACTIVE', purchase_price: 3500, minimum_selling_price: 4000, saved_selling_price: 5000 },
   { id: 'preview-milk-180', product_ids: ['preview-milk-180'], product_name: 'Sữa tươi TH true MILK 180ml', display_name: 'Sữa tươi TH true MILK 180ml', product_code: 'TH180', unit: 'Hộp', status: 'ACTIVE', purchase_price: 7000, minimum_selling_price: 8000 },
-  { id: 'preview-no-code', product_ids: ['preview-no-code'], product_name: 'Hàng mẫu chưa có giá', display_name: 'Hàng mẫu chưa có giá', product_code: '', unit: 'Cái', status: 'ACTIVE', purchase_price: null, minimum_selling_price: null },
+  { id: 'preview-afc-wheat', product_ids: ['preview-afc-wheat'], product_name: 'AFC lúa mì 215.6GRX16', display_name: 'AFC lúa mì 215.6grx16', product_code: '', unit: 'Hộp', status: 'ACTIVE', purchase_price: 14000, minimum_selling_price: 15000 },
+]
+const PREVIEW_BARCODES = [
+  { barcode: '8934588012112', product_id: 'preview-coca-330', unit_snapshot: 'Lon' },
+  { barcode: '8936036020373', product_id: 'preview-haha-75', unit_snapshot: 'Gói' },
 ]
 
-function formatMoney(value) {
-  return value == null ? '—' : formatVnd(value) + ' ₫'
+const money = value => (value == null ? '—' : formatVnd(value) + ' ₫')
+
+const REASON_TEXT = {
+  SIZE: 'khác trọng lượng',
+  FLAVOR: 'khác vị',
+  PACKAGING: 'khác bao bì',
+}
+const UNVERIFIED_TEXT = {
+  SIZE: 'ảnh không thấy trọng lượng',
+  FLAVOR: 'ảnh không thấy vị',
+  PACKAGING: 'khác đơn vị bán',
 }
 
 function errorText(error) {
-  const value = String(error?.message || error || '')
-  if (/Failed to fetch|NetworkError|fetch failed|FunctionsFetchError/i.test(value)) {
-    return 'Mất kết nối khi lưu. Đơn được giữ nguyên để thử lại an toàn.'
+  const value = String(error?.code || '') + ' ' + String(error?.message || error || '')
+  if (/Failed to fetch|NetworkError|fetch failed|FunctionsFetchError|timeout/i.test(value)) {
+    return 'Mất kết nối. Đơn được giữ nguyên, bấm lại để thử.'
   }
   if (/PGRST202|Could not find the function|schema cache/i.test(value)) {
-    return 'Cơ sở dữ liệu chưa có Quick Checkout. Đơn vẫn được giữ trên thiết bị.'
+    return 'Máy chủ chưa sẵn sàng cho Bán hàng nhanh. Đơn được giữ trên máy.'
   }
-  if (/PRODUCT_UNAVAILABLE|CHECKOUT_PRODUCT_UNAVAILABLE/i.test(value)) {
-    return 'Có sản phẩm vừa ngừng bán. Tải lại danh mục rồi kiểm tra đơn.'
-  }
-  if (/CHECKOUT_PRICE_BOOK_CHANGED/i.test(value)) {
-    return 'Giá nhập mới nhất vừa thay đổi. Đơn chưa lưu; tải lại danh mục rồi thử lại.'
-  }
-  return 'Chưa lưu được đơn. Đơn vẫn được giữ nguyên; thử lại sau khi kiểm tra kết nối.'
+  if (/PRODUCT_UNAVAILABLE/i.test(value)) return 'Có món vừa ngừng bán. Xóa món đó rồi hoàn tất lại.'
+  if (/GROUP_NOT_VERIFIED/i.test(value)) return 'Có món không khớp danh mục. Xóa món đó và thêm lại.'
+  if (/CONFLICT_REQUIRES_ADMIN/i.test(value)) return 'Mã này đã gắn với hàng khác. Cần quản trị sửa.'
+  return 'Chưa lưu được. Đơn được giữ nguyên, thử lại.'
 }
 
-function getInitialDraft() {
+function cameraErrorText(error) {
+  if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError' || error?.name === 'SecurityError') {
+    return 'Chưa có quyền camera'
+  }
+  if (error?.name === 'NotFoundError' || error?.name === 'OverconstrainedError') return 'Máy không có camera'
+  return 'Không mở được camera'
+}
+
+function readDraft() {
   try {
     return restoreCheckoutDraft(localStorage.getItem(DRAFT_KEY))
   } catch {
@@ -58,723 +80,824 @@ function getInitialDraft() {
 }
 
 function previewRepository() {
+  let prices = PREVIEW_PRODUCTS.filter(p => p.saved_selling_price).map(p => ({ price_key: p.id, price_vnd: p.saved_selling_price }))
+  const orders = []
   return {
-    async loadCatalog() { return PREVIEW_PRODUCTS },
-    async loadBarcodeMappings() { return [] },
-    async confirmBarcodeMapping(barcode, productId) {
-      return { status: 'created', barcode, product_id: productId }
+    async loadCatalog() { return PREVIEW_PRODUCTS.map(({ saved_selling_price: _ignored, ...p }) => p) },
+    async loadSellingPrices() { return prices },
+    async saveSellingPrice(productId, price) {
+      prices = [...prices.filter(row => row.price_key !== productId), { price_key: productId, price_vnd: price }]
+      return { status: 'updated', price_key: productId }
     },
+    async loadBarcodeMappings() { return PREVIEW_BARCODES },
+    async confirmBarcodeMapping(barcode, productId) { return { status: 'created', barcode, product_id: productId } },
+    async loadRecentOrders() { return orders },
     async completeOrder(draft) {
       const total = draft.items.reduce((sum, item) => sum + lineTotal(item.quantity, item.unit_price_vnd), 0)
-      return { orderId: 'XEM-THU-' + draft.idempotencyKey.slice(0, 8), total, status: 'completed' }
+      const order = {
+        id: 'xem-thu-' + draft.idempotencyKey.slice(0, 8),
+        completed_at: new Date().toISOString(),
+        total_amount_vnd: total,
+        quick_checkout_order_items: draft.items.map(item => ({ ...item, line_total_vnd: lineTotal(item.quantity, item.unit_price_vnd) })),
+      }
+      orders.unshift(order)
+      return { orderId: order.id, total, status: 'completed', costChangedProductIds: [] }
     },
   }
 }
+
+function observedLabel(attributes) {
+  return [attributes.brand, attributes.flavor, attributes.size].filter(Boolean).join(' · ') || 'Hàng trong ảnh'
+}
+
+// ── Main screen ───────────────────────────────────────────────────────────
 
 export default function QuickCheckout({ preview = false, userRole = 'STAFF', repository: repositoryProp, client = supabase }) {
   const repository = useMemo(
     () => repositoryProp || (preview ? previewRepository() : createQuickCheckoutRepository(client)),
     [client, preview, repositoryProp],
   )
-  const [draft, setDraft] = useState(getInitialDraft)
-  const [products, setProducts] = useState(preview ? PREVIEW_PRODUCTS : [])
-  const [catalogLoading, setCatalogLoading] = useState(!preview)
-  const [catalogError, setCatalogError] = useState('')
-  const [barcodeMappings, setBarcodeMappings] = useState([])
-  const [barcodeAvailable, setBarcodeAvailable] = useState(preview)
-  const [searchText, setSearchText] = useState('')
-  const [cameraOpen, setCameraOpen] = useState(false)
-  const [cameraError, setCameraError] = useState('')
-  const [scanMessage, setScanMessage] = useState('')
-  const [pendingBarcode, setPendingBarcode] = useState('')
-  const [mappingReason, setMappingReason] = useState('')
-  const [mappingMessage, setMappingMessage] = useState('')
-  const [aiBusy, setAiBusy] = useState(false)
-  const [aiError, setAiError] = useState('')
-  const [aiResult, setAiResult] = useState(null)
+  const [draft, setDraft] = useState(readDraft)
+  const [products, setProducts] = useState([])
+  const [catalogState, setCatalogState] = useState('loading')
+  const [mappings, setMappings] = useState([])
+  const [search, setSearch] = useState('')
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [priceLineId, setPriceLineId] = useState(null)
+  const [lineSheetId, setLineSheetId] = useState(null)
+  const [recentOpen, setRecentOpen] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [saveError, setSaveError] = useState('')
-  const [priceBookChanged, setPriceBookChanged] = useState(false)
-  const [receipt, setReceipt] = useState(null)
-  const [showClearConfirm, setShowClearConfirm] = useState(false)
-  const videoRef = useRef(null)
-  const scannerRef = useRef(null)
-  const fileInputRef = useRef(null)
-  const imageRequestRef = useRef(null)
-  const gateRef = useRef(null)
-  if (!gateRef.current) gateRef.current = new ScanEventGate(draft.idempotencyKey)
-  const productMap = useMemo(() => new Map(products.flatMap(product =>
-    (Array.isArray(product.product_ids) && product.product_ids.length ? product.product_ids : [product.id])
-      .map(productId => [productId, product]),
-  )), [products])
-  const index = useMemo(() => buildCatalogIndex(products), [products])
-  const barcodeMap = useMemo(() => new Map(barcodeMappings.map(mapping => [mapping.barcode, mapping])), [barcodeMappings])
-  const searchResults = useMemo(() => searchCatalog(index, searchText, 25), [index, searchText])
-  const summary = useMemo(() => getCartSummary(draft.items), [draft.items])
-  const completionPending = draft.completion_pending === true
+  const [notice, setNotice] = useState(null)
+  const [flashLineId, setFlashLineId] = useState(null)
+  const draftRef = useRef(draft)
+  draftRef.current = draft
 
-  useEffect(() => {
-    gateRef.current?.rearm(draft.idempotencyKey)
-  }, [draft.idempotencyKey])
+  const index = useMemo(() => buildCatalogIndex(products), [products])
+  const productById = useMemo(() => new Map(products.flatMap(product =>
+    (product.product_ids?.length ? product.product_ids : [product.id]).map(id => [id, product]))), [products])
+  const mappingMap = useMemo(() => new Map(mappings.map(row => [row.barcode, row])), [mappings])
+  const results = useMemo(() => searchCatalog(index, search, 30), [index, search])
+  const summary = useMemo(() => getCartSummary(draft.items), [draft.items])
+  const locked = draft.completion_pending === true
+
+  const loadAll = useCallback(async () => {
+    const [catalog, prices, barcodeRows] = await Promise.all([
+      repository.loadCatalog(),
+      repository.loadSellingPrices().catch(() => []),
+      repository.loadBarcodeMappings().catch(() => []),
+    ])
+    setProducts(attachSavedPrices(catalog || [], prices || []))
+    setMappings(barcodeRows || [])
+  }, [repository])
 
   useEffect(() => {
     let cancelled = false
-    if (preview) {
-      setProducts(PREVIEW_PRODUCTS)
-      setCatalogLoading(false)
-      return () => { cancelled = true }
-    }
-    setCatalogLoading(true)
-    Promise.all([
-      repository.loadCatalog(),
-      repository.loadBarcodeMappings()
-        .then(mappings => ({ mappings, available: true }))
-        .catch(() => ({ mappings: [], available: false })),
-    ]).then(([catalog, mappingResult]) => {
-      if (cancelled) return
-      setProducts(catalog || [])
-      setBarcodeMappings(mappingResult.mappings || [])
-      setBarcodeAvailable(mappingResult.available)
-      if (!mappingResult.available) {
-        setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
-      }
-      setCatalogError('')
-    }).catch(error => {
-      if (!cancelled) setCatalogError(errorText(error))
-    }).finally(() => {
-      if (!cancelled) setCatalogLoading(false)
-    })
+    setCatalogState('loading')
+    loadAll()
+      .then(() => { if (!cancelled) setCatalogState('ready') })
+      .catch(() => { if (!cancelled) setCatalogState('error') })
     return () => { cancelled = true }
-  }, [preview, repository])
+  }, [loadAll])
 
   useEffect(() => {
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
     } catch {
-      // The active React state remains usable if browser storage is unavailable.
+      // Storage can be unavailable (private mode); the order stays in memory.
     }
   }, [draft])
 
   useEffect(() => {
-    if (!cameraOpen) return undefined
-    let cancelled = false
-    setCameraError('')
-    startBarcodeScanner(videoRef.current, rawValue => scanHandlerRef.current?.(rawValue))
-      .then(scanner => {
-        if (cancelled) scanner.stop()
-        else scannerRef.current = scanner
-      })
-      .catch(error => {
-        if (cancelled) return
-        setCameraError(cameraErrorText(error))
-        setCameraOpen(false)
-      })
-    return () => {
-      cancelled = true
-      stopMediaTracks(videoRef.current, scannerRef.current)
-      scannerRef.current = null
-    }
-  }, [cameraOpen])
+    if (!flashLineId) return undefined
+    const timer = setTimeout(() => setFlashLineId(null), 900)
+    return () => clearTimeout(timer)
+  }, [flashLineId])
 
-  useEffect(() => () => {
-    imageRequestRef.current?.abort()
-  }, [])
-
-  function cameraErrorText(error) {
-    if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') {
-      return 'Chưa được cấp quyền camera. Bạn vẫn có thể tìm hàng bằng tên hoặc chọn ảnh.'
-    }
-    if (error?.name === 'NotFoundError' || error?.message === 'CAMERA_UNAVAILABLE') {
-      return 'Thiết bị này không có camera dùng được. Hãy tìm hàng bằng tên.'
-    }
-    return 'Không mở được camera. Thử lại hoặc tìm hàng bằng tên.'
-  }
-
-  function addProduct(product, barcode = null) {
-    if (completionPending) return
+  // Every mutation goes through here so a failed rule never throws inside
+  // React's state updater.
+  function mutate(change, orderKey = null) {
+    const current = draftRef.current
+    if (current.completion_pending) return false
+    if (orderKey && orderKey !== current.idempotencyKey) return false
     try {
-      setDraft(current => ({
-        ...current,
-        items: addProductToCart(current.items, product, { barcode }),
-      }))
-      setReceipt(null)
-      setSaveError('')
-      setPriceBookChanged(false)
+      const items = change(current.items)
+      const next = { ...current, items }
+      draftRef.current = next
+      setDraft(next)
+      return true
     } catch (error) {
-      setSaveError(errorText(error))
+      const code = String(error?.message || '')
+      setNotice({ tone: 'bad', text: code === 'QUANTITY_LIMIT' ? 'Tối đa 999 cho một món' : code === 'CART_LINE_LIMIT' ? 'Đơn tối đa 200 dòng' : 'Không thêm được món này' })
+      return false
     }
   }
 
-  const scanHandlerRef = useRef(null)
-  scanHandlerRef.current = rawValue => {
-    const raw = normalizeBarcode(rawValue)
-    gateRef.current?.accept(raw, event => {
-      if (!isValidGtin(event.code)) {
-        setScanMessage('Mã không hợp lệ. Đưa mã rõ hơn vào khung rồi quét lại.')
-        return
-      }
-      const resolved = resolveVerifiedBarcode(event.code, barcodeMap, productMap)
-      if (resolved.outcome === 'MATCHED') {
-        setPendingBarcode('')
-        setScanMessage('Đã nhận ' + (resolved.product.display_name || resolved.product.product_name) + '.')
-        setDraft(current => current.idempotencyKey === event.orderKey
-          ? { ...current, items: addProductToCart(current.items, resolved.product, { barcode: event.code }) }
-          : current)
-        return
-      }
-      setPendingBarcode(event.code)
-      setSearchText('')
-      setScanMessage(resolved.reason === 'UNKNOWN_BARCODE'
-        ? 'Mã chưa gắn với hàng nào. Tìm tên sản phẩm để xác nhận.'
-        : 'Mã cần được kiểm tra lại trước khi tự thêm.')
-    })
+  function addProduct(product, { barcode = null, orderKey = null } = {}) {
+    const before = new Set(draftRef.current.items.map(item => item.line_id))
+    const ok = mutate(items => addProductToCart(items, product, { barcode }), orderKey)
+    if (!ok) return null
+    const line = draftRef.current.items.find(item => item.product_id === product.id && !before.has(item.line_id))
+      || [...draftRef.current.items].reverse().find(item => item.product_id === product.id)
+    setFlashLineId(line?.line_id || null)
+    setNotice(null)
+    return line
   }
 
-  function rearmScanner() {
-    gateRef.current?.rearm(draft.idempotencyKey)
-    setScanMessage('Đưa mã tiếp theo vào khung quét.')
+  function pickFromSearch(product) {
+    const line = addProduct(product)
+    setSearch('')
+    if (line && line.unit_price_vnd == null) setPriceLineId(line.line_id)
   }
 
-  function updateQuantity(lineId, quantity) {
-    if (completionPending) return
+  async function savePrice(lineId, price, saveAsDefault) {
+    const line = draftRef.current.items.find(item => item.line_id === lineId)
+    if (!line) return
+    mutate(items => setCartPrice(items, lineId, price))
+    setPriceLineId(null)
+    if (!saveAsDefault) return
     try {
-      setDraft(current => ({ ...current, items: setCartQuantity(current.items, lineId, quantity) }))
-    } catch {
-      setSaveError('Số lượng phải từ 1 đến 999.')
+      await repository.saveSellingPrice(line.product_id, price)
+      const key = sellingPriceKeyOf(line.product_id)
+      setProducts(current => current.map(product => {
+        const ids = product.product_ids?.length ? product.product_ids : [product.id]
+        return ids.some(id => sellingPriceKeyOf(id) === key) ? { ...product, saved_selling_price: price } : product
+      }))
+      mutate(items => fillMissingPrices(items, line.product_ids_snapshot, price))
+    } catch (error) {
+      setNotice({ tone: 'bad', text: 'Chưa lưu được giá mặc định. Giá trong đơn này vẫn giữ.' })
     }
   }
 
-  function updatePrice(lineId, value) {
-    if (completionPending) return
-    const parsed = value === '' ? null : parseVnd(value)
-    try {
-      setDraft(current => ({ ...current, items: setCartPrice(current.items, lineId, parsed) }))
-    } catch {
-      setSaveError('Giá bán phải là số đồng nguyên dương.')
-    }
-  }
-
-  function confirmPrice(lineId) {
-    if (completionPending) return
-    try {
-      setDraft(current => ({ ...current, items: confirmCartPrice(current.items, lineId) }))
-      setSaveError('')
-    } catch {
-      setSaveError('Nhập giá bán thực tế trước khi xác nhận.')
-    }
-  }
-
-  function completeOrder() {
+  async function completeOrder() {
     if (!summary.canComplete || saving) return
-    submitOrder({ ...draft, completion_pending: true })
-  }
-
-  async function submitOrder(snapshot) {
+    const snapshot = { ...draftRef.current, completion_pending: true }
+    draftRef.current = snapshot
+    setDraft(snapshot)
     setSaving(true)
-    setSaveError('')
-    setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
-      ? { ...current, completion_pending: true }
-      : current)
+    setNotice(null)
     try {
       const result = await repository.completeOrder(snapshot)
-      setReceipt(result)
-      setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
-        ? createCheckoutDraft()
-        : current)
-      setSaveError('')
-      setPriceBookChanged(false)
+      const next = createCheckoutDraft()
+      draftRef.current = next
+      setDraft(next)
+      setNotice({ tone: 'ok', text: 'Đã lưu đơn · ' + money(result.total), done: true })
+      if (result.costChangedProductIds?.length) loadAll().catch(() => {})
     } catch (error) {
-      setSaveError(errorText(error))
-      setPriceBookChanged(/CHECKOUT_PRICE_BOOK_CHANGED/i.test(String(error?.message || error)))
-      // Keep the exact key and items locked. A timeout may occur after the
-      // server committed; retrying this same payload is safe and idempotent.
+      setNotice({ tone: 'bad', text: errorText(error) })
+      // A timeout may hide a committed order: keep the same key and items
+      // locked so a retry is idempotent. Unlock only on a definite rejection.
       if (isDefinitiveCheckoutRejection(error)) {
-        setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
-          ? { ...current, completion_pending: false }
-          : current)
+        const unlocked = { ...draftRef.current, completion_pending: false }
+        draftRef.current = unlocked
+        setDraft(unlocked)
       }
     } finally {
       setSaving(false)
     }
   }
 
-  function clearOrder() {
-    if (completionPending) return
-    setDraft(current => ({ ...current, items: [] }))
-    setShowClearConfirm(false)
-    setSaveError('')
-    setPriceBookChanged(false)
-  }
+  const priceLine = draft.items.find(item => item.line_id === priceLineId)
+  const sheetLine = draft.items.find(item => item.line_id === lineSheetId)
+  const priceProduct = priceLine ? productById.get(priceLine.product_id) : null
 
-  async function refreshPriceBook() {
-    setCatalogLoading(true)
-    try {
-      const [catalog, mappings] = await Promise.all([
-        repository.loadCatalog(),
-        repository.loadBarcodeMappings()
-          .then(value => ({ mappings: value, available: true }))
-          .catch(() => ({ mappings: [], available: false })),
-      ])
-      const nextProducts = catalog || []
-      const productById = new Map(nextProducts.flatMap(product =>
-        (Array.isArray(product.product_ids) && product.product_ids.length ? product.product_ids : [product.id])
-          .map(productId => [productId, product]),
-      ))
-      setProducts(nextProducts)
-      setBarcodeMappings(mappings.mappings || [])
-      setBarcodeAvailable(mappings.available)
-      if (!mappings.available) {
-        setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
+  let ctaText = 'Hoàn tất'
+  if (saving) ctaText = 'Đang lưu…'
+  else if (locked) ctaText = 'Thử lưu lại'
+  else if (summary.missingPriceCount) ctaText = 'Còn ' + summary.missingPriceCount + ' món chưa giá'
+
+  return (
+    <div className="qc">
+      <header className="qc-head">
+        <h1>Bán hàng</h1>
+        <button type="button" className="qc-link" onClick={() => setRecentOpen(true)}>
+          <Clock size={16} /> Đơn gần đây
+        </button>
+      </header>
+
+      <div className="qc-searchrow">
+        <label className="qc-search">
+          <Search size={18} aria-hidden="true" />
+          <input
+            type="search"
+            value={search}
+            onChange={event => setSearch(event.target.value)}
+            placeholder={catalogState === 'loading' ? 'Đang tải danh mục…' : 'Tìm tên hàng'}
+            disabled={locked}
+            aria-label="Tìm tên hàng"
+            enterKeyHint="search"
+          />
+          {search && <button type="button" className="qc-clear" aria-label="Xóa tìm kiếm" onClick={() => setSearch('')}><X size={16} /></button>}
+        </label>
+        <button
+          type="button"
+          className="qc-scan-btn"
+          onClick={() => { primeFeedback(); setScannerOpen(true) }}
+          disabled={locked || catalogState !== 'ready'}
+          aria-label="Quét"
+        >
+          <ScanLine size={24} />
+        </button>
+        <button type="button" className="qc-recent-icon" aria-label="Đơn gần đây" onClick={() => setRecentOpen(true)}>
+          <Clock size={20} />
+        </button>
+      </div>
+
+      {catalogState === 'error' && (
+        <div className="qc-banner bad">
+          <AlertTriangle size={16} /> Chưa tải được danh mục
+          <button type="button" onClick={() => { setCatalogState('loading'); loadAll().then(() => setCatalogState('ready')).catch(() => setCatalogState('error')) }}>Thử lại</button>
+        </div>
+      )}
+
+      {search ? (
+        <ul className="qc-results" aria-label="Kết quả tìm">
+          {results.length === 0 && <li className="qc-empty">Không tìm thấy hàng</li>}
+          {results.map(product => (
+            <li key={product.id}>
+              <button type="button" onClick={() => pickFromSearch(product)}>
+                <span className="name">{product.display_name}</span>
+                <span className="meta">{product.unit}{product.saved_selling_price ? ' · ' + money(product.saved_selling_price) : ''}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <section className="qc-cart" aria-label="Đơn hiện tại">
+          {draft.items.length === 0 ? (
+            <p className="qc-empty">Quét mã hoặc tìm tên hàng</p>
+          ) : draft.items.map(item => {
+            const total = lineTotal(item.quantity, item.unit_price_vnd)
+            const low = isBelowMinimum(item)
+            return (
+              <div key={item.line_id} className={'qc-row' + (flashLineId === item.line_id ? ' flash' : '')}>
+                <button type="button" className="qc-row-main" onClick={() => setLineSheetId(item.line_id)} disabled={locked}>
+                  <span className="name">{item.display_name_snapshot}</span>
+                  <span className="meta">
+                    {item.unit_price_vnd == null ? (
+                      <span className="qc-chip need" role="button" tabIndex={-1} onClick={event => { event.stopPropagation(); if (!locked) setPriceLineId(item.line_id) }}>Nhập giá</span>
+                    ) : (
+                      <span className={'price' + (low ? ' low' : '')} onClick={event => { event.stopPropagation(); if (!locked) setPriceLineId(item.line_id) }}>
+                        {low && <AlertTriangle size={13} aria-label="Giá dưới mức tối thiểu" />}{money(item.unit_price_vnd)}
+                      </span>
+                    )}
+                    <span className="unit">/{item.unit_snapshot}</span>
+                    {total != null && <span className="total">{money(total)}</span>}
+                  </span>
+                </button>
+                <div className="qc-step">
+                  <button type="button" aria-label="Bớt một" disabled={locked} onClick={() => (item.quantity > 1
+                    ? mutate(items => setCartQuantity(items, item.line_id, item.quantity - 1))
+                    : mutate(items => removeCartLine(items, item.line_id)))}>
+                    {item.quantity > 1 ? <Minus size={18} /> : <Trash2 size={17} />}
+                  </button>
+                  <span className="q">{item.quantity}</span>
+                  <button type="button" aria-label="Thêm một" disabled={locked || item.quantity >= 999}
+                    onClick={() => mutate(items => setCartQuantity(items, item.line_id, item.quantity + 1))}>
+                    <Plus size={18} />
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </section>
+      )}
+
+      <div className="qc-bar">
+        {notice && (
+          <div className={'qc-notice ' + notice.tone} role="status">
+            {notice.tone === 'ok' ? <Check size={16} /> : <AlertTriangle size={16} />}
+            <span>{notice.text}</span>
+            <button type="button" aria-label="Đóng" onClick={() => setNotice(null)}><X size={14} /></button>
+          </div>
+        )}
+        <div className="qc-bar-inner">
+          <div className="sum">
+            <small>{summary.itemCount} món{summary.belowMinimumCount ? ' · ' + summary.belowMinimumCount + ' dưới giá tối thiểu' : ''}</small>
+            <strong>{money(summary.total ?? (draft.items.length ? null : 0))}</strong>
+          </div>
+          <button
+            type="button"
+            className={'qc-cta' + (summary.missingPriceCount && !locked ? ' wait' : '')}
+            disabled={saving || draft.items.length === 0}
+            onClick={() => {
+              if (summary.missingPriceCount && !locked) {
+                setPriceLineId(draft.items.find(item => item.unit_price_vnd == null)?.line_id || null)
+              } else {
+                completeOrder()
+              }
+            }}
+          >
+            {ctaText}
+          </button>
+        </div>
+      </div>
+
+      {scannerOpen && (
+        <ScannerScreen
+          client={client}
+          preview={preview}
+          index={index}
+          productById={productById}
+          mappingMap={mappingMap}
+          orderKey={draft.idempotencyKey}
+          summary={summary}
+          userRole={userRole}
+          repository={repository}
+          onAdd={(product, options) => addProduct(product, options)}
+          onMapped={row => setMappings(current => [...current.filter(item => item.barcode !== row.barcode), row])}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
+
+      {priceLine && (
+        <PriceSheet
+          line={priceLine}
+          savedPrice={priceProduct?.saved_selling_price ?? null}
+          onCancel={() => setPriceLineId(null)}
+          onSave={(price, saveAsDefault) => savePrice(priceLine.line_id, price, saveAsDefault)}
+        />
+      )}
+
+      {sheetLine && (
+        <LineSheet
+          line={sheetLine}
+          onClose={() => setLineSheetId(null)}
+          onPrice={() => { setLineSheetId(null); setPriceLineId(sheetLine.line_id) }}
+          onQuantity={quantity => mutate(items => setCartQuantity(items, sheetLine.line_id, quantity))}
+          onRemove={() => { mutate(items => removeCartLine(items, sheetLine.line_id)); setLineSheetId(null) }}
+        />
+      )}
+
+      {recentOpen && <RecentOrders repository={repository} onClose={() => setRecentOpen(false)} />}
+    </div>
+  )
+}
+
+// ── Price sheet ───────────────────────────────────────────────────────────
+
+function PriceSheet({ line, savedPrice, onCancel, onSave }) {
+  const [text, setText] = useState(line.unit_price_vnd ? formatVnd(line.unit_price_vnd) : '')
+  // First price for a product becomes its default; changing an existing
+  // default is for this order only unless the operator ticks it.
+  const [asDefault, setAsDefault] = useState(savedPrice == null)
+  const price = parseVnd(text)
+  const minimum = line.minimum_price_snapshot_vnd
+  const low = price != null && minimum != null && price < minimum
+  const submit = event => {
+    event.preventDefault()
+    if (price != null) onSave(price, asDefault && price !== savedPrice)
+  }
+  return (
+    <Sheet onClose={onCancel} label="Giá bán">
+      <form onSubmit={submit}>
+        <h2>{line.display_name_snapshot}</h2>
+        <p className="qc-sub">Giá bán / {line.unit_snapshot}</p>
+        <label className="qc-money">
+          <input
+            autoFocus
+            inputMode="numeric"
+            value={text}
+            onChange={event => {
+              const digits = event.target.value.replace(/\D/g, '').slice(0, 12)
+              setText(digits ? formatVnd(Number(digits)) : '')
+            }}
+            aria-label="Giá bán"
+          />
+          <span>₫</span>
+        </label>
+        <div className="qc-hint">
+          {minimum != null ? <span>Tối thiểu <b>{money(minimum)}</b></span> : <span>Chưa có giá nhập</span>}
+          {savedPrice != null && <span>Giá đang dùng <b>{money(savedPrice)}</b></span>}
+        </div>
+        {low && <p className="qc-warn"><AlertTriangle size={14} /> Giá dưới mức tối thiểu</p>}
+        <div className="qc-quick">
+          {savedPrice != null && <button type="button" onClick={() => setText(formatVnd(savedPrice))}>{money(savedPrice)}</button>}
+          {minimum != null && minimum !== savedPrice && <button type="button" onClick={() => setText(formatVnd(minimum))}>{money(minimum)}</button>}
+        </div>
+        <label className="qc-check">
+          <input type="checkbox" checked={asDefault} onChange={event => setAsDefault(event.target.checked)} />
+          <span>{savedPrice == null ? 'Dùng giá này cho lần sau' : 'Đổi giá mặc định cho lần sau'}</span>
+        </label>
+        <div className="qc-actions">
+          <button type="button" className="qc-btn" onClick={onCancel}>Hủy</button>
+          <button type="submit" className="qc-btn primary" disabled={price == null}>Xong</button>
+        </div>
+      </form>
+    </Sheet>
+  )
+}
+
+function LineSheet({ line, onClose, onPrice, onQuantity, onRemove }) {
+  const total = lineTotal(line.quantity, line.unit_price_vnd)
+  return (
+    <Sheet onClose={onClose} label="Sửa món">
+      <h2>{line.display_name_snapshot}</h2>
+      <p className="qc-sub">{line.unit_snapshot}{total != null ? ' · ' + money(total) : ''}</p>
+      <div className="qc-line-grid">
+        <span>Số lượng</span>
+        <div className="qc-step big">
+          <button type="button" aria-label="Bớt một" disabled={line.quantity <= 1} onClick={() => onQuantity(line.quantity - 1)}><Minus size={20} /></button>
+          <input
+            inputMode="numeric"
+            value={line.quantity}
+            aria-label="Số lượng"
+            onChange={event => {
+              const value = Number(event.target.value.replace(/\D/g, ''))
+              if (value >= 1 && value <= 999) onQuantity(value)
+            }}
+          />
+          <button type="button" aria-label="Thêm một" disabled={line.quantity >= 999} onClick={() => onQuantity(line.quantity + 1)}><Plus size={20} /></button>
+        </div>
+        <span>Giá bán</span>
+        <button type="button" className="qc-btn" onClick={onPrice}>{line.unit_price_vnd == null ? 'Nhập giá' : money(line.unit_price_vnd)}</button>
+      </div>
+      <div className="qc-actions">
+        <button type="button" className="qc-btn danger" onClick={onRemove}><Trash2 size={16} /> Xóa món</button>
+        <button type="button" className="qc-btn primary" onClick={onClose}>Xong</button>
+      </div>
+    </Sheet>
+  )
+}
+
+function RecentOrders({ repository, onClose }) {
+  const [orders, setOrders] = useState(null)
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    repository.loadRecentOrders(20)
+      .then(rows => { if (!cancelled) setOrders(rows) })
+      .catch(() => { if (!cancelled) setFailed(true) })
+    return () => { cancelled = true }
+  }, [repository])
+  return (
+    <Sheet onClose={onClose} label="Đơn gần đây" tall>
+      <h2>Đơn gần đây</h2>
+      {failed && <p className="qc-empty">Chưa tải được đơn</p>}
+      {!failed && orders == null && <p className="qc-empty">Đang tải…</p>}
+      {orders?.length === 0 && <p className="qc-empty">Chưa có đơn nào</p>}
+      <ul className="qc-orders">
+        {orders?.map(order => (
+          <li key={order.id}>
+            <div className="top">
+              <span>{new Date(order.completed_at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span>
+              <b>{money(Number(order.total_amount_vnd))}</b>
+            </div>
+            <div className="items">
+              {(order.quick_checkout_order_items || []).map((item, position) => (
+                <span key={position}>{item.quantity} × {item.display_name_snapshot}</span>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  )
+}
+
+function Sheet({ children, onClose, label, tall = false }) {
+  useEffect(() => {
+    const onKey = event => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <>
+      <div className="qc-scrim" onClick={onClose} />
+      <div className={'qc-sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true" aria-label={label}>
+        <div className="qc-grab" />
+        {children}
+      </div>
+    </>
+  )
+}
+
+// ── Scanner screen ────────────────────────────────────────────────────────
+
+function ScannerScreen({
+  client, preview, index, productById, mappingMap, orderKey, summary, userRole, repository,
+  onAdd, onMapped, onClose,
+}) {
+  const [mode, setMode] = useState('barcode')
+  const [camera, setCamera] = useState({ state: 'starting', error: '' })
+  const [torch, setTorch] = useState(false)
+  const [message, setMessage] = useState({ tone: 'idle', text: 'Đưa mã vào khung' })
+  const [unknownCode, setUnknownCode] = useState(null)
+  const [recognition, setRecognition] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const videoRef = useRef(null)
+  const cameraRef = useRef(null)
+  const decoderRef = useRef(null)
+  const gateRef = useRef(new ScanGate(orderKey))
+  const requestRef = useRef({ id: 0, controller: null })
+  const fileRef = useRef(null)
+  const handlerRef = useRef(null)
+
+  useEffect(() => { gateRef.current.reset(orderKey) }, [orderKey])
+
+  // Camera: one stream for both modes; stopped on close, unmount and when
+  // the page is hidden (screen off, app switch), reopened when visible.
+  useEffect(() => {
+    let cancelled = false
+    async function start() {
+      setCamera({ state: 'starting', error: '' })
+      try {
+        const opened = await openCamera(videoRef.current)
+        if (cancelled) { opened.stop(); return }
+        cameraRef.current = opened
+        setCamera({ state: 'on', error: '', torchSupported: opened.torchSupported })
+      } catch (error) {
+        if (!cancelled) setCamera({ state: 'error', error: cameraErrorText(error) })
       }
-      setDraft(current => ({
-        ...current,
-        items: current.items.map(item => {
-          const product = productById.get(item.product_id)
-          if (!product) return item
-          const purchasePrice = toSafePurchasePrice(product.purchase_price)
-          const minimumPrice = parseVnd(product.minimum_selling_price)
-          const changed = purchasePrice !== item.purchase_price_snapshot_vnd
-            || minimumPrice !== item.minimum_price_snapshot_vnd
-          return {
-            ...item,
-            product_ids_snapshot: product.product_ids || [product.id],
-            product_name_snapshot: product.product_name,
-            display_name_snapshot: product.display_name || product.product_name,
-            product_code_snapshot: product.product_code || null,
-            unit_snapshot: product.unit,
-            purchase_price_snapshot_vnd: purchasePrice,
-            minimum_price_snapshot_vnd: minimumPrice,
-            purchase_source_product_id: product.latest_purchase_source?.productId || null,
-            purchase_source_history_id: product.latest_purchase_source?.historyId || null,
-            price_confirmed: changed ? false : item.price_confirmed,
-          }
-        }),
-      }))
-      setPriceBookChanged(false)
-      setSaveError('Đã cập nhật giá nhập mới nhất cho mặt hàng còn trong danh mục. Kiểm tra cảnh báo và xác nhận lại giá bán thực tế.')
-    } catch (error) {
-      setSaveError(errorText(error))
-    } finally {
-      setCatalogLoading(false)
     }
-  }
+    function stop() {
+      decoderRef.current?.stop()
+      decoderRef.current = null
+      cameraRef.current?.stop()
+      cameraRef.current = null
+      setTorch(false)
+    }
+    function onVisibility() {
+      if (document.visibilityState === 'hidden') {
+        stop()
+        setCamera({ state: 'paused', error: '' })
+      } else if (!cameraRef.current) {
+        start()
+      }
+    }
+    start()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisibility)
+      stop()
+      requestRef.current.controller?.abort()
+    }
+  }, [])
 
-  async function confirmMapping(product) {
-    if (!pendingBarcode || !barcodeAvailable || completionPending) return
-    const oldMapping = barcodeMap.get(pendingBarcode)
-    const isCorrection = oldMapping && (
-      oldMapping.product_id !== product.id || oldMapping.unit_snapshot !== product.unit
-    )
-    if (isCorrection && (userRole !== 'ADMIN' || mappingReason.trim().length < 8)) return
-    try {
-      const result = await repository.confirmBarcodeMapping(
-        pendingBarcode,
-        product.id,
-        isCorrection ? mappingReason.trim() : null,
-      )
-      setMappingMessage(result?.status === 'corrected' ? 'Đã sửa ánh xạ mã sau khi ghi lý do.' : 'Đã lưu mã sau khi xác nhận sản phẩm.')
-      setBarcodeMappings(current => {
-        const next = current.filter(item => item.barcode !== pendingBarcode)
-        return [...next, {
-          barcode: pendingBarcode,
-          product_id: product.id,
-          product_name_snapshot: product.product_name,
-          unit_snapshot: product.unit,
-          verified_at: new Date().toISOString(),
-        }]
+  // Decoder runs only in barcode mode, on the open stream.
+  useEffect(() => {
+    if (camera.state !== 'on' || mode !== 'barcode') return undefined
+    let cancelled = false
+    startDecoder(videoRef.current, (code, format) => handlerRef.current?.(code, format))
+      .then(decoder => {
+        if (cancelled) decoder.stop()
+        else decoderRef.current = decoder
       })
-      setPendingBarcode('')
-      setMappingReason('')
-    } catch (error) {
-      setMappingMessage(errorText(error))
+      .catch(() => { if (!cancelled) setMessage({ tone: 'bad', text: 'Máy không đọc được mã vạch' }) })
+    return () => {
+      cancelled = true
+      decoderRef.current?.stop()
+      decoderRef.current = null
     }
-  }
+  }, [camera.state, mode])
 
-  async function recognizeImage(blob) {
-    if (aiBusy || completionPending) return
-    setAiBusy(true)
-    setAiError('')
-    setAiResult(null)
-    const controller = new AbortController()
-    imageRequestRef.current = controller
-    try {
-      const attributes = await recognizeCheckoutImage(client, blob, { signal: controller.signal })
-      const ranked = rankCatalogCandidates(attributes, index, 3)
-      setAiResult(ranked)
-      if (attributes.barcode && isValidGtin(attributes.barcode)) {
-        setPendingBarcode(attributes.barcode)
+  const sheetOpen = Boolean(unknownCode || recognition)
+  useEffect(() => {
+    if (sheetOpen) gateRef.current.pause()
+    else gateRef.current.resume()
+  }, [sheetOpen])
+
+  handlerRef.current = (code, format) => {
+    const event = gateRef.current.frame(code)
+    if (!event) return
+    const payload = classifyScanPayload(event.code, format)
+    if (payload.kind === 'PAYMENT_QR') { setMessage({ tone: 'bad', text: 'Mã thanh toán, không phải mã hàng' }); return }
+    if (payload.kind !== 'GTIN') { setMessage({ tone: 'bad', text: 'Chưa nhận diện được' }); return }
+    const resolved = resolveVerifiedBarcode(payload.gtin, mappingMap, productById)
+    if (resolved.outcome === 'MATCHED') {
+      const line = onAdd(resolved.product, { barcode: payload.gtin, orderKey: event.orderKey })
+      if (line) {
+        successFeedback()
+        setMessage({ tone: 'ok', text: '+1 ' + resolved.product.display_name })
       }
-      if (ranked.outcome === 'NOT_FOUND') setAiError('Chưa tìm thấy hàng khớp. Hãy tìm bằng tên hoặc kiểm tra ảnh.')
+      return
+    }
+    setUnknownCode({ gtin: payload.gtin, existing: resolved.mapping || null, reason: resolved.reason })
+    setMessage({ tone: 'warn', text: 'Không tìm thấy hàng' })
+  }
+
+  async function recognize(blob) {
+    if (busy) return
+    const id = requestRef.current.id + 1
+    requestRef.current.controller?.abort()
+    const controller = new AbortController()
+    requestRef.current = { id, controller, orderKey }
+    setBusy(true)
+    setMessage({ tone: 'idle', text: 'Đang nhận diện…' })
+    try {
+      const response = preview
+        ? { recognition: { product_count: 1, products: [{ brand: 'AFC', flavor: 'Vị Lúa Mì', size: '258 g', packaging: 'bag', product_type: 'cracker', variant: '', visible_text: '', barcode: '' }] } }
+        : await recognizeCheckoutImage(client, blob, { signal: controller.signal })
+      // A late answer for an earlier photo or an order already completed is dropped.
+      if (requestRef.current.id !== id || requestRef.current.orderKey !== orderKey) return
+      const ranked = rankRecognition(response.recognition, index)
+      if (!ranked.productCount) {
+        setMessage({ tone: 'bad', text: 'Chưa nhận diện được' })
+        return
+      }
+      setRecognition(ranked)
+      setMessage({ tone: 'idle', text: ranked.outcome === 'NOT_FOUND' ? 'Không tìm thấy hàng' : 'Chọn đúng sản phẩm' })
     } catch (error) {
-      if (error?.name !== 'AbortError') setAiError('Nhận diện ảnh chưa thành công. Bạn vẫn có thể tìm hàng bằng tên.')
+      if (error?.name !== 'AbortError' && requestRef.current.id === id) {
+        setMessage({ tone: 'bad', text: /429/.test(String(error?.context?.status || error?.message)) ? 'Đang bận, thử lại sau ít giây' : 'Chưa nhận diện được' })
+      }
     } finally {
-      imageRequestRef.current = null
-      setAiBusy(false)
+      if (requestRef.current.id === id) setBusy(false)
     }
   }
 
-  async function onImageSelected(event) {
+  async function shoot() {
+    try {
+      recognize(await captureVideoFrame(videoRef.current))
+    } catch {
+      setMessage({ tone: 'bad', text: 'Chưa chụp được, thử lại' })
+    }
+  }
+
+  async function pickFile(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
     try {
-      const image = await compressImage(file)
-      await recognizeImage(image)
+      recognize(await compressImageFile(file))
     } catch {
-      setAiError('Không đọc được ảnh này. Chụp ảnh khác hoặc tìm hàng bằng tên.')
+      setMessage({ tone: 'bad', text: 'Ảnh không dùng được' })
     }
   }
 
-  async function captureForRecognition() {
-    if (!cameraOpen) {
-      setCameraOpen(true)
-      setAiError('Mở camera xong, chọn “Chụp ảnh” để nhận diện.')
-      return
+  function choose(product) {
+    const line = onAdd(product, { orderKey })
+    setRecognition(null)
+    if (line) {
+      successFeedback()
+      setMessage({ tone: 'ok', text: '+1 ' + product.display_name })
     }
+  }
+
+  async function mapAndAdd(product, reason = null) {
+    const code = unknownCode
+    if (!code) return
     try {
-      const blob = await captureVideoFrame(videoRef.current)
-      await recognizeImage(blob)
-    } catch {
-      setAiError('Camera chưa sẵn sàng. Thử lại hoặc chọn ảnh từ thiết bị.')
+      await repository.confirmBarcodeMapping(code.gtin, product.id, reason)
+      onMapped({ barcode: code.gtin, product_id: product.id, unit_snapshot: product.unit, product_name_snapshot: product.product_name })
+      setUnknownCode(null)
+      const line = onAdd(product, { barcode: code.gtin, orderKey })
+      if (line) {
+        successFeedback()
+        setMessage({ tone: 'ok', text: '+1 ' + product.display_name })
+      }
+    } catch (error) {
+      setMessage({ tone: 'bad', text: errorText(error) })
     }
   }
-
-  const completionButton = completionPending
-    ? <button type="button" className="btn btn-primary min-h-12 w-full" onClick={() => submitOrder(draft)} disabled={saving}>
-      {saving ? 'Đang kiểm tra đơn…' : 'Thử lưu lại an toàn'}
-    </button>
-    : <button type="button" className="btn btn-primary min-h-12 w-full" onClick={completeOrder} disabled={!summary.canComplete || saving}>
-      {saving ? 'Đang lưu đơn…' : 'Hoàn tất đơn'}
-    </button>
 
   return (
-    <main className="mx-auto max-w-7xl px-3 pb-36 pt-3 sm:px-6 sm:pb-8 sm:pt-6" data-testid="quick-checkout">
-      <header className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <h1 className="m-0 flex items-center gap-2 text-xl font-bold text-slate-900 sm:text-2xl">
-            <ShoppingCart size={22} /> Bán hàng nhanh
-          </h1>
-          <p className="mb-0 mt-1 text-sm text-slate-500">Quét mã hoặc tìm tên hàng</p>
+    <div className="qc-scanner" role="dialog" aria-modal="true" aria-label="Quét">
+      <video ref={videoRef} className="qc-video" playsInline muted />
+      <div className="qc-scanner-top">
+        <button type="button" className="qc-round" aria-label="Quay lại đơn" onClick={onClose}><ChevronLeft size={22} /></button>
+        <div className="qc-modes" role="tablist">
+          <button type="button" role="tab" aria-selected={mode === 'barcode'} className={mode === 'barcode' ? 'on' : ''}
+            onClick={() => { setMode('barcode'); setMessage({ tone: 'idle', text: 'Đưa mã vào khung' }) }}>Mã vạch / QR</button>
+          <button type="button" role="tab" aria-selected={mode === 'image'} className={mode === 'image' ? 'on' : ''}
+            onClick={() => { setMode('image'); setMessage({ tone: 'idle', text: 'Đặt sản phẩm vào khung' }) }}>Ảnh sản phẩm</button>
         </div>
-        {preview && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Xem thử · không lưu dữ liệu</span>}
-      </header>
-
-      {receipt && (
-        <section className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3" role="status">
-          <div className="flex items-start gap-2">
-            <CircleCheck className="mt-0.5 shrink-0 text-emerald-700" size={20} />
-            <div>
-              <p className="m-0 font-semibold text-emerald-900">Đã lưu đơn {receipt.orderId}</p>
-              <p className="mb-0 mt-1 text-sm text-emerald-800">Tổng {formatMoney(receipt.total)} · biên nhận nội bộ, không phải hóa đơn thuế.</p>
-            </div>
-          </div>
-          <span className="text-xs font-medium text-emerald-800">Có thể bắt đầu đơn tiếp theo</span>
-        </section>
-      )}
-
-      {completionPending && (
-        <section className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" role="alert">
-          Đơn trước đang chờ xác nhận từ máy chủ. Giữ nguyên mặt hàng và thử lưu lại để tránh tạo trùng.
-        </section>
-      )}
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(350px,0.9fr)]">
-        <section className="min-w-0 space-y-4">
-          <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                className="btn btn-primary min-h-11"
-                onClick={() => { setCameraOpen(value => !value); setCameraError('') }}
-                disabled={completionPending}
-              >
-                {cameraOpen ? <CameraOff size={18} /> : <Camera size={18} />}
-                {cameraOpen ? 'Tắt camera' : 'Mở camera quét mã'}
-              </button>
-              <button
-                type="button"
-                className="btn min-h-11"
-                onClick={captureForRecognition}
-                disabled={completionPending || aiBusy}
-              >
-                <ImagePlus size={18} /> Chụp ảnh nhận diện
-              </button>
-              <button type="button" className="btn min-h-11" onClick={() => fileInputRef.current?.click()} disabled={completionPending || aiBusy}>
-                Chọn ảnh
-              </button>
-              <input ref={fileInputRef} className="sr-only" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={onImageSelected} />
-            </div>
-
-            {cameraOpen && (
-              <div className="mb-3 overflow-hidden rounded-lg bg-slate-950">
-                <video ref={videoRef} className="max-h-[360px] min-h-[190px] w-full object-contain" muted autoPlay playsInline aria-label="Hình xem trước camera" />
-                <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900 px-3 py-2 text-sm text-white">
-                  <span>{scanMessage || 'Đưa mã vạch vào giữa khung hình.'}</span>
-                  <button type="button" className="rounded-md bg-white/15 px-3 py-2 font-semibold hover:bg-white/25" onClick={rearmScanner}>
-                    Quét tiếp
-                  </button>
-                </div>
-              </div>
-            )}
-            {cameraError && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">{cameraError}</p>}
-            {scanMessage && !cameraOpen && <p className="mb-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-900" role="status">{scanMessage}</p>}
-            {mappingMessage && <p className="mb-3 rounded-lg bg-slate-50 p-3 text-sm text-slate-700" role="status">{mappingMessage}</p>}
-            {pendingBarcode && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-                <span><strong>Mã {pendingBarcode}</strong> · Chọn đúng sản phẩm rồi mới gắn mã.</span>
-                <button type="button" className="btn min-h-9" onClick={() => { setPendingBarcode(''); rearmScanner() }}>Bỏ qua mã</button>
-              </div>
-            )}
-            {mappingMessage && !barcodeAvailable && <p className="mb-0 text-xs text-slate-500">Bảng mã cần migration Quick Checkout; thao tác tìm hàng vẫn dùng được.</p>}
-
-            <label htmlFor="quick-checkout-search" className="mb-1 block text-sm font-semibold text-slate-700">Tìm hàng trong danh mục</label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-              <input
-                id="quick-checkout-search"
-                type="search"
-                value={searchText}
-                onChange={event => setSearchText(event.target.value)}
-                className="min-h-12 w-full rounded-lg border border-slate-300 py-2 pl-10 pr-3 text-base outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                placeholder="Ví dụ: Coca 330, mì Hảo Hảo…"
-                disabled={completionPending}
-                autoComplete="off"
-              />
-            </div>
-            {catalogLoading && <p className="mb-0 mt-3 text-sm text-slate-500" role="status">Đang tải danh mục và giá tham khảo…</p>}
-            {catalogError && <p className="mb-0 mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="alert">{catalogError}</p>}
-            {!catalogLoading && !catalogError && searchText.trim() && (
-              <div className="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200" role="listbox" aria-label="Kết quả tìm hàng">
-                {searchResults.length === 0 && <p className="m-0 p-3 text-sm text-slate-500">Không thấy hàng. Kiểm tra từ khóa hoặc thêm bằng ảnh để xem gợi ý.</p>}
-                {searchResults.map(product => {
-                  return (
-                    <div className="flex items-center justify-between gap-3 p-3" key={product.id} role="option" aria-selected="false">
-                      <div className="min-w-0">
-                        <p className="m-0 truncate font-semibold text-slate-900">{product.display_name || product.product_name}</p>
-                        <p className="m-0 mt-1 text-xs text-slate-500">{product.unit}{product.product_code ? ' · ' + product.product_code : ''} · Giá bán tối thiểu {formatMoney(product.minimum_selling_price)}</p>
-                      </div>
-                      <div className="flex shrink-0 flex-col gap-1">
-                        <button type="button" className="btn btn-primary min-h-10 px-3" onClick={() => addProduct(product)} disabled={completionPending}>
-                          <Plus size={16} /> Thêm
-                        </button>
-                        {pendingBarcode && barcodeAvailable && (
-                          <button
-                            type="button"
-                            className="min-h-9 rounded-md px-2 text-xs font-semibold text-blue-800 hover:bg-blue-50"
-                            onClick={() => confirmMapping(product)}
-                            disabled={completionPending}
-                          >
-                            {barcodeMap.has(pendingBarcode) && barcodeMap.get(pendingBarcode).product_id !== product.id ? 'Sửa mã' : 'Gắn mã đã quét'}
-                          </button>
-                        )}
-                        {pendingBarcode && barcodeMap.has(pendingBarcode)
-                          && (barcodeMap.get(pendingBarcode).product_id !== product.id || barcodeMap.get(pendingBarcode).unit_snapshot !== product.unit)
-                          && userRole === 'ADMIN' && (
-                          <input
-                            className="w-36 rounded border border-slate-300 px-2 py-1 text-xs"
-                            value={mappingReason}
-                            onChange={event => setMappingReason(event.target.value)}
-                            placeholder="Lý do sửa mã (8+ ký tự)"
-                            aria-label="Lý do sửa ánh xạ mã vạch"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-
-          <section className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-labelledby="recognition-heading">
-            <div className="flex items-center justify-between gap-2">
-              <h2 id="recognition-heading" className="m-0 text-base font-bold">Nhận diện từ ảnh</h2>
-              {aiBusy && <span className="text-sm text-blue-700" role="status">Đang đọc bao bì…</span>}
-            </div>
-            {aiError && <p className="mb-0 mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">{aiError}</p>}
-            {aiResult?.attributes && (
-              <div className="mt-3 rounded-lg bg-slate-50 p-3">
-                <p className="m-0 text-xs font-semibold uppercase tracking-wide text-slate-500">Thông tin đọc được</p>
-                <p className="mb-0 mt-1 text-sm text-slate-800">
-                  {[aiResult.attributes.brand, aiResult.attributes.product_type, aiResult.attributes.flavor, aiResult.attributes.size].filter(Boolean).join(' · ') || 'Ảnh chưa có thông tin đọc được'}
-                </p>
-                {aiResult.candidates.length > 0 && (
-                  <div className="mt-3 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white">
-                    {aiResult.candidates.map(product => (
-                      <div className="flex items-center justify-between gap-3 p-3" key={product.id}>
-                        <div className="min-w-0">
-                          <p className="m-0 truncate font-semibold">{product.display_name || product.product_name}</p>
-                          <p className="m-0 mt-1 text-xs text-slate-500">{product.unit} · Giá tối thiểu {formatMoney(product.minimum_selling_price)}</p>
-                        </div>
-                        <button type="button" className="btn min-h-10" onClick={() => { addProduct(product); setAiResult(null) }} disabled={completionPending}>
-                          Chọn hàng
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
-            <p className="mb-0 mt-2 text-xs text-slate-500">Ảnh chỉ gửi lên máy chủ khi bạn chủ động chụp hoặc chọn ảnh. Gợi ý AI luôn cần người bán xác nhận.</p>
-          </section>
-        </section>
-
-        <section className="min-w-0 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4" aria-labelledby="current-order-heading">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 id="current-order-heading" className="m-0 flex items-center gap-2 text-base font-bold">
-              <ShoppingCart size={18} /> Đơn hiện tại <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs">{summary.itemCount}</span>
-            </h2>
-            <button type="button" className="btn min-h-9 px-2 text-xs" onClick={() => setShowClearConfirm(true)} disabled={!draft.items.length || completionPending}>
-              <Trash2 size={15} /> Xóa đơn
-            </button>
-          </div>
-          {draft.items.length === 0 && <p className="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">Chưa có hàng. Quét mã hoặc tìm tên để thêm.</p>}
-          <div className="space-y-3">
-            {draft.items.map(item => {
-              const lineAmount = lineTotal(item.quantity, item.unit_price_vnd)
-              const belowMinimum = item.minimum_price_snapshot_vnd != null && item.unit_price_vnd != null && item.unit_price_vnd < item.minimum_price_snapshot_vnd
-              return (
-                <article key={item.line_id} className="rounded-lg border border-slate-200 p-3" data-testid="cart-line">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="m-0 break-words font-semibold text-slate-900">{item.display_name_snapshot}</p>
-                      <p className="m-0 mt-0.5 text-xs text-slate-500">{item.unit_snapshot} · Giá vốn tham khảo {formatMoney(item.purchase_price_snapshot_vnd)}</p>
-                    </div>
-                    <button type="button" className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700" onClick={() => setDraft(current => ({ ...current, items: removeCartLine(current.items, item.line_id) }))} disabled={completionPending} aria-label={'Bỏ ' + item.display_name_snapshot}>
-                      <X size={18} />
-                    </button>
-                  </div>
-                  <div className="mt-3 grid grid-cols-[auto_minmax(68px,1fr)_auto_minmax(110px,1fr)] items-end gap-2">
-                    <div>
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500">Số lượng</label>
-                      <button type="button" className="btn min-h-11 min-w-11 px-2" onClick={() => updateQuantity(item.line_id, Math.max(1, item.quantity - 1))} disabled={completionPending} aria-label="Giảm số lượng"><Minus size={16} /></button>
-                    </div>
-                    <input
-                      type="number"
-                      min="1"
-                      max="999"
-                      step="1"
-                      inputMode="numeric"
-                      value={item.quantity}
-                      onChange={event => updateQuantity(item.line_id, event.target.value)}
-                      className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-center text-base"
-                      aria-label="Số lượng sản phẩm"
-                      disabled={completionPending}
-                    />
-                    <button type="button" className="btn mb-0 min-h-11 min-w-11 px-2" onClick={() => updateQuantity(item.line_id, item.quantity + 1)} disabled={completionPending || item.quantity >= 999} aria-label="Tăng số lượng"><Plus size={16} /></button>
-                    <div className="min-w-0">
-                      <label className="mb-1 block text-[11px] font-medium text-slate-500">Giá bán thực tế / đơn vị</label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={item.unit_price_vnd ?? ''}
-                        onChange={event => updatePrice(item.line_id, event.target.value)}
-                        className="min-h-11 w-full rounded-lg border border-slate-300 px-2 text-right text-base"
-                        placeholder="Nhập giá"
-                        aria-label="Giá bán thực tế"
-                        disabled={completionPending}
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">
-                    <span className={item.price_confirmed ? 'font-semibold text-emerald-700' : 'font-medium text-amber-700'}>
-                      {item.price_confirmed ? <Check size={14} className="mr-1 inline" /> : <AlertTriangle size={14} className="mr-1 inline" />}
-                      {item.price_confirmed ? 'Đã xác nhận giá bán' : item.unit_price_vnd == null ? 'Chưa nhập giá bán thực tế' : 'Giá thực tế · cần xác nhận'}
-                    </span>
-                    <button type="button" className="min-h-9 rounded-md px-3 font-semibold text-blue-800 hover:bg-blue-50" onClick={() => confirmPrice(item.line_id)} disabled={completionPending || item.unit_price_vnd == null}>
-                      Xác nhận giá
-                    </button>
-                  </div>
-                  {belowMinimum && <p className="mb-0 mt-2 rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-900">Thấp hơn mức tham khảo {formatMoney(item.minimum_price_snapshot_vnd)}. Vẫn có thể hoàn tất đơn.</p>}
-                  {item.minimum_price_snapshot_vnd == null && <p className="mb-0 mt-2 text-xs text-slate-500">Chưa có giá vốn để tính mức tham khảo.</p>}
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2 text-sm">
-                    <span className="text-slate-500">Thành tiền</span>
-                    <strong className="text-slate-900">{formatMoney(lineAmount)}</strong>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
-
-          <div className="mt-4 rounded-lg bg-slate-900 p-4 text-white">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-white/75">Tổng thanh toán</span>
-              <strong className="text-2xl tabular-nums" data-testid="checkout-total">{formatMoney(summary.total)}</strong>
-            </div>
-            {summary.unconfirmedCount > 0 && <p className="mb-0 mt-2 text-xs text-amber-200">Còn {summary.unconfirmedCount} dòng cần xác nhận giá.</p>}
-          </div>
-
-          {saveError && <div className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800" role="alert">
-            <p className="mb-0">{saveError}</p>
-            {priceBookChanged && <button type="button" className="mt-2 min-h-10 rounded-md bg-white px-3 font-semibold text-rose-900" onClick={refreshPriceBook}>Tải lại giá và danh mục</button>}
-          </div>}
-          <div className="mt-3 hidden lg:block">{completionButton}</div>
-          <p className="mb-0 mt-3 text-center text-xs text-slate-500">Lưu biên nhận bán hàng nội bộ. Không ghi doanh thu S1A và không phát hành hóa đơn thuế.</p>
-        </section>
+        {camera.torchSupported ? (
+          <button type="button" className={'qc-round' + (torch ? ' lit' : '')} aria-label="Đèn" aria-pressed={torch}
+            onClick={async () => { if (await cameraRef.current?.setTorch(!torch)) setTorch(!torch) }}>
+            <Flashlight size={20} />
+          </button>
+        ) : <span className="qc-round ghost" />}
       </div>
 
-      <div className="fixed inset-x-0 bottom-14 z-20 border-t border-slate-200 bg-white/95 p-3 shadow-[0_-5px_20px_rgba(15,23,42,0.08)] backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-7xl items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <p className="m-0 text-xs text-slate-500">Tổng đơn</p>
-            <p className="m-0 truncate text-xl font-bold tabular-nums text-slate-900">{formatMoney(summary.total)}</p>
+      {camera.state === 'on' && (
+        <div className={'qc-frame ' + mode + (message.tone === 'ok' ? ' hit' : '')} aria-hidden="true" />
+      )}
+      {(camera.state === 'error' || camera.state === 'paused' || camera.state === 'starting') && (
+        <div className="qc-camera-msg">
+          {camera.state === 'error' ? camera.error : camera.state === 'paused' ? 'Camera tạm dừng' : 'Đang mở camera…'}
+          {camera.state === 'error' && mode === 'image' && <span>Vẫn có thể chọn ảnh</span>}
+        </div>
+      )}
+
+      <div className="qc-scanner-bottom">
+        <p className={'qc-pill ' + message.tone} role="status" aria-live="polite">{message.text}</p>
+        {mode === 'image' && (
+          <div className="qc-shoot">
+            <button type="button" className="qc-round" aria-label="Chọn ảnh" onClick={() => fileRef.current?.click()} disabled={busy}><ImagePlus size={20} /></button>
+            <button type="button" className="qc-shutter" aria-label="Chụp" onClick={shoot} disabled={busy || camera.state !== 'on'}><span /></button>
+            <span className="qc-round ghost" />
+            <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
           </div>
-          <div className="w-[52%]">{completionButton}</div>
+        )}
+        <div className="qc-order">
+          <span>{summary.itemCount} món · {money(summary.total ?? null)}</span>
+          <button type="button" className="qc-btn primary" onClick={onClose}>Xong</button>
         </div>
       </div>
 
-      {showClearConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/45 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setShowClearConfirm(false) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="clear-order-title" className="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
-            <h2 id="clear-order-title" className="m-0 text-lg font-bold">Xóa đơn hiện tại?</h2>
-            <p className="mb-0 mt-2 text-sm text-slate-600">Các dòng chưa lưu sẽ bị xóa khỏi đơn này.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button type="button" className="btn min-h-10" onClick={() => setShowClearConfirm(false)}>Quay lại</button>
-              <button type="button" className="btn btn-danger min-h-10" onClick={clearOrder}>Xóa đơn</button>
-            </div>
-          </section>
-        </div>
+      {recognition && (
+        <CandidateSheet
+          result={recognition}
+          onChoose={choose}
+          onClose={() => setRecognition(null)}
+          index={index}
+        />
       )}
-    </main>
+      {unknownCode && (
+        <UnknownBarcodeSheet
+          code={unknownCode}
+          index={index}
+          productById={productById}
+          userRole={userRole}
+          onChoose={mapAndAdd}
+          onClose={() => setUnknownCode(null)}
+        />
+      )}
+    </div>
   )
 }
 
-async function compressImage(file) {
-  if (!file.type.startsWith('image/')) throw new Error('INVALID_IMAGE')
-  let bitmap
-  let imageSource
-  if (typeof createImageBitmap === 'function') {
-    try {
-      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' })
-    } catch {
-      bitmap = await createImageBitmap(file)
-    }
-    imageSource = bitmap
-  } else {
-    const url = URL.createObjectURL(file)
-    imageSource = await new Promise((resolve, reject) => {
-      const image = new Image()
-      image.onload = () => resolve(image)
-      image.onerror = () => reject(new Error('IMAGE_READ_FAILED'))
-      image.src = url
-    }).finally(() => URL.revokeObjectURL(url))
-  }
-  try {
-    const scale = Math.min(1, 1000 / Math.max(imageSource.width, imageSource.height))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.max(1, Math.round(imageSource.width * scale))
-    canvas.height = Math.max(1, Math.round(imageSource.height * scale))
-    const context = canvas.getContext('2d', { alpha: false })
-    if (!context) throw new Error('IMAGE_PROCESSING_UNAVAILABLE')
-    context.drawImage(imageSource, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise((resolve, reject) => canvas.toBlob(
-      value => value ? resolve(value) : reject(new Error('IMAGE_PROCESSING_FAILED')),
-      'image/jpeg',
-      0.76,
-    ))
-    if (blob.size > 4 * 1024 * 1024) throw new Error('IMAGE_TOO_LARGE')
-    return blob
-  } finally {
-    bitmap?.close?.()
-  }
+function CandidateSheet({ result, onChoose, onClose, index }) {
+  const [query, setQuery] = useState('')
+  const found = useMemo(() => searchCatalog(index, query, 8), [index, query])
+  return (
+    <Sheet onClose={onClose} label="Chọn đúng sản phẩm" tall>
+      <h2>{result.outcome === 'NOT_FOUND' ? 'Không tìm thấy hàng' : 'Chọn đúng sản phẩm'}</h2>
+      {result.productCount > 1 && <p className="qc-sub">Ảnh có {result.productCount} sản phẩm. Chọn từng món.</p>}
+      {result.groups.map((group, position) => (
+        <div key={position} className="qc-cand-group">
+          <p className="qc-observed">{observedLabel(group.attributes)}</p>
+          {group.candidates.map(product => (
+            <button key={product.id} type="button" className="qc-cand" onClick={() => onChoose(product)}>
+              <span className="name">{product.display_name}</span>
+              <span className="meta">
+                {product.unit}{product.saved_selling_price ? ' · ' + money(product.saved_selling_price) : ''}
+                {product.unverified?.map(flag => <em key={flag}>{UNVERIFIED_TEXT[flag]}</em>)}
+              </span>
+            </button>
+          ))}
+          {group.candidates.length === 0 && <p className="qc-none">Không có hàng khớp</p>}
+          {group.rejected.length > 0 && (
+            <details className="qc-near">
+              <summary>Hàng gần giống nhưng khác ({group.rejected.length})</summary>
+              {group.rejected.map(item => (
+                <div key={item.id} className="qc-near-row">
+                  <span className="name">{item.display_name} · {item.unit}</span>
+                  <span className="why">{item.reasons.map(reason => REASON_TEXT[reason]).filter(Boolean).join(', ')}</span>
+                </div>
+              ))}
+            </details>
+          )}
+        </div>
+      ))}
+      <label className="qc-search in-sheet">
+        <Search size={16} aria-hidden="true" />
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm tên hàng" aria-label="Tìm tên hàng" />
+      </label>
+      {found.map(product => (
+        <button key={product.id} type="button" className="qc-cand" onClick={() => onChoose(product)}>
+          <span className="name">{product.display_name}</span>
+          <span className="meta">{product.unit}</span>
+        </button>
+      ))}
+    </Sheet>
+  )
+}
+
+function UnknownBarcodeSheet({ code, index, productById, userRole, onChoose, onClose }) {
+  const [query, setQuery] = useState('')
+  const [reason, setReason] = useState('')
+  const found = useMemo(() => searchCatalog(index, query, 8), [index, query])
+  const existing = code.existing ? productById.get(code.existing.product_id) : null
+  const needsAdmin = Boolean(code.existing)
+  return (
+    <Sheet onClose={onClose} label="Mã chưa gắn hàng" tall>
+      <h2>{needsAdmin ? 'Mã cần kiểm tra lại' : 'Không tìm thấy hàng'}</h2>
+      <p className="qc-sub">
+        Mã {code.gtin}
+        {existing ? ' đang gắn với ' + existing.display_name : needsAdmin ? ' đang gắn với hàng đã ngừng bán' : ''}. Chọn hàng đúng để gắn mã và thêm vào đơn.
+      </p>
+      {needsAdmin && userRole !== 'ADMIN' && <p className="qc-warn"><AlertTriangle size={14} /> Chỉ quản trị được sửa mã đã gắn</p>}
+      {needsAdmin && userRole === 'ADMIN' && (
+        <input className="qc-input" value={reason} onChange={event => setReason(event.target.value)} placeholder="Lý do sửa (ít nhất 8 ký tự)" aria-label="Lý do sửa mã" />
+      )}
+      <label className="qc-search in-sheet">
+        <Search size={16} aria-hidden="true" />
+        <input autoFocus type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Tìm tên hàng" aria-label="Tìm tên hàng" />
+      </label>
+      {found.map(product => (
+        <button
+          key={product.id}
+          type="button"
+          className="qc-cand"
+          disabled={needsAdmin && (userRole !== 'ADMIN' || reason.trim().length < 8)}
+          onClick={() => onChoose(product, needsAdmin ? reason.trim() : null)}
+        >
+          <span className="name">{product.display_name}</span>
+          <span className="meta">{product.unit}</span>
+        </button>
+      ))}
+    </Sheet>
+  )
 }

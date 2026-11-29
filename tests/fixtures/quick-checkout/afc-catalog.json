@@ -1,0 +1,68 @@
+{
+ "source": "production products, read-only query 2026-11-29 (AFC + cracker/biscuit decoys)",
+ "products": [
+  {
+   "id": "a316c61f-0f91-4c71-acd9-699ba4043293",
+   "product_name": "AFC lúa mì 215.6GRX16",
+   "display_name": "AFC lúa mì 215.6grx16",
+   "unit": "Hộp",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "cf5c7314-3c4a-4a7f-8ba7-94e1a94ac8e8",
+   "product_name": "AFC RAU 215.6GRX16HG khuyến mãi HATTHAOMOC",
+   "display_name": "Bánh cracker AFC vị rau 215,6g (tặng hạt thảo mộc)",
+   "unit": "HOP",
+   "status": "INACTIVE"
+  },
+  {
+   "id": "8e2c07bf-7d6b-45e3-83a7-8d015fb656f0",
+   "product_name": "COSY BANH QUY MARIE 272GX16 HOP",
+   "display_name": "Cosy banh quy marie 272gx16 hop",
+   "unit": "HỘP",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "140b9b4c-3331-4f99-adcf-88477f11d676",
+   "product_name": "COSY BANH QUY MARIE 408GX12 GOI",
+   "display_name": "Bánh quy Marie Cosy 408g",
+   "unit": "Gói",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "221896d7-94b8-411b-8759-c26f5ca21381",
+   "product_name": "Bánh GOUTE 4P",
+   "display_name": "Bánh quy Gouté 4P",
+   "unit": "Hộp",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "13728be5-4fcd-479f-8906-8e5f740469c6",
+   "product_name": "Bánh QUY sữa ROMA D-MAXX MARIE - BOX 10 X 528G (24x22g) (normal)",
+   "display_name": "Bánh quy sữa Marie Roma D-Maxx 528g (24 x 22g)",
+   "unit": "Hộp",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "9b905039-df0d-4ddb-9400-9a8d58a83042",
+   "product_name": "OREO CHOCO 24X105G C2",
+   "display_name": "Bánh quy Oreo kem socola 105g",
+   "unit": "Cây",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "2abdfb31-f670-4d66-8e48-16778b5d32e6",
+   "product_name": "Mì 3 miền GOLD bò hầm RAU thơm ( 2X nước cốt bò hầm) 75G thùng 30 gói",
+   "display_name": "Mì 3 miền gold bò hầm rau thơm ( 2x nước cốt bò hầm) 75g thùng 30 gói",
+   "unit": "Thùng",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "956866e6-3749-4b34-935a-5b59b1dbc7d5",
+   "product_name": "Thạch RAU câu T hợp 416G X12 túi",
+   "display_name": "Thạch rau câu t hợp 416g x12 túi",
+   "unit": "Thùng",
+   "status": "ACTIVE"
+  }
+ ]
+}

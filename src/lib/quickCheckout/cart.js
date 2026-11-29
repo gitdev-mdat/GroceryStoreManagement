@@ -16,20 +16,18 @@ export function createCheckoutDraft(idFactory = createUuid) {
   return { idempotencyKey: idFactory(), items: [], startedAt: new Date().toISOString() }
 }
 
+// Adds one unit. A product already in the order gets +1 on its latest line;
+// otherwise a new line starts at the operator's saved selling price for the
+// product (or empty: the operator types it once). The minimum price is only
+// a reference and is never used as the selling price.
 export function addProductToCart(items, product, { idFactory = createUuid, barcode = null } = {}) {
   if (!isSellableCatalogProduct(product)) {
     throw new Error('PRODUCT_NOT_SELLABLE')
   }
-  const purchasePrice = toSafePurchasePrice(product.purchase_price)
-  const minimumPrice = toSafeVnd(product.minimum_selling_price)
-  const startingPrice = toSafeVnd(product.actual_selling_price ?? product.pricing?.actualSellingPrice)
-  const sameProduct = items.filter(item =>
-    item.product_id === product.id
-    && item.unit_snapshot === String(product.unit ?? '')
+  const unit = String(product.unit || '').trim()
+  const existing = [...items].reverse().find(item =>
+    item.product_id === product.id && item.unit_snapshot === unit,
   )
-  const existing = sameProduct.find(item =>
-    item.unit_price_vnd === startingPrice
-  ) || (startingPrice == null && sameProduct.length === 1 ? sameProduct[0] : null)
   if (existing) {
     if (existing.quantity >= 999) throw new Error('QUANTITY_LIMIT')
     return items.map(item => item.line_id === existing.line_id ? {
@@ -42,8 +40,8 @@ export function addProductToCart(items, product, { idFactory = createUuid, barco
 
   const productName = String(product.display_name || product.product_name || '').trim()
   const canonicalName = String(product.product_name || productName).trim()
-  const unit = String(product.unit || '').trim()
   if (!productName || !canonicalName || !unit) throw new Error('PRODUCT_IDENTITY_INCOMPLETE')
+  const savedPrice = toSafeVnd(product.saved_selling_price)
   return [...items, {
     line_id: idFactory(),
     product_id: product.id,
@@ -53,12 +51,12 @@ export function addProductToCart(items, product, { idFactory = createUuid, barco
     product_code_snapshot: product.product_code || null,
     unit_snapshot: unit,
     quantity: 1,
-    purchase_price_snapshot_vnd: purchasePrice,
-    minimum_price_snapshot_vnd: minimumPrice,
+    purchase_price_snapshot_vnd: toSafePurchasePrice(product.purchase_price),
+    minimum_price_snapshot_vnd: toSafeVnd(product.minimum_selling_price),
     purchase_source_product_id: product.latest_purchase_source?.productId || null,
     purchase_source_history_id: product.latest_purchase_source?.historyId || null,
-    unit_price_vnd: startingPrice,
-    price_confirmed: false,
+    unit_price_vnd: savedPrice,
+    price_source: savedPrice == null ? null : 'saved',
     barcode,
   }]
 }
@@ -72,32 +70,41 @@ export function setCartQuantity(items, lineId, rawQuantity) {
   return items.map(item => item.line_id === lineId ? { ...item, quantity } : item)
 }
 
+// The price the operator typed is the agreed price for this order: no
+// separate confirmation step.
 export function setCartPrice(items, lineId, rawPrice) {
   const price = rawPrice == null || rawPrice === '' ? null : toSafeVnd(rawPrice)
   if (rawPrice != null && rawPrice !== '' && price == null) throw new Error('INVALID_SELLING_PRICE')
   return items.map(item => item.line_id === lineId ? {
     ...item,
     unit_price_vnd: price,
-    price_confirmed: false,
+    price_source: price == null ? null : 'entered',
   } : item)
 }
 
-export function confirmCartPrice(items, lineId) {
-  const line = items.find(item => item.line_id === lineId)
-  if (!line) return items
-  if (toSafeVnd(line.unit_price_vnd) == null) throw new Error('SELLING_PRICE_REQUIRED')
-  return items.map(item => item.line_id === lineId ? { ...item, price_confirmed: true } : item)
+// After a default price is saved, lines of that product that still have no
+// price take it. Lines with a price the operator already agreed are kept.
+export function fillMissingPrices(items, productIds, rawPrice) {
+  const price = toSafeVnd(rawPrice)
+  if (price == null) return items
+  const ids = new Set(productIds)
+  return items.map(item => item.unit_price_vnd == null && ids.has(item.product_id)
+    ? { ...item, unit_price_vnd: price, price_source: 'saved' }
+    : item)
 }
 
 export function removeCartLine(items, lineId) {
   return items.filter(item => item.line_id !== lineId)
 }
 
+export function isBelowMinimum(item) {
+  return item.unit_price_vnd != null && item.minimum_price_snapshot_vnd != null
+    && item.unit_price_vnd < item.minimum_price_snapshot_vnd
+}
+
 export function getCartSummary(items = []) {
   const total = orderTotal(items)
-  const unconfirmedCount = items.filter(item =>
-    !item.price_confirmed || toSafeVnd(item.unit_price_vnd) == null
-  ).length
+  const missingPriceCount = items.filter(item => toSafeVnd(item.unit_price_vnd) == null).length
   const invalidQuantityCount = items.filter(item =>
     !Number.isSafeInteger(item.quantity) || item.quantity < 1 || item.quantity > 999
   ).length
@@ -105,9 +112,10 @@ export function getCartSummary(items = []) {
     total,
     itemCount: items.reduce((sum, item) => sum + (Number.isSafeInteger(item.quantity) ? item.quantity : 0), 0),
     lineCount: items.length,
-    unconfirmedCount,
+    missingPriceCount,
+    belowMinimumCount: items.filter(isBelowMinimum).length,
     invalidQuantityCount,
-    canComplete: items.length > 0 && total != null && total > 0 && unconfirmedCount === 0 && invalidQuantityCount === 0,
+    canComplete: items.length > 0 && total != null && total > 0 && missingPriceCount === 0 && invalidQuantityCount === 0,
   }
 }
 
@@ -135,6 +143,7 @@ export function restoreCheckoutDraft(raw, idFactory = createUuid) {
       purchase_source_product_id: typeof item.purchase_source_product_id === 'string' ? item.purchase_source_product_id : null,
       purchase_source_history_id: typeof item.purchase_source_history_id === 'string' ? item.purchase_source_history_id : null,
       display_name_snapshot: String(item.display_name_snapshot || item.product_name_snapshot).slice(0, 300),
+      price_source: item.unit_price_vnd == null ? null : (item.price_source === 'saved' ? 'saved' : 'entered'),
     }))
     return {
       idempotencyKey: parsed.idempotencyKey,
