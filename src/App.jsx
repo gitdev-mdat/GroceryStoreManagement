@@ -287,7 +287,7 @@ function Dashboard() {
               <Route path="/bang-ke-mua-vao" element={<Navigate to="/nhat-ky-hoa-don" replace />} />
               <Route path="/bao-cao" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><BaoCao canOpenLedger={userRole === 'ADMIN'} /></RoleGuard>} />
               <Route path="/tra-cuu-gia" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><TraCuuGia /></RoleGuard>} />
-              <Route path="/quick-checkout" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><QuickCheckout userRole={userRole} /></RoleGuard>} />
+              <Route path="/quick-checkout" element={<RoleGuard roles={['ADMIN', 'STAFF']} userRole={userRole}><QuickCheckout key={user?.id || 'unknown'} userId={user?.id} userRole={userRole} /></RoleGuard>} />
               <Route path="/tong-hop-thang" element={<Navigate to="/bao-cao" replace />} />
               <Route path="/thue-nam" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><ThueNam /></RoleGuard>} />
               <Route path="/admin/users" element={<RoleGuard roles={['ADMIN']} userRole={userRole}><AdminUsers /></RoleGuard>} />

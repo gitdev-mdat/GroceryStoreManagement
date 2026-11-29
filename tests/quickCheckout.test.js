@@ -13,7 +13,11 @@ import {
   rankRecognition, resolveVerifiedBarcode, searchCatalog,
 } from '../src/lib/quickCheckout/catalog.js'
 import { ScanGate, classifyScanPayload, expandUpcE, stopMediaTracks } from '../src/lib/quickCheckout/scanEventGate.js'
-import { parseQuickCheckoutVisionResponse, quickCheckoutVisionModels } from '../supabase/functions/_shared/quickCheckoutVision.js'
+import {
+  parseQuickCheckoutVisionResponse, quickCheckoutVisionModels, readQuickCheckoutJsonBody, validateQuickCheckoutImagePayload,
+} from '../supabase/functions/_shared/quickCheckoutVision.js'
+import { recognizeCheckoutImage } from '../src/lib/quickCheckout/recognition.js'
+import { getCheckoutDraftStorageKey } from '../src/lib/quickCheckout/draftStorage.js'
 import { attachSavedPrices, isDefinitiveCheckoutRejection, sellingPriceKeyOf } from '../src/lib/quickCheckout/repository.js'
 import { VERIFIED_PRODUCT_GROUPS } from '../src/data/verifiedProductGroups.js'
 import { mapPriceBook } from '../src/lib/priceBook.js'
@@ -246,4 +250,81 @@ test('only explicit rolled-back checkout errors unlock the pending draft', () =>
   assert.equal(isDefinitiveCheckoutRejection({ code: 'PGRST202' }), true)
   assert.equal(isDefinitiveCheckoutRejection(new TypeError('Failed to fetch')), false)
   assert.equal(isDefinitiveCheckoutRejection({ message: 'gateway timeout' }), false)
+})
+
+test('checkout drafts are isolated by authenticated user and preview namespace', () => {
+  const firstUser = getCheckoutDraftStorageKey('11111111-1111-4111-8111-111111111111')
+  const secondUser = getCheckoutDraftStorageKey('99999999-9999-4999-8999-999999999999')
+  assert.ok(firstUser)
+  assert.notEqual(firstUser, secondUser)
+  assert.equal(getCheckoutDraftStorageKey(null), null)
+  assert.equal(getCheckoutDraftStorageKey(null, { preview: true }), 'haikieu.quick-checkout.preview-draft.v1')
+})
+
+test('Vision request JSON is read with a byte ceiling before parsing', async () => {
+  const request = new Request('https://example.test/recognize', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ image: 'YWJj', mimeType: 'image/jpeg' }),
+  })
+  assert.deepEqual(await readQuickCheckoutJsonBody(request, 128), {
+    image: 'YWJj', mimeType: 'image/jpeg',
+  })
+  const oversized = new Request('https://example.test/recognize', {
+    method: 'POST', body: 'x'.repeat(129),
+  })
+  await assert.rejects(readQuickCheckoutJsonBody(oversized, 128), /REQUEST_TOO_LARGE/)
+  const malformed = new Request('https://example.test/recognize', { method: 'POST', body: '{broken' })
+  await assert.rejects(readQuickCheckoutJsonBody(malformed, 128), /INVALID_JSON_BODY/)
+})
+
+test('Vision payload validation rejects malformed base64, oversized images and unsupported MIME', () => {
+  assert.deepEqual(validateQuickCheckoutImagePayload('YWJj', 'image/jpeg'), {
+    ok: true, image: 'YWJj', mimeType: 'image/jpeg',
+  })
+  assert.equal(validateQuickCheckoutImagePayload('@@@@', 'image/jpeg').status, 400)
+  assert.equal(validateQuickCheckoutImagePayload('A'.repeat(5_592_412), 'image/jpeg').status, 413)
+  assert.equal(validateQuickCheckoutImagePayload('YWJj', 'image/gif').status, 415)
+})
+
+test('Vision upload rejects unsupported image MIME types before invoking the function', async () => {
+  let invoked = false
+  const client = { functions: { invoke: async () => { invoked = true; return { data: {}, error: null } } } }
+  await assert.rejects(
+    recognizeCheckoutImage(client, new Blob(['gif'], { type: 'image/gif' })),
+    /INVALID_IMAGE_TYPE/,
+  )
+  assert.equal(invoked, false)
+})
+
+test('Vision image read is cancelled before upload when its signal aborts', async () => {
+  const originalReader = globalThis.FileReader
+  let invoked = false
+  globalThis.FileReader = class FakeFileReader {
+    readAsDataURL() {}
+    abort() { this.onabort?.() }
+  }
+  try {
+    const client = { functions: { invoke: async () => { invoked = true; return { data: {}, error: null } } } }
+    const controller = new AbortController()
+    const request = recognizeCheckoutImage(client, new Blob(['jpeg'], { type: 'image/jpeg' }), { signal: controller.signal })
+    controller.abort()
+    await assert.rejects(request, error => error.name === 'AbortError')
+    assert.equal(invoked, false)
+  } finally {
+    if (originalReader === undefined) delete globalThis.FileReader
+    else globalThis.FileReader = originalReader
+  }
+})
+
+test('package form decides between a can and a bottle of the same drink', () => {
+  const catalog = buildCatalogIndex([
+    { ...product, id: 'can', product_name: 'Nước ngọt Coca-Cola nguyên bản lon 330ml', display_name: 'Coca-Cola nguyên bản lon 330ml', unit: 'Lon' },
+    { ...product, id: 'bottle', product_name: 'Nước ngọt Coca-Cola nguyên bản chai 330ml', display_name: 'Coca-Cola nguyên bản chai 330ml', unit: 'Chai' },
+  ])
+  const result = rankCatalogCandidates({
+    brand: 'Coca-Cola', product_type: 'Nước ngọt', flavor: 'nguyên bản', size: '330ml', packaging: 'lon',
+  }, catalog)
+  assert.deepEqual(result.candidates.map(candidate => candidate.id), ['can'])
+  assert.deepEqual(result.rejected.find(item => item.id === 'bottle').reasons, ['PACKAGING'])
 })

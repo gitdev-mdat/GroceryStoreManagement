@@ -21,9 +21,9 @@ import {
   attachSavedPrices, createQuickCheckoutRepository, isDefinitiveCheckoutRejection, sellingPriceKeyOf,
 } from '../lib/quickCheckout/repository.js'
 import { lineTotal, parseVnd } from '../lib/quickCheckout/money.js'
+import { getCheckoutDraftStorageKey } from '../lib/quickCheckout/draftStorage.js'
 import './quickCheckout.css'
 
-const DRAFT_KEY = 'haikieu.quick-checkout.draft.v2'
 
 const PREVIEW_PRODUCTS = [
   { id: 'preview-coca-330', product_ids: ['preview-coca-330'], product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 8600, minimum_selling_price: 9000, saved_selling_price: 10000 },
@@ -71,9 +71,12 @@ function cameraErrorText(error) {
   return 'Không mở được camera'
 }
 
-function readDraft() {
+// Drafts are kept per signed-in user so a shared counter phone never shows
+// (or completes) another person's open order.
+function readDraft(storageKey) {
+  if (!storageKey) return createCheckoutDraft()
   try {
-    return restoreCheckoutDraft(localStorage.getItem(DRAFT_KEY))
+    return restoreCheckoutDraft(localStorage.getItem(storageKey))
   } catch {
     return createCheckoutDraft()
   }
@@ -112,12 +115,13 @@ function observedLabel(attributes) {
 
 // ── Main screen ───────────────────────────────────────────────────────────
 
-export default function QuickCheckout({ preview = false, userRole = 'STAFF', repository: repositoryProp, client = supabase }) {
+export default function QuickCheckout({ preview = false, userId = null, userRole = 'STAFF', repository: repositoryProp, client = supabase }) {
+  const draftKey = getCheckoutDraftStorageKey(userId, { preview })
   const repository = useMemo(
     () => repositoryProp || (preview ? previewRepository() : createQuickCheckoutRepository(client)),
     [client, preview, repositoryProp],
   )
-  const [draft, setDraft] = useState(readDraft)
+  const [draft, setDraft] = useState(() => readDraft(draftKey))
   const [products, setProducts] = useState([])
   const [catalogState, setCatalogState] = useState('loading')
   const [mappings, setMappings] = useState([])
@@ -160,12 +164,13 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }, [loadAll])
 
   useEffect(() => {
+    if (!draftKey) return
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+      localStorage.setItem(draftKey, JSON.stringify(draft))
     } catch {
       // Storage can be unavailable (private mode); the order stays in memory.
     }
-  }, [draft])
+  }, [draft, draftKey])
 
   useEffect(() => {
     if (!flashLineId) return undefined
