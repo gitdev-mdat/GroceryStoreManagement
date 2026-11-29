@@ -1,11 +1,14 @@
 import { sanitizeQuickCheckoutRecognition } from '../../../supabase/functions/_shared/quickCheckoutVision.js'
 
+// Sends one captured or picked photo to the server-side recognition function
+// (the AI key never reaches the browser) and returns what the packages show.
+
 export function validateRecognition(value) {
   return sanitizeQuickCheckoutRecognition(value)
 }
 
 // Abortable: closing the scanner or taking a newer photo cancels the read
-// before anything is uploaded.
+// and the request.
 function readImageAsBase64(blob, signal) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -35,7 +38,7 @@ function readImageAsBase64(blob, signal) {
 }
 
 // Returns { recognition: {product_count, products[]}, model, latencyMs }.
-export async function recognizeCheckoutImage(client, blob, { signal } = {}) {
+export async function recognizeProductImage(client, blob, { signal } = {}) {
   if (!(blob instanceof Blob) || blob.size <= 0 || blob.size > 4 * 1024 * 1024) {
     throw new Error('INVALID_IMAGE_SIZE')
   }

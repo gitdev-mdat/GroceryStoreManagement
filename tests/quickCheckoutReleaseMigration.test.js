@@ -7,6 +7,7 @@ import { groupRegistryValuesSql } from '../scripts/build-quick-checkout-group-re
 const core = await readFile(new URL('../supabase/migrations/20261129063016_quick_checkout_core.sql', import.meta.url), 'utf8')
 const fixes = await readFile(new URL('../supabase/migrations/20261129100000_quick_checkout_release_fixes.sql', import.meta.url), 'utf8')
 const unitFold = await readFile(new URL('../supabase/migrations/20261129110000_quick_checkout_unit_fold.sql', import.meta.url), 'utf8')
+const retire = await readFile(new URL('../supabase/migrations/20261129120000_retire_quick_checkout_writes.sql', import.meta.url), 'utf8')
 const rollback = await readFile(new URL('../supabase/rollback/quick_checkout_core.sql', import.meta.url), 'utf8')
 
 // Two members of the first verified group (same physical can, two supplier names).
@@ -153,6 +154,47 @@ test('unit fold: "Cái" and "CAI" in one verified group complete; a real unit mi
       db.query('select public.complete_quick_checkout_order($1, $2::jsonb)', ['b0000000-0000-4000-8000-000000000002',
         JSON.stringify([{ product_id: A, product_ids_snapshot: [A, B], display_name_snapshot: 'Bia', quantity: 1, unit_price_vnd: 16000 }])]),
       /CHECKOUT_PRODUCT_GROUP_NOT_VERIFIED/, 'Lon and Thùng are different selling units')
+  } finally {
+    await db.close()
+  }
+})
+
+test('retiring Quick Checkout revokes the write RPCs and keeps every row', async () => {
+  const db = new PGlite()
+  try {
+    await db.exec(`
+      create role authenticated; create role anon; create schema auth;
+      create table auth.users (id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+      create table public.profiles (id uuid primary key, role text, is_active boolean);
+      create table public.products (id uuid primary key, product_name text not null, product_code text, unit text not null, status text not null);
+      create table public.price_history (
+        id uuid primary key, product_id uuid not null, import_date date not null,
+        unit_price_after_vat numeric, suggested_retail_price numeric,
+        is_active_price boolean not null, row_type text, created_at timestamptz not null);
+      insert into auth.users values ('${STAFF}');
+      insert into public.profiles values ('${STAFF}', 'STAFF', true);
+      insert into public.products values ('${A}', 'Bia Heineken Silver 250ml', null, 'Lon', 'ACTIVE');
+    `)
+    await db.exec(core)
+    await db.exec(fixes)
+    await db.exec(unitFold)
+    await db.exec(`set role authenticated; set request.jwt.claim.sub = '${STAFF}';`)
+    const before = await db.query('select public.complete_quick_checkout_order($1, $2::jsonb) as r', ['c0000000-0000-4000-8000-000000000001',
+      JSON.stringify([{ product_id: A, product_ids_snapshot: [A], display_name_snapshot: 'Bia', quantity: 1, unit_price_vnd: 16000 }])])
+    assert.equal(before.rows[0].r.status, 'completed')
+    await db.exec('reset role')
+    await db.exec(retire)
+    await db.exec('set role authenticated')
+    for (const call of [
+      ['select public.complete_quick_checkout_order($1, $2::jsonb)', ['c0000000-0000-4000-8000-000000000002', '[]']],
+      ['select public.confirm_quick_checkout_barcode($1, $2)', ['8934588012112', A]],
+      ['select public.set_quick_checkout_selling_price($1, $2)', [A, 17000]],
+    ]) await assert.rejects(db.query(...call), /permission denied/)
+    const kept = await db.query('select count(*)::int as n from public.quick_checkout_orders')
+    assert.equal(kept.rows[0].n, 1, 'history is readable and untouched')
+    assert.doesNotMatch(retire.replace(/--.*$/gm, ''), /\b(drop|delete|truncate|update)\b/i)
   } finally {
     await db.close()
   }

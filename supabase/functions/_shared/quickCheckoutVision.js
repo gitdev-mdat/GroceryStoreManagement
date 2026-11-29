@@ -1,9 +1,10 @@
-// Server-side product-photo recognition for Quick Checkout.
+// Server-side product-photo recognition for the visual price lookup in
+// Tra cứu giá. (File and function names keep their original "quick checkout"
+// names so the deployed endpoint does not move.)
 //
 // The model only describes what is printed on the packages. It never returns
-// a catalog id, a price or a confidence number: matching against the catalog
-// happens in the app (src/lib/quickCheckout/catalog.js) and the operator
-// always confirms the product.
+// a catalog id, a price or a confidence number: matching against the price
+// book happens in the app (src/lib/visualLookup/matcher.js).
 
 // gemini-2.5-flash is the model the invoice OCR already runs on with the same
 // key. QUICK_CHECKOUT_VISION_MODEL (Edge Function secret) can override it; the
@@ -18,27 +19,39 @@ export function quickCheckoutVisionModels(configured) {
   return [...new Set([first, QUICK_CHECKOUT_VISION_DEFAULT_MODEL, QUICK_CHECKOUT_VISION_FALLBACK_MODEL])]
 }
 
+// The families the price-lookup matcher knows (src/lib/visualLookup/matcher.js
+// PRODUCT_FAMILIES). "unknown" is a valid answer and is preferred to a guess.
+export const PRODUCT_FAMILY_VALUES = Object.freeze([
+  'chili_sauce', 'chili_salt', 'ketchup', 'soy_sauce', 'fish_sauce', 'oyster_sauce', 'seasoning',
+  'cooking_oil', 'instant_noodles', 'bakery', 'snack', 'candy', 'soft_drink', 'energy_drink',
+  'tea_drink', 'juice', 'water', 'beer', 'dairy', 'coffee', 'detergent', 'dishwash',
+  'personal_care', 'rice', 'sugar', 'salt', 'canned_food', 'other', 'unknown',
+])
+
 export const QUICK_CHECKOUT_VISION_PROMPT = [
-  'You are reading grocery packages photographed at a shop counter in Vietnam.',
+  'You are reading grocery packages photographed in a small shop in Vietnam so the shop can look up the price.',
   'List every distinct retail package that is clearly visible, the one closest to the camera first, at most 4.',
-  'Two packages of the same brand with different flavor, size or packaging are different entries.',
-  'For each package return only what is printed and readable on it. Never guess.',
-  'size: the net weight or volume exactly as printed (for example "258g", "12 packs x 21,5g", "330ml"). If it is not legible, return an empty string.',
-  'flavor: the flavor or variant words as printed, in the printed language (for example "Vị Lúa Mì", "Vegetable Flavor").',
+  'Two packages of the same brand with different type, flavor, size, packaging or gift bundle are different entries.',
+  'For each package return only what is printed and readable on it. Never guess; an empty string is better than a guess.',
+  'product_type: the product type words as printed, preferably the Vietnamese words on the label (for example "Tương ớt", "Nước tương", "Bánh cracker", "Mì ăn liền").',
+  'product_family: the one family that the printed product type clearly shows. Chili sauce (tương ớt) is not soy sauce (nước tương) and not ketchup (tương cà). Use unknown when the type is not readable.',
+  'size: the net weight or volume of this package exactly as printed (for example "500g", "1kg", "12 packs x 21,5g", "330ml"). Never the size of a gift item. If it is not legible, return an empty string.',
+  'promotion: gift or bonus text printed on the package (for example "Tặng 250g", "+30%"), or empty string. Do not infer a promotion that is not printed.',
+  'flavor: the flavor words as printed, in the printed language (for example "Vị Lúa Mì", "Vegetable Flavor", "Tỏi ớt").',
   'packaging: one of can, bottle, box, bag, carton, multipack, cup, jar, other.',
-  'barcode: digits only and only when every digit is readable.',
   'Do not return product ids, catalog names, prices, costs or confidence values.',
   'product_count is the number of distinct retail packages you listed.',
 ].join(' ')
 
 const PACKAGE_PROPERTIES = {
   brand: { type: 'STRING', description: 'Brand exactly as printed, or empty string.' },
-  product_type: { type: 'STRING', description: 'Product type, e.g. biscuit, crackers, instant noodles, soft drink.' },
+  product_type: { type: 'STRING', description: 'Product type words as printed, e.g. "Tương ớt", "Nước tương", "Bánh cracker"; empty when unreadable.' },
+  product_family: { type: 'STRING', enum: PRODUCT_FAMILY_VALUES, description: 'Family clearly shown by the printed product type, or unknown.' },
   flavor: { type: 'STRING', description: 'Flavor or scent as printed, or empty string.' },
   variant: { type: 'STRING', description: 'Other printed variant words (e.g. "ít đường", "light"), or empty string.' },
-  size: { type: 'STRING', description: 'Net weight or volume as printed, or empty string when unreadable.' },
+  size: { type: 'STRING', description: 'Net weight or volume of this package as printed, or empty string when unreadable.' },
+  promotion: { type: 'STRING', description: 'Printed gift or bonus text, or empty string.' },
   packaging: { type: 'STRING', description: 'can, bottle, box, bag, carton, multipack, cup, jar or other.' },
-  barcode: { type: 'STRING', description: 'Fully readable retail barcode digits, or empty string.' },
   visible_text: { type: 'STRING', description: 'Short exact excerpt of other front-label text.' },
 }
 const PACKAGE_FIELDS = Object.keys(PACKAGE_PROPERTIES)
@@ -120,11 +133,12 @@ export function validateQuickCheckoutImagePayload(image, mimeType) {
 const FIELD_LIMITS = Object.freeze({
   brand: 100,
   product_type: 120,
+  product_family: 40,
   flavor: 100,
   variant: 100,
   size: 60,
+  promotion: 100,
   packaging: 40,
-  barcode: 14,
   visible_text: 300,
 })
 
@@ -139,7 +153,8 @@ export function sanitizeQuickCheckoutAttributes(value) {
     else if (typeof raw === 'string') result[field] = raw.trim().replace(/[\u0000-\u001f]/g, ' ').slice(0, limit)
     else throw new Error('INVALID_RECOGNITION_RESPONSE')
   }
-  if (result.barcode && !/^\d{8,14}$/.test(result.barcode)) result.barcode = ''
+  if (!PRODUCT_FAMILY_VALUES.includes(result.product_family)) result.product_family = ''
+  if (result.product_family === 'unknown' || result.product_family === 'other') result.product_family = ''
   return result
 }
 
