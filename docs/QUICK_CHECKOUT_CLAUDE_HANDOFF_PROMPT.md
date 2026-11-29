@@ -20,12 +20,13 @@ You are continuing the **Hai Kieu AI-powered Quick Checkout** implementation in 
 1. `docs/QUICK_CHECKOUT_TECHNICAL_SPEC.md`
 2. `docs/QUICK_CHECKOUT_PROGRESS.md`
 3. `docs/QUICK_CHECKOUT_CODEX_REPORT.md`
-4. `docs/quick-checkout-recognition-candidate-index.json`
-5. `src/pages/QuickCheckout.jsx`
-6. `src/lib/quickCheckout/`
-7. `src/lib/priceBook.js`, `src/lib/priceHistory.js`, `src/lib/pricingPolicy.js`, `src/lib/productGroups.js`, `src/data/verifiedProductGroups.js`, `src/lib/nonProductCatalogEntries.js`
-8. `supabase/migrations/20261129063016_quick_checkout_core.sql`, `supabase/rollback/quick_checkout_core.sql`, `supabase/functions/recognize-checkout-product/`, `supabase/functions/_shared/quickCheckoutVision.js`
-9. `tests/quickCheckout.test.js` and `tests/quickCheckoutMigration.test.js`
+4. `docs/QUICK_CHECKOUT_INTERFACES.md` (component/service contracts and stable vs active modules)
+5. `docs/quick-checkout-recognition-candidate-index.json`
+6. `src/pages/QuickCheckout.jsx`
+7. `src/lib/quickCheckout/`
+8. `src/lib/priceBook.js`, `src/lib/priceHistory.js`, `src/lib/pricingPolicy.js`, `src/lib/productGroups.js`, `src/data/verifiedProductGroups.js`, `src/lib/nonProductCatalogEntries.js`
+9. `supabase/migrations/20261129063016_quick_checkout_core.sql`, `supabase/rollback/quick_checkout_core.sql`, `supabase/functions/recognize-checkout-product/`, `supabase/functions/_shared/quickCheckoutVision.js`
+10. `tests/quickCheckout.test.js` and `tests/quickCheckoutMigration.test.js`
 
 ## Current implementation
 
@@ -40,7 +41,7 @@ You are continuing the **Hai Kieu AI-powered Quick Checkout** implementation in 
 
 ## Evidence and honest limitations
 
-Codex ran `npm test` (161 passed, 0 failed) and `npm run build` (passed; existing stale Browserslist and large-chunk warnings remain). The SQL fixture ran in PGlite/PostgreSQL WASM and the exact migration also ran on a real PostgreSQL 17 server in an isolated Docker container with a minimal fixture for existing application tables. Native check covered price parity, GTIN, authenticated RPC receipt creation, idempotent replay, denied direct inserts, and safe rollback preserving history. It was not a full Supabase project/schema integration. The local browser preview completed Coca-Cola search, add, actual-price confirmation and simulated receipt. Horizontal overflow was absent at 360×640, 390×844, 430×932, 768×1024, 1440×900 and 1920×1080. No physical camera permission/device, real Gemini call, or production database was exercised. No screenshot file is committed.
+Codex ran `npm test` (167 passed, 0 failed) and `npm run build` (passed; existing stale Browserslist and large-chunk warnings remain). Added regression checks cover bounded Vision request parsing, image/base64/MIME validation, packaging ranking, user-scoped drafts, Vision cancellation and locked-order restore. Edge Function TypeScript syntax passed esbuild; Deno CLI is unavailable. The SQL fixture ran in PGlite/PostgreSQL WASM and the exact migration also ran on a real PostgreSQL 17 server in an isolated Docker container with a minimal fixture for existing application tables. Native check covered price parity, GTIN, authenticated RPC receipt creation, idempotent replay, denied direct inserts, and safe rollback preserving history. It was not a full Supabase project/schema integration. The local browser preview completed Coca-Cola search, add, actual-price confirmation and simulated receipt. Horizontal overflow was absent at 360×640, 390×844, 430×932, 768×1024, 1440×900 and 1920×1080. No physical camera permission/device, real Gemini call, or production database was exercised. No screenshot file is committed.
 
 The 32-row candidate index contains real catalog UUIDs but **no product photos, licenses, visual labels or dev/evaluation split**. Do not claim model accuracy from it. Collect owner-approved/licensed package images before building a true benchmark. No exact-match, top-3, false auto-add, confirmation, unknown rejection, barcode latency, AI latency, P95 or API-cost metric is currently measured. The UI does not auto-add AI results regardless.
 

@@ -17,9 +17,8 @@ import { captureVideoFrame, startBarcodeScanner } from '../lib/quickCheckout/cam
 import { ScanEventGate, stopMediaTracks } from '../lib/quickCheckout/scanEventGate.js'
 import { recognizeCheckoutImage } from '../lib/quickCheckout/recognition.js'
 import { createQuickCheckoutRepository, isDefinitiveCheckoutRejection } from '../lib/quickCheckout/repository.js'
+import { getCheckoutDraftStorageKey } from '../lib/quickCheckout/draftStorage.js'
 import { lineTotal, parseVnd, toSafePurchasePrice } from '../lib/quickCheckout/money.js'
-
-const DRAFT_KEY = 'haikieu.quick-checkout.draft.v1'
 
 const PREVIEW_PRODUCTS = [
   { id: 'preview-coca-330', product_ids: ['preview-coca-330'], product_name: 'Coca-Cola lon 330ml', display_name: 'Coca-Cola 330ml', product_code: 'CC330', unit: 'Lon', status: 'ACTIVE', purchase_price: 9000, minimum_selling_price: 10000 },
@@ -49,11 +48,21 @@ function errorText(error) {
   return 'Chưa lưu được đơn. Đơn vẫn được giữ nguyên; thử lại sau khi kiểm tra kết nối.'
 }
 
-function getInitialDraft() {
+function getInitialDraft(storageKey) {
+  if (!storageKey) return createCheckoutDraft()
   try {
-    return restoreCheckoutDraft(localStorage.getItem(DRAFT_KEY))
+    return restoreCheckoutDraft(localStorage.getItem(storageKey))
   } catch {
     return createCheckoutDraft()
+  }
+}
+
+function persistDraftSnapshot(storageKey, value) {
+  if (!storageKey) return
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(value))
+  } catch {
+    // The active React state remains usable if browser storage is unavailable.
   }
 }
 
@@ -71,12 +80,13 @@ function previewRepository() {
   }
 }
 
-export default function QuickCheckout({ preview = false, userRole = 'STAFF', repository: repositoryProp, client = supabase }) {
+export default function QuickCheckout({ preview = false, userId = null, userRole = 'STAFF', repository: repositoryProp, client = supabase }) {
   const repository = useMemo(
     () => repositoryProp || (preview ? previewRepository() : createQuickCheckoutRepository(client)),
     [client, preview, repositoryProp],
   )
-  const [draft, setDraft] = useState(getInitialDraft)
+  const draftStorageKey = getCheckoutDraftStorageKey(userId, { preview })
+  const [draft, setDraft] = useState(() => getInitialDraft(draftStorageKey))
   const [products, setProducts] = useState(preview ? PREVIEW_PRODUCTS : [])
   const [catalogLoading, setCatalogLoading] = useState(!preview)
   const [catalogError, setCatalogError] = useState('')
@@ -101,6 +111,10 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   const scannerRef = useRef(null)
   const fileInputRef = useRef(null)
   const imageRequestRef = useRef(null)
+  const completionPendingRef = useRef(draft.completion_pending === true)
+  const orderRequestRef = useRef(false)
+  const completedOrderKeysRef = useRef(new Set())
+  const mountedRef = useRef(true)
   const gateRef = useRef(null)
   if (!gateRef.current) gateRef.current = new ScanEventGate(draft.idempotencyKey)
   const productMap = useMemo(() => new Map(products.flatMap(product =>
@@ -111,7 +125,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   const barcodeMap = useMemo(() => new Map(barcodeMappings.map(mapping => [mapping.barcode, mapping])), [barcodeMappings])
   const searchResults = useMemo(() => searchCatalog(index, searchText, 25), [index, searchText])
   const summary = useMemo(() => getCartSummary(draft.items), [draft.items])
-  const completionPending = draft.completion_pending === true
+  const completionPending = draft.completion_pending === true || completionPendingRef.current
 
   useEffect(() => {
     gateRef.current?.rearm(draft.idempotencyKey)
@@ -148,12 +162,13 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }, [preview, repository])
 
   useEffect(() => {
+    if (!draftStorageKey) return
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft))
+      localStorage.setItem(draftStorageKey, JSON.stringify(draft))
     } catch {
       // The active React state remains usable if browser storage is unavailable.
     }
-  }, [draft])
+  }, [draft, draftStorageKey])
 
   useEffect(() => {
     if (!cameraOpen) return undefined
@@ -176,8 +191,12 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
     }
   }, [cameraOpen])
 
-  useEffect(() => () => {
-    imageRequestRef.current?.abort()
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      imageRequestRef.current?.abort()
+    }
   }, [])
 
   function cameraErrorText(error) {
@@ -191,11 +210,11 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   function addProduct(product, barcode = null) {
-    if (completionPending) return
+    if (completionPendingRef.current) return
     try {
       setDraft(current => ({
         ...current,
-        items: addProductToCart(current.items, product, { barcode }),
+        items: completionPendingRef.current ? current.items : addProductToCart(current.items, product, { barcode }),
       }))
       setReceipt(null)
       setSaveError('')
@@ -207,6 +226,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
 
   const scanHandlerRef = useRef(null)
   scanHandlerRef.current = rawValue => {
+    if (completionPendingRef.current) return
     const raw = normalizeBarcode(rawValue)
     gateRef.current?.accept(raw, event => {
       if (!isValidGtin(event.code)) {
@@ -236,28 +256,34 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   function updateQuantity(lineId, quantity) {
-    if (completionPending) return
+    if (completionPendingRef.current) return
     try {
-      setDraft(current => ({ ...current, items: setCartQuantity(current.items, lineId, quantity) }))
+      setDraft(current => completionPendingRef.current
+        ? current
+        : { ...current, items: setCartQuantity(current.items, lineId, quantity) })
     } catch {
       setSaveError('Số lượng phải từ 1 đến 999.')
     }
   }
 
   function updatePrice(lineId, value) {
-    if (completionPending) return
+    if (completionPendingRef.current) return
     const parsed = value === '' ? null : parseVnd(value)
     try {
-      setDraft(current => ({ ...current, items: setCartPrice(current.items, lineId, parsed) }))
+      setDraft(current => completionPendingRef.current
+        ? current
+        : { ...current, items: setCartPrice(current.items, lineId, parsed) })
     } catch {
       setSaveError('Giá bán phải là số đồng nguyên dương.')
     }
   }
 
   function confirmPrice(lineId) {
-    if (completionPending) return
+    if (completionPendingRef.current) return
     try {
-      setDraft(current => ({ ...current, items: confirmCartPrice(current.items, lineId) }))
+      setDraft(current => completionPendingRef.current
+        ? current
+        : { ...current, items: confirmCartPrice(current.items, lineId) })
       setSaveError('')
     } catch {
       setSaveError('Nhập giá bán thực tế trước khi xác nhận.')
@@ -265,41 +291,61 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   function completeOrder() {
-    if (!summary.canComplete || saving) return
+    if (!summary.canComplete || saving || completionPendingRef.current || orderRequestRef.current) return
     submitOrder({ ...draft, completion_pending: true })
   }
 
   async function submitOrder(snapshot) {
+    if (orderRequestRef.current || completedOrderKeysRef.current.has(snapshot.idempotencyKey)) return
+    orderRequestRef.current = true
+    completionPendingRef.current = true
+    const pendingSnapshot = { ...snapshot, completion_pending: true }
+    persistDraftSnapshot(draftStorageKey, pendingSnapshot)
     setSaving(true)
     setSaveError('')
     setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
       ? { ...current, completion_pending: true }
       : current)
     try {
-      const result = await repository.completeOrder(snapshot)
-      setReceipt(result)
-      setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
-        ? createCheckoutDraft()
-        : current)
-      setSaveError('')
-      setPriceBookChanged(false)
+      const result = await repository.completeOrder(pendingSnapshot)
+      completedOrderKeysRef.current.add(snapshot.idempotencyKey)
+      completionPendingRef.current = false
+      if (mountedRef.current) {
+        const nextDraft = createCheckoutDraft()
+        if (draft.idempotencyKey === snapshot.idempotencyKey) persistDraftSnapshot(draftStorageKey, nextDraft)
+        setReceipt(result)
+        setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
+          ? nextDraft
+          : current)
+        setSaveError('')
+        setPriceBookChanged(false)
+      }
     } catch (error) {
-      setSaveError(errorText(error))
-      setPriceBookChanged(/CHECKOUT_PRICE_BOOK_CHANGED/i.test(String(error?.message || error)))
+      if (mountedRef.current) {
+        setSaveError(errorText(error))
+        setPriceBookChanged(/CHECKOUT_PRICE_BOOK_CHANGED/i.test(String(error?.message || error)))
+      }
       // Keep the exact key and items locked. A timeout may occur after the
       // server committed; retrying this same payload is safe and idempotent.
       if (isDefinitiveCheckoutRejection(error)) {
-        setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
-          ? { ...current, completion_pending: false }
-          : current)
+        completionPendingRef.current = false
+        if (mountedRef.current) {
+          if (draft.idempotencyKey === snapshot.idempotencyKey) {
+            persistDraftSnapshot(draftStorageKey, { ...pendingSnapshot, completion_pending: false })
+          }
+          setDraft(current => current.idempotencyKey === snapshot.idempotencyKey
+            ? { ...current, completion_pending: false }
+            : current)
+        }
       }
     } finally {
-      setSaving(false)
+      orderRequestRef.current = false
+      if (mountedRef.current) setSaving(false)
     }
   }
 
   function clearOrder() {
-    if (completionPending) return
+    if (completionPendingRef.current) return
     setDraft(current => ({ ...current, items: [] }))
     setShowClearConfirm(false)
     setSaveError('')
@@ -307,6 +353,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   async function refreshPriceBook() {
+    if (completionPendingRef.current) return
     setCatalogLoading(true)
     try {
       const [catalog, mappings] = await Promise.all([
@@ -326,7 +373,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
       if (!mappings.available) {
         setMappingMessage('Mã vạch chưa sẵn sàng; vẫn có thể tìm và thêm hàng bằng tên.')
       }
-      setDraft(current => ({
+      setDraft(current => completionPendingRef.current ? current : ({
         ...current,
         items: current.items.map(item => {
           const product = productById.get(item.product_id)
@@ -360,7 +407,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   async function confirmMapping(product) {
-    if (!pendingBarcode || !barcodeAvailable || completionPending) return
+    if (!pendingBarcode || !barcodeAvailable || completionPendingRef.current) return
     const oldMapping = barcodeMap.get(pendingBarcode)
     const isCorrection = oldMapping && (
       oldMapping.product_id !== product.id || oldMapping.unit_snapshot !== product.unit
@@ -391,7 +438,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
   }
 
   async function recognizeImage(blob) {
-    if (aiBusy || completionPending) return
+    if (imageRequestRef.current || completionPendingRef.current) return
     setAiBusy(true)
     setAiError('')
     setAiResult(null)
@@ -399,6 +446,7 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
     imageRequestRef.current = controller
     try {
       const attributes = await recognizeCheckoutImage(client, blob, { signal: controller.signal })
+      if (controller.signal.aborted || !mountedRef.current) return
       const ranked = rankCatalogCandidates(attributes, index, 3)
       setAiResult(ranked)
       if (attributes.barcode && isValidGtin(attributes.barcode)) {
@@ -406,10 +454,12 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
       }
       if (ranked.outcome === 'NOT_FOUND') setAiError('Chưa tìm thấy hàng khớp. Hãy tìm bằng tên hoặc kiểm tra ảnh.')
     } catch (error) {
-      if (error?.name !== 'AbortError') setAiError('Nhận diện ảnh chưa thành công. Bạn vẫn có thể tìm hàng bằng tên.')
+      if (error?.name !== 'AbortError' && mountedRef.current) setAiError('Nhận diện ảnh chưa thành công. Bạn vẫn có thể tìm hàng bằng tên.')
     } finally {
-      imageRequestRef.current = null
-      setAiBusy(false)
+      if (imageRequestRef.current === controller) {
+        imageRequestRef.current = null
+        if (mountedRef.current) setAiBusy(false)
+      }
     }
   }
 
@@ -419,9 +469,10 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
     if (!file) return
     try {
       const image = await compressImage(file)
+      if (!mountedRef.current) return
       await recognizeImage(image)
     } catch {
-      setAiError('Không đọc được ảnh này. Chụp ảnh khác hoặc tìm hàng bằng tên.')
+      if (mountedRef.current) setAiError('Không đọc được ảnh này. Chụp ảnh khác hoặc tìm hàng bằng tên.')
     }
   }
 
@@ -640,7 +691,12 @@ export default function QuickCheckout({ preview = false, userRole = 'STAFF', rep
                       <p className="m-0 break-words font-semibold text-slate-900">{item.display_name_snapshot}</p>
                       <p className="m-0 mt-0.5 text-xs text-slate-500">{item.unit_snapshot} · Giá vốn tham khảo {formatMoney(item.purchase_price_snapshot_vnd)}</p>
                     </div>
-                    <button type="button" className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700" onClick={() => setDraft(current => ({ ...current, items: removeCartLine(current.items, item.line_id) }))} disabled={completionPending} aria-label={'Bỏ ' + item.display_name_snapshot}>
+                    <button type="button" className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700" onClick={() => {
+                      if (completionPendingRef.current) return
+                      setDraft(current => completionPendingRef.current
+                        ? current
+                        : { ...current, items: removeCartLine(current.items, item.line_id) })
+                    }} disabled={completionPending} aria-label={'Bỏ ' + item.display_name_snapshot}>
                       <X size={18} />
                     </button>
                   </div>

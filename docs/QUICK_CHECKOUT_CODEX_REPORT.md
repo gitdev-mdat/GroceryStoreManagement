@@ -30,6 +30,7 @@ Nền tảng đã tích hợp với price book và chính sách giá mới nhấ
 - Cost mới nhất được PostgreSQL đọc lại theo ngày nhập, ngày tạo và ID; loại dòng khuyến mãi/chiết khấu `KM`, giá rỗng, 0, âm, sai hoặc ngoài giới hạn bị bỏ qua. Khi nguồn giá đổi, RPC trả `CHECKOUT_PRICE_BOOK_CHANGED` và UI cho tải lại.
 - Giá tối thiểu dùng chính sách của chủ: `ceil(cost * 200 / (197 * 1000)) * 1000`; 14.000đ cho ra tối thiểu 15.000đ. Đây là giá tham khảo/cảnh báo; giá thực tế bắt buộc nhập và bấm xác nhận.
 - VND dùng số nguyên an toàn; mỗi dòng kiểm tra `quantity * unit_price` và tổng đơn chống vượt `Number.MAX_SAFE_INTEGER`. Số lượng 1–999, tối đa 200 dòng.
+- Khi bắt đầu lưu, component khóa giỏ đồng bộ trước khi gửi RPC và ghi trạng thái `completion_pending` kèm đúng payload/idempotency key vào localStorage. Lỗi chưa rõ kết quả giữ nguyên khóa để retry; chỉ lỗi có xác nhận transaction rollback mới mở lại giỏ. Nháp localStorage tách theo user ID, tránh trộn nháp giữa hai tài khoản trên cùng máy.
 - RPC snapshot tên gốc, tên hiển thị, đơn vị, UUID nhóm, nguồn giá, cost, minimum, barcode và cờ dưới mức tối thiểu. Idempotency key duy nhất, gắn với người tạo và fingerprint payload. Retry lỗi mạng giữ nguyên payload/key; lỗi DB xác định mới mở khóa.
 - Giới hạn cần Claude audit: RPC xác nhận mọi UUID trong payload đang ACTIVE/bán được và kiểm tra nguồn giá trong tập UUID đó, nhưng chưa đối chiếu tập thành viên với registry nhóm đã xác minh ở backend; cấu hình nhóm hiện là shared JS static data. Vì vậy không coi snapshot nhóm do client gửi là bằng chứng backend về quan hệ tương đương.
 - Bảng mới bật RLS, cấp đọc cho authenticated, cấm ghi trực tiếp; ghi chỉ qua RPC. Rollback thu hồi quyền RPC thêm mới và giữ biên nhận/lịch sử. Mọi giá trị ghi là biên nhận nội bộ, không kết nối S1A/VAT.
@@ -51,10 +52,12 @@ Không đưa ra tuyên bố accuracy hay latency đầu cuối. Cần ảnh sả
 
 ## F. Xác minh đã chạy
 
-- `npm test`: **161 passed, 0 failed**; gồm logic cart/money/matching/scan gate, shared price-book integration và migration fixture.
+- `npm test`: **167 passed, 0 failed**; gồm logic cart/money/matching/scan gate, shared price-book integration, giới hạn request Vision, MIME/base64 ảnh, khóa draft theo tài khoản, hủy đọc ảnh, và migration fixture.
 - Migration fixture chạy bằng **PGlite/PostgreSQL WASM**, kiểm tra role, GTIN checksum, parity giá, nguồn giá thuộc thành viên khác đại diện, idempotent replay cùng người, chặn người khác replay, chặn ghi trực tiếp và rollback giữ dữ liệu.
 - Sau đó áp dụng chính migration trên **PostgreSQL 17 server thật** trong Docker container riêng `--network none`, không gắn port và không dùng project Supabase đang chạy. Dùng fixture tối thiểu cho `auth.users`, `profiles`, `products`, `price_history`; kiểm tra được minimum 14.000→15.000, GTIN hợp lệ, RPC tạo receipt 10.000đ, replay cùng user trả đúng order cũ, authenticated không có quyền INSERT trực tiếp, rollback thu hồi execute nhưng giữ receipt. Đây chưa phải kiểm thử toàn bộ schema/configuration của Supabase project.
-- `npm run build`: **passed**. Cảnh báo đã có của project: `caniuse-lite` cũ; chunk S2aImportWizard khoảng 519 KB và hai chunk chính khoảng 457–458 KB. Chunk Quick Checkout khoảng 39.6 KB.
+- Vision Edge Function có giới hạn đọc JSON theo byte trước khi parse, kiểm tra base64 và MIME JPEG/PNG/WebP; helper regression được Node chạy độc lập. Client hủy đọc ảnh trước upload được kiểm tra bằng fake FileReader. `deno check` chưa chạy vì Deno CLI không có trên máy; esbuild xác nhận cú pháp TypeScript.
+- Matching Vision dùng packaging như một tín hiệu xếp hạng cho biến thể; điểm vẫn là heuristic, không phải xác suất và chưa đo trên ảnh có nhãn.
+- `npm run build`: **passed**. Cảnh báo đã có của project: `caniuse-lite` cũ; chunk S2aImportWizard khoảng 519 KB và hai chunk chính khoảng 457–458 KB. Chunk Quick Checkout khoảng 41.4 KB / 13.8 KB gzip.
 - Browser preview: tìm Coca-Cola, thêm dòng, nhập 12.000đ, xác nhận và hoàn tất receipt mô phỏng thành công; không có RPC hoặc dữ liệu thật được ghi.
 - Viewport 360×640, 390×844, 430×932, 768×1024, 1440×900 và 1920×1080: document không tràn ngang.
 - Camera thiết bị thật, Gemini API thật và tích hợp với toàn bộ schema/configuration của Supabase project: **chưa chạy**. Migration và RPC đã được xác minh độc lập trên PostgreSQL 17; không áp dụng migration lên project production.
@@ -76,6 +79,7 @@ Không đưa ra tuyên bố accuracy hay latency đầu cuối. Cần ảnh sả
 - Base: `origin/main` `96fe38048dbd6c9e601bdb2c53d764f093fa809b`
 - Code baseline commit: `682a8de360dde8ddc304cf98ebac0a1602fcc9bd`
 - Pull request nháp: https://github.com/gitdev-mdat/GroceryStoreManagement/pull/10. PR UX specification/mockup của Claude được giữ riêng tại https://github.com/gitdev-mdat/GroceryStoreManagement/pull/9.
+- Giao diện component/service, payload và phân loại module ổn định/đang hoạt động: `docs/QUICK_CHECKOUT_INTERFACES.md`.
 - Migration: `supabase/migrations/20261129063016_quick_checkout_core.sql`; chưa áp dụng production. Rollback bảo toàn lịch sử tại `supabase/rollback/quick_checkout_core.sql`.
 - Environment: Edge Function cần `GEMINI_API_KEY`; project cần `SUPABASE_URL`/`SUPABASE_ANON_KEY` theo cấu hình hiện có. Không có secret nào được ghi vào mã nguồn.
 - Hướng dẫn local preview: `npm install`, `npm run dev -- --host 0.0.0.0`, mở `/?quick-checkout-preview=1`. Preview chỉ dùng dữ liệu giả và không lưu đơn.

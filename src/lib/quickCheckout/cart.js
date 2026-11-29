@@ -13,7 +13,7 @@ function createUuid() {
 }
 
 export function createCheckoutDraft(idFactory = createUuid) {
-  return { idempotencyKey: idFactory(), items: [], startedAt: new Date().toISOString() }
+  return { idempotencyKey: idFactory(), items: [], startedAt: new Date().toISOString(), completion_pending: false }
 }
 
 export function addProductToCart(items, product, { idFactory = createUuid, barcode = null } = {}) {
@@ -140,6 +140,7 @@ export function restoreCheckoutDraft(raw, idFactory = createUuid) {
       idempotencyKey: parsed.idempotencyKey,
       items,
       startedAt: typeof parsed.startedAt === 'string' ? parsed.startedAt : new Date().toISOString(),
+      completion_pending: parsed.completion_pending === true,
     }
   } catch {
     return createCheckoutDraft(idFactory)

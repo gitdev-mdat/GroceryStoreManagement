@@ -12,8 +12,12 @@ import {
   resolveVerifiedBarcode, searchCatalog,
 } from '../src/lib/quickCheckout/catalog.js'
 import { ScanEventGate, stopMediaTracks } from '../src/lib/quickCheckout/scanEventGate.js'
-import { parseQuickCheckoutVisionResponse } from '../supabase/functions/_shared/quickCheckoutVision.js'
+import {
+  parseQuickCheckoutVisionResponse, readQuickCheckoutJsonBody, validateQuickCheckoutImagePayload,
+} from '../supabase/functions/_shared/quickCheckoutVision.js'
 import { isDefinitiveCheckoutRejection } from '../src/lib/quickCheckout/repository.js'
+import { recognizeCheckoutImage } from '../src/lib/quickCheckout/recognition.js'
+import { getCheckoutDraftStorageKey } from '../src/lib/quickCheckout/draftStorage.js'
 import { mapPriceBook } from '../src/lib/priceBook.js'
 
 const product = {
@@ -75,14 +79,25 @@ test('draft restore preserves idempotency but rejects malformed cart rows', () =
   const draft = createCheckoutDraft(() => '12345678-1234-4234-8234-123456789abc')
   const restored = restoreCheckoutDraft(JSON.stringify({
     ...draft,
+    completion_pending: true,
     items: [
       { line_id: 'good', product_id: 'p-1', product_name_snapshot: 'Mì', unit_snapshot: 'Gói', quantity: 1, unit_price_vnd: 5_000 },
       { line_id: 'bad', product_id: 'p-2', quantity: -1 },
     ],
   }), () => 'new-draft')
   assert.equal(restored.idempotencyKey, draft.idempotencyKey)
+  assert.equal(restored.completion_pending, true, 'uncertain orders stay locked after a page reload')
   assert.deepEqual(restored.items.map(item => item.line_id), ['good'])
   assert.equal(restoreCheckoutDraft('{broken', () => 'fallback').idempotencyKey, 'fallback')
+})
+
+test('checkout drafts are isolated by authenticated user and preview namespace', () => {
+  const firstUser = getCheckoutDraftStorageKey('11111111-1111-4111-8111-111111111111')
+  const secondUser = getCheckoutDraftStorageKey('99999999-9999-4999-8999-999999999999')
+  assert.ok(firstUser)
+  assert.notEqual(firstUser, secondUser)
+  assert.equal(getCheckoutDraftStorageKey(null), null)
+  assert.equal(getCheckoutDraftStorageKey(null, { preview: true }), 'haikieu.quick-checkout.preview-draft.v1')
 })
 
 test('GTIN checksum, accent-insensitive search, and barcode mapping gate are deterministic', () => {
@@ -110,6 +125,19 @@ test('image candidate ranking only returns suggestions for operator confirmation
   const result = rankCatalogCandidates({ brand: 'Hảo Hảo', product_type: 'Mì', flavor: 'tôm chua cay', size: '75g' }, catalog)
   assert.equal(result.outcome, 'NEEDS_CONFIRMATION')
   assert.equal(result.candidates[0].id, 'p-1')
+  assert.ok(result.candidates[0].score > result.candidates[1].score)
+})
+
+test('image candidate ranking uses packaging as a tie-breaker for matching variants', () => {
+  const catalog = buildCatalogIndex([
+    { ...product, id: 'can', product_name: 'Nước ngọt Coca-Cola nguyên bản lon 330ml', display_name: 'Coca-Cola nguyên bản lon 330ml', unit: 'Lon' },
+    { ...product, id: 'bottle', product_name: 'Nước ngọt Coca-Cola nguyên bản chai 330ml', display_name: 'Coca-Cola nguyên bản chai 330ml', unit: 'Chai' },
+  ])
+  const result = rankCatalogCandidates({
+    brand: 'Coca-Cola', product_type: 'Nước ngọt', flavor: 'nguyên bản',
+    size: '330ml', packaging: 'lon',
+  }, catalog)
+  assert.equal(result.candidates[0].id, 'can')
   assert.ok(result.candidates[0].score > result.candidates[1].score)
 })
 
@@ -162,6 +190,62 @@ test('vision parser bounds strings and never accepts malformed model attributes'
   assert.equal(parsed.visible_text.length, 500)
   assert.throws(() => parseQuickCheckoutVisionResponse('no structured answer'))
   assert.throws(() => parseQuickCheckoutVisionResponse(JSON.stringify({ brand: 9 })))
+})
+
+test('Vision request JSON is read with a byte ceiling before parsing', async () => {
+  const request = new Request('https://example.test/recognize', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ image: 'YWJj', mimeType: 'image/jpeg' }),
+  })
+  assert.deepEqual(await readQuickCheckoutJsonBody(request, 128), {
+    image: 'YWJj', mimeType: 'image/jpeg',
+  })
+  const oversized = new Request('https://example.test/recognize', {
+    method: 'POST', body: 'x'.repeat(129),
+  })
+  await assert.rejects(readQuickCheckoutJsonBody(oversized, 128), /REQUEST_TOO_LARGE/)
+  const malformed = new Request('https://example.test/recognize', { method: 'POST', body: '{broken' })
+  await assert.rejects(readQuickCheckoutJsonBody(malformed, 128), /INVALID_JSON_BODY/)
+})
+
+test('Vision payload validation rejects malformed base64, oversized images and unsupported MIME', () => {
+  assert.deepEqual(validateQuickCheckoutImagePayload('YWJj', 'image/jpeg'), {
+    ok: true, image: 'YWJj', mimeType: 'image/jpeg',
+  })
+  assert.equal(validateQuickCheckoutImagePayload('@@@@', 'image/jpeg').status, 400)
+  assert.equal(validateQuickCheckoutImagePayload('A'.repeat(5_592_412), 'image/jpeg').status, 413)
+  assert.equal(validateQuickCheckoutImagePayload('YWJj', 'image/gif').status, 415)
+})
+
+test('Vision upload rejects unsupported image MIME types before invoking the function', async () => {
+  let invoked = false
+  const client = { functions: { invoke: async () => { invoked = true; return { data: {}, error: null } } } }
+  await assert.rejects(
+    recognizeCheckoutImage(client, new Blob(['gif'], { type: 'image/gif' })),
+    /INVALID_IMAGE_TYPE/,
+  )
+  assert.equal(invoked, false)
+})
+
+test('Vision image read is cancelled before upload when its signal aborts', async () => {
+  const originalReader = globalThis.FileReader
+  let invoked = false
+  globalThis.FileReader = class FakeFileReader {
+    readAsDataURL() {}
+    abort() { this.onabort?.() }
+  }
+  try {
+    const client = { functions: { invoke: async () => { invoked = true; return { data: {}, error: null } } } }
+    const controller = new AbortController()
+    const request = recognizeCheckoutImage(client, new Blob(['jpeg'], { type: 'image/jpeg' }), { signal: controller.signal })
+    controller.abort()
+    await assert.rejects(request, error => error.name === 'AbortError')
+    assert.equal(invoked, false)
+  } finally {
+    if (originalReader === undefined) delete globalThis.FileReader
+    else globalThis.FileReader = originalReader
+  }
 })
 
 test('only explicit rolled-back checkout errors unlock the pending draft', () => {

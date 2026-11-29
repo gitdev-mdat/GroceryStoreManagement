@@ -26,6 +26,66 @@ export const QUICK_CHECKOUT_VISION_SCHEMA = {
   propertyOrdering: ['brand', 'product_type', 'flavor', 'variant', 'size', 'packaging', 'barcode', 'visible_text'],
 }
 
+export const MAX_QUICK_CHECKOUT_IMAGE_BYTES = 4 * 1024 * 1024
+export const MAX_QUICK_CHECKOUT_IMAGE_BASE64_LENGTH = Math.ceil(MAX_QUICK_CHECKOUT_IMAGE_BYTES / 3) * 4
+export const MAX_QUICK_CHECKOUT_REQUEST_BYTES = MAX_QUICK_CHECKOUT_IMAGE_BASE64_LENGTH + 16 * 1024
+
+export async function readQuickCheckoutJsonBody(request, maxBytes = MAX_QUICK_CHECKOUT_REQUEST_BYTES) {
+  const declaredLength = request.headers.get('content-length')
+  if (declaredLength != null && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBytes) {
+    throw new Error('REQUEST_TOO_LARGE')
+  }
+  if (!request.body) throw new Error('INVALID_JSON_BODY')
+
+  const reader = request.body.getReader()
+  const chunks = []
+  let byteLength = 0
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      byteLength += value.byteLength
+      if (byteLength > maxBytes) {
+        await reader.cancel().catch(() => {})
+        throw new Error('REQUEST_TOO_LARGE')
+      }
+      chunks.push(value)
+    }
+  } finally {
+    reader.releaseLock()
+  }
+
+  const bytes = new Uint8Array(byteLength)
+  let offset = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset)
+    offset += chunk.byteLength
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes))
+  } catch {
+    throw new Error('INVALID_JSON_BODY')
+  }
+}
+
+export function validateQuickCheckoutImagePayload(image, mimeType) {
+  if (typeof image !== 'string' || !image) return { ok: false, status: 400, code: 'IMAGE_REQUIRED' }
+  if (image.length > MAX_QUICK_CHECKOUT_IMAGE_BASE64_LENGTH) {
+    return { ok: false, status: 413, code: 'IMAGE_TOO_LARGE' }
+  }
+  const base64Pattern = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/
+  if (!base64Pattern.test(image)) return { ok: false, status: 400, code: 'INVALID_IMAGE_ENCODING' }
+  const imageBytes = image.length / 4 * 3 - (image.endsWith('==') ? 2 : image.endsWith('=') ? 1 : 0)
+  if (imageBytes > MAX_QUICK_CHECKOUT_IMAGE_BYTES) {
+    return { ok: false, status: 413, code: 'IMAGE_TOO_LARGE' }
+  }
+  const normalizedMimeType = typeof mimeType === 'string' ? mimeType.toLowerCase() : ''
+  if (!/^image\/(jpeg|png|webp)$/.test(normalizedMimeType)) {
+    return { ok: false, status: 415, code: 'UNSUPPORTED_IMAGE_TYPE' }
+  }
+  return { ok: true, image, mimeType: normalizedMimeType }
+}
+
 const FIELD_LIMITS = Object.freeze({
   brand: 100,
   product_type: 120,

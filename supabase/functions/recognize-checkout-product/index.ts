@@ -3,6 +3,9 @@ import {
   QUICK_CHECKOUT_VISION_MODEL,
   QUICK_CHECKOUT_VISION_PROMPT,
   QUICK_CHECKOUT_VISION_SCHEMA,
+  MAX_QUICK_CHECKOUT_REQUEST_BYTES,
+  validateQuickCheckoutImagePayload,
+  readQuickCheckoutJsonBody,
 } from '../_shared/quickCheckoutVision.js'
 
 const CORS_HEADERS = {
@@ -11,7 +14,6 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Cache-Control': 'no-store',
 }
-const MAX_BASE64_LENGTH = 6 * 1024 * 1024
 const MAX_REQUESTS_PER_MINUTE = 8
 const requestWindows = new Map<string, { startedAt: number; count: number }>()
 const activeUsers = new Set<string>()
@@ -88,19 +90,33 @@ Deno.serve(async req => {
   if (activeUsers.has(userId)) return json({ error: 'Một yêu cầu nhận diện đang chạy.' }, 429)
   if (!allowRequest(userId)) return json({ error: 'Đã đạt giới hạn nhận diện tạm thời. Thử lại sau một phút.' }, 429)
 
-  let body: { image?: unknown; mimeType?: unknown }
+  const contentType = req.headers.get('content-type') || ''
+  if (!/^application\/json(?:\s*;|$)/i.test(contentType)) {
+    return json({ error: 'Yêu cầu phải gửi dữ liệu JSON.' }, 415)
+  }
+  let body: unknown
   try {
-    body = await req.json()
-  } catch {
+    body = await readQuickCheckoutJsonBody(req, MAX_QUICK_CHECKOUT_REQUEST_BYTES)
+  } catch (error) {
+    if (error instanceof Error && error.message === 'REQUEST_TOO_LARGE') {
+      return json({ error: 'Ảnh vượt quá dung lượng cho phép.' }, 413)
+    }
     return json({ error: 'Dữ liệu ảnh không hợp lệ.' }, 400)
   }
-  const image = typeof body.image === 'string' ? body.image : ''
-  if (!image || image.length > MAX_BASE64_LENGTH || !/^[A-Za-z0-9+/=]+$/.test(image)) {
-    return json({ error: 'Ảnh trống, không hợp lệ hoặc quá lớn.' }, 400)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json({ error: 'Dữ liệu ảnh không hợp lệ.' }, 400)
   }
-  const mimeType = typeof body.mimeType === 'string' && /^image\/(jpeg|png|webp)$/.test(body.mimeType)
-    ? body.mimeType
-    : 'image/jpeg'
+  const payload = body as { image?: unknown; mimeType?: unknown }
+  const imageValidation = validateQuickCheckoutImagePayload(payload.image, payload.mimeType)
+  if (!imageValidation.ok) {
+    const message = imageValidation.code === 'IMAGE_TOO_LARGE'
+      ? 'Ảnh vượt quá dung lượng cho phép.'
+      : imageValidation.code === 'UNSUPPORTED_IMAGE_TYPE'
+        ? 'Định dạng ảnh chưa được hỗ trợ.'
+        : 'Ảnh trống hoặc không hợp lệ.'
+    return json({ error: message }, imageValidation.status)
+  }
+  const { image, mimeType } = imageValidation
   const apiKey = Deno.env.get('GEMINI_API_KEY')
   if (!apiKey) return json({ error: 'Máy chủ chưa cấu hình nhận diện ảnh.' }, 503)
 

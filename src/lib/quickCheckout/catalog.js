@@ -88,11 +88,12 @@ function candidateScore(attributes, product) {
   if (candidateSize && observedSize && candidateSize !== observedSize) return null
 
   const signals = [
-    [attributes.brand, 0.30],
-    [attributes.product_type, 0.24],
+    [attributes.brand, 0.28],
+    [attributes.product_type, 0.22],
     [attributes.flavor, 0.20],
     [attributes.variant, 0.12],
-    [attributes.visible_text, 0.14],
+    [attributes.packaging, 0.08],
+    [attributes.visible_text, 0.10],
   ]
   let totalWeight = 0
   let matchedWeight = 0
