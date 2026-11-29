@@ -10,7 +10,8 @@ You are continuing the **Hai Kieu AI-powered Quick Checkout** implementation in 
 
 - Branch: `codex/quick-checkout-core`
 - Codex technical implementation baseline: `682a8de360dde8ddc304cf98ebac0a1602fcc9bd`
-- Pull request: **URL will be added after Codex opens the PR.** Review the current PR head because it may include later documentation commits.
+- Pull request: https://github.com/gitdev-mdat/GroceryStoreManagement/pull/10 (draft technical PR). Review the current PR head because it includes later documentation commits.
+- Related Claude UX specification/mockup PR: https://github.com/gitdev-mdat/GroceryStoreManagement/pull/9. Do not edit its isolated branch/worktree.
 - Current shared main base: `96fe38048dbd6c9e601bdb2c53d764f093fa809b` (product display names, verified product groups, consolidated price book and minimum-price policy).
 - Do not merge or deploy automatically. Do not apply the production migration. The owner explicitly permits you to edit, replace, refactor or remove any part of the Quick Checkout implementation if your audit justifies it. Do not edit another isolated worktree.
 

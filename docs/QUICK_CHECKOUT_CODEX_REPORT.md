@@ -74,7 +74,7 @@ Không đưa ra tuyên bố accuracy hay latency đầu cuối. Cần ảnh sả
 - Branch: `codex/quick-checkout-core`
 - Base: `origin/main` `96fe38048dbd6c9e601bdb2c53d764f093fa809b`
 - Code baseline commit: `682a8de360dde8ddc304cf98ebac0a1602fcc9bd`
-- Pull request: sẽ điền URL sau khi mở PR để review.
+- Pull request nháp: https://github.com/gitdev-mdat/GroceryStoreManagement/pull/10. PR UX specification/mockup của Claude được giữ riêng tại https://github.com/gitdev-mdat/GroceryStoreManagement/pull/9.
 - Migration: `supabase/migrations/20261129063016_quick_checkout_core.sql`; chưa áp dụng production. Rollback bảo toàn lịch sử tại `supabase/rollback/quick_checkout_core.sql`.
 - Environment: Edge Function cần `GEMINI_API_KEY`; project cần `SUPABASE_URL`/`SUPABASE_ANON_KEY` theo cấu hình hiện có. Không có secret nào được ghi vào mã nguồn.
 - Hướng dẫn local preview: `npm install`, `npm run dev -- --host 0.0.0.0`, mở `/?quick-checkout-preview=1`. Preview chỉ dùng dữ liệu giả và không lưu đơn.

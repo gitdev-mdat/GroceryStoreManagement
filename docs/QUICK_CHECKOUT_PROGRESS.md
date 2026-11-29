@@ -3,6 +3,7 @@
 **Branch:** `codex/quick-checkout-core`
 **Origin base:** `96fe38048dbd6c9e601bdb2c53d764f093fa809b` (`origin/main`, fetched 2026-11-29)
 **Latest implementation baseline:** `682a8de360dde8ddc304cf98ebac0a1602fcc9bd`
+**Review PR:** [#10 — Quick Checkout technical foundation](https://github.com/gitdev-mdat/GroceryStoreManagement/pull/10) (draft); Claude's separate UX PR is [#9](https://github.com/gitdev-mdat/GroceryStoreManagement/pull/9).
 
 ## Milestones
 
