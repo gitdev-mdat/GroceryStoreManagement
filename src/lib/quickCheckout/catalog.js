@@ -148,4 +148,3 @@ export function resolveVerifiedBarcode(barcodeValue, mappings, productsById) {
   }
   return { outcome: 'MATCHED', reason: 'VERIFIED_BARCODE', barcode, mapping, product }
 }
-
