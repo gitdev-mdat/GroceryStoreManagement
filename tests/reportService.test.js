@@ -12,7 +12,7 @@ test('day, month and year bounds are exact, half-open and calendar-safe', () => 
 test('summary skips invalid and negative totals and counts included zero', () => {
   assert.deepEqual(__test__.summarize([{ total_amount: 0 }, { total_amount: '12.5' }, { total_amount: -1 }, { total_amount: null }, { total_amount: 'x' }]), { total: 12.5, count: 2, invalidCount: 3 })
   assert.deepEqual(__test__.summarize([]), { total: 0, count: 0, invalidCount: 0 })
-  assert.equal(formatReportCurrency(-0), '0 ₫')
+  assert.equal(formatReportCurrency(-0), '0 đ')
   assert.equal(formatReportCurrency(NaN), '—')
 })
 
