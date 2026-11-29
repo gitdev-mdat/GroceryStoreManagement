@@ -19,3 +19,8 @@ entrypoint = "./functions/ocr-invoice/index.ts"
 enabled = true
 verify_jwt = true
 entrypoint = "./functions/recognize-checkout-product/index.ts"
+
+[functions.ocr-bank-statement-page]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/ocr-bank-statement-page/index.ts"

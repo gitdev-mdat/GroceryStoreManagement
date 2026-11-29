@@ -511,7 +511,7 @@ function validateRecord(raw) {
     voucherNumber,
     documentDateDisplay: docDateDisplay,
     description,
-    taxRate: taxRate || '1',
+    taxRate,
     amount,
     groupCode: groupCode || 'unknown',
     groupName: GROUP_NAMES[groupCode] || groupCode || 'Không xác định',

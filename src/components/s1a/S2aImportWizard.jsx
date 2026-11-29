@@ -38,10 +38,11 @@ const PLAN_TONE = {
   review: 'border-amber-200 bg-amber-50 text-amber-700',
   zero: 'border-slate-200 bg-slate-50 text-slate-500',
   not_thousands: 'border-amber-200 bg-amber-50 text-amber-700',
+  protected: 'border-indigo-200 bg-indigo-50 text-indigo-700',
 }
 
 function ImportPlanView({ plan }) {
-  const order = ['insert', 'conflict', 'same', 'closed', 'review', 'not_thousands', 'zero']
+  const order = ['insert', 'conflict', 'same', 'protected', 'closed', 'review', 'not_thousands', 'zero']
   return (
     <>
       <div className="mb-3 flex flex-wrap gap-1.5">
