@@ -29,6 +29,29 @@ No video frame is uploaded continuously. A newer photo or closing the
 scanner aborts the older request; its answer is ignored. The camera stops on
 close, unmount and when the tab is hidden.
 
+## Scanner states and motion
+
+`src/lib/visualLookup/scanState.js` maps the real request phase to the frame
+state; `productPhotoScanner.css` holds the motion (lazy scanner chunk only).
+
+| State | Frame | Feedback |
+| --- | --- | --- |
+| ready | white frame, corner brackets, no motion | "Đưa sản phẩm vào khung hình" |
+| capturing | photo freezes in the preview | 220 ms white shutter flash (camera only) |
+| processing | blue corners, static soft glow, one scan line sweeping top to bottom (1.8 s cycle) | "Đang nhận diện…" + **Hủy**; shutter and gallery disabled |
+| success (every package `MATCH`) | green frame that fades out by itself (0.9 s) | green check on the photo thumbnail, one 30 ms vibration where `navigator.vibrate` exists (not iOS) |
+| needs_confirmation (`CHOOSE`) | frame removed at once | amber hint, candidate list unchanged |
+| not_found | frame removed at once | "Chưa tìm thấy sản phẩm phù hợp" |
+| failed | frame removed at once | error text, **Chụp lại** / **Thử lại** (re-sends the same photo) |
+| cancelled (Hủy, close, Esc) | animation element unmounted | request aborted, late answers ignored, camera released on close |
+
+The sweep element exists only while a request runs, so a result is shown the
+moment it arrives (no waiting for a cycle). Only `transform`/`opacity` animate,
+no JS timers or per-frame React state. `prefers-reduced-motion: reduce` keeps
+the blue frame and a static tint but removes the sweep, flash, fade and sheet
+slide. Dev preview: `window.__previewDelayMs`, `window.__previewRecognition`,
+`window.__previewErrorStatus = 504` (failure), `window.__previewCalls`.
+
 ## Matching rules (matcher.js)
 
 1. **Family** is read from the first type words of a name ("Nước tương … tỏi ớt"
