@@ -115,6 +115,9 @@ export function mapPriceBook(products = [], histories = [], { status = 'ACTIVE',
       // The card is named after its group's first record (the one the name
       // editor writes to), so the edit guard always matches the stored value.
       display_name: product.display_name ?? null,
+      fallback_display_name: String(product.display_name ?? '').trim()
+        ? null
+        : members.map(member => String(member.display_name ?? '').trim()).find(Boolean) || null,
       unit: product.unit ?? '',
       status: product.status,
       group_key: product.group_key ?? null,

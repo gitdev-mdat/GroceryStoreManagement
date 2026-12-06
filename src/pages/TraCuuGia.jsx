@@ -5,11 +5,13 @@ import { formatVndExact } from '../components/FormatNumber'
 import { formatDateDisplay } from '../components/FormatDate'
 import { useToast } from '../components/Toast'
 import { queryPriceBook, filterPriceBook, formatStoredVnd, matchesOnlyHiddenName } from '../lib/priceBook'
+import { needsNameReview } from '../lib/productNameQuality'
+import { isNonProductCatalogEntry } from '../lib/nonProductCatalogEntries'
 import { buildPriceHistory, queryPriceHistory } from '../lib/priceHistory'
 import { fetchQuery, getQueryState, removeQueries } from '../lib/queryCache'
 import { canonicalNameKey, normalizeCanonicalName, normalizeProductCode, normalizeUnitDisplay, normalizeUnitKey } from '../lib/productResolver'
 import { filterByExactProductIdentity } from '../lib/productIdentityGuard'
-import { buildDisplayNameEdit, compareProductsByDisplayName, findAmbiguousDisplayIds, getProductDisplayName, hasCustomDisplayName, isDisplayNameEditUnchanged } from '../lib/productPresentation'
+import { buildDisplayNameEdit, compareProductsByDisplayName, isMissingDisplayNameColumnError, findAmbiguousDisplayIds, getProductDisplayName, hasCustomDisplayName, isDisplayNameEditUnchanged } from '../lib/productPresentation'
 import { createSupabaseProductVisibilityRepository, PRODUCT_STATUS, setProductVisibility } from '../lib/productVisibility'
 import { invoiceDetailHref } from '../lib/vatSources'
 import { buildVisualIndex } from '../lib/visualLookup/matcher'
@@ -397,7 +399,7 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
   const searchInputRef = useRef(null)
   const historyRequestRef = useRef(0)
   const loadRequestRef = useRef(0)
-  const filterStateRef = useRef({ query, visibilityFilter })
+  const filterStateRef = useRef({ query, visibilityFilter, nameReviewOnly: false })
 
   const { showToast, ToastContainer } = useToast()
 
@@ -488,15 +490,25 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
     return () => { cancelled = true }
   }, [])
 
-  const filtered = useMemo(() => filterPriceBook(products, query), [products, query])
+  // "Tên cần kiểm tra": cards whose visible name still reads like a supplier
+  // code (deterministic detector; accounting rows excluded). Computed once per
+  // loaded list, not per keystroke.
+  const [nameReviewOnly, setNameReviewOnly] = useState(false)
+  const nameReviewIds = useMemo(() => new Set(products
+    .filter(item => !isNonProductCatalogEntry(item) && needsNameReview(getProductDisplayName(item)))
+    .map(item => item.id)), [products])
+  const filtered = useMemo(() => {
+    const matches = filterPriceBook(products, query)
+    return nameReviewOnly ? matches.filter(item => nameReviewIds.has(item.id)) : matches
+  }, [products, query, nameReviewOnly, nameReviewIds])
   const ambiguousIds = useMemo(() => findAmbiguousDisplayIds(products), [products])
   const showOriginalFor = item => ambiguousIds.has(item.id) || matchesOnlyHiddenName(item, query)
 
   useEffect(() => {
     const previous = filterStateRef.current
-    if (previous.query !== query || previous.visibilityFilter !== visibilityFilter) setPage(1)
-    filterStateRef.current = { query, visibilityFilter }
-  }, [query, visibilityFilter])
+    if (previous.query !== query || previous.visibilityFilter !== visibilityFilter || previous.nameReviewOnly !== nameReviewOnly) setPage(1)
+    filterStateRef.current = { query, visibilityFilter, nameReviewOnly }
+  }, [query, visibilityFilter, nameReviewOnly])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
   const safePage = Math.min(page, totalPages)
@@ -650,24 +662,34 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
       setEditingProduct(null)
       return
     }
-    const payload = buildDisplayNameEdit(editingProduct.display_name, original)
+    // A name typed (or reset to the original) here is the operator's decision:
+    // marked MANUAL so invoice imports never overwrite it. Before the
+    // 20261206 migration the column does not exist; the edit then saves the
+    // name alone, as before.
+    const basePayload = buildDisplayNameEdit(editingProduct.display_name, original)
     setSaving(true)
     try {
-      let update = filterByExactProductIdentity(
-        supabase.from('products').update(payload),
-        {
-          id: editingProduct.id,
-          product_code: editingProduct.original_product_code,
-          product_name: editingProduct.original_product_name,
-          unit: editingProduct.original_unit,
-          status: editingProduct.original_status,
-          group_key: editingProduct.original_group_key,
-        },
-      )
-      update = editingProduct.original_display_name == null
-        ? update.is('display_name', null)
-        : update.eq('display_name', editingProduct.original_display_name)
-      const { data, error: productError } = await update.select('id, display_name').maybeSingle()
+      const runUpdate = payload => {
+        let update = filterByExactProductIdentity(
+          supabase.from('products').update(payload),
+          {
+            id: editingProduct.id,
+            product_code: editingProduct.original_product_code,
+            product_name: editingProduct.original_product_name,
+            unit: editingProduct.original_unit,
+            status: editingProduct.original_status,
+            group_key: editingProduct.original_group_key,
+          },
+        )
+        update = editingProduct.original_display_name == null
+          ? update.is('display_name', null)
+          : update.eq('display_name', editingProduct.original_display_name)
+        return update.select('id, display_name').maybeSingle()
+      }
+      let { data, error: productError } = await runUpdate({ ...basePayload, display_name_source: 'MANUAL' })
+      if (productError && isMissingDisplayNameColumnError(productError)) {
+        ;({ data, error: productError } = await runUpdate(basePayload))
+      }
       if (productError) throw productError
       if (!data) {
         showToast('Tên hiển thị đã thay đổi ở phiên khác. Hãy tải lại danh mục rồi thử lại.', 'error')
@@ -803,6 +825,21 @@ export default function TraCuuGia({ loadPriceBook = loadLivePriceBook, loadPrice
             <span className={loading ? 'animate-spin' : ''}><IconRefresh /></span>
           </button>
         </div>
+
+        {visibilityFilter === PRODUCT_STATUS.ACTIVE && (nameReviewIds.size > 0 || nameReviewOnly) && (
+          <div className="-mt-1 mb-3 flex sm:mb-4">
+            <button
+              type="button"
+              aria-pressed={nameReviewOnly}
+              onClick={() => setNameReviewOnly(value => !value)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition ${nameReviewOnly ? 'border-amber-300 bg-amber-50 text-amber-800' : 'border-slate-200 bg-white text-slate-500 hover:text-slate-700'}`}
+            >
+              Tên cần kiểm tra
+              <span className="tabular-nums">{nameReviewIds.size}</span>
+              {nameReviewOnly && <IconX />}
+            </button>
+          </div>
+        )}
 
         {/* ══ DESKTOP TABLE ══ */}
         <div className={`${forceMobile ? 'hidden' : 'hidden md:block'} rounded-xl border border-slate-200 overflow-hidden`}>

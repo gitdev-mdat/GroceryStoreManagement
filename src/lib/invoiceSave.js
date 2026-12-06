@@ -6,6 +6,8 @@
 
 import { PRODUCT_RESOLUTION, canonicalNameKey, normalizeProductCode, normalizeUnitKey, preflightProductItems } from './productResolver.js'
 import { removeQueries } from './queryCache.js'
+import { NAME_PLAN, planDisplayName } from './displayNameLifecycle.js'
+import { isMissingDisplayNameColumnError } from './productPresentation.js'
 
 export const PAGE_SIZE = 1000
 
@@ -70,6 +72,8 @@ export function buildInvoiceLines(items = [], products = [], { groupKey, suggest
   const ambiguous = rows.filter(row => row.resolution.status === PRODUCT_RESOLUTION.AMBIGUOUS)
   if (ambiguous.length) return { ambiguous, lines: [] }
 
+  const productsById = new Map(products.filter(product => product?.id).map(product => [product.id, product]))
+  const namedProducts = new Set()
   const lines = rows.map(({ item, resolution }) => {
     const price = Number(item.unit_price_after_vat ?? item.don_gia_sau_vat) || 0
     const rawType = String(item.row_type || item.rowType || '').trim().toUpperCase()
@@ -80,25 +84,51 @@ export function buildInvoiceLines(items = [], products = [], { groupKey, suggest
       row_type: rowType,
       suggested_retail_price: suggestedPriceFor ? suggestedPriceFor(item) : null,
     }
+    // Display names are decided after identity and never change it. A name
+    // failure (no candidate, invalid candidate) leaves the line unchanged.
+    const naming = planDisplayName(item, resolution, productsById.get(resolution.product?.id) || null)
     if (resolution.status === PRODUCT_RESOLUTION.MATCHED) {
-      return { ...base, product_id: resolution.product.id }
+      const line = { ...base, product_id: resolution.product.id }
+      if (naming.plan === NAME_PLAN.FILL_MISSING && !namedProducts.has(line.product_id)) {
+        namedProducts.add(line.product_id)
+        line.display_name = naming.name
+        line.display_name_source = naming.source
+      }
+      return line
     }
     const proposed = resolution.proposedProduct
+    const newProduct = { ...proposed, group_key: groupKey || 'Hàng hóa tổng hợp' }
+    if (naming.plan === NAME_PLAN.NEW_WITH_NAME) {
+      newProduct.display_name = naming.name
+      newProduct.display_name_source = naming.source
+    }
     return {
       ...base,
       new_product_key: newProductKey(proposed),
-      new_product: { ...proposed, group_key: groupKey || 'Hàng hóa tổng hợp' },
+      new_product: newProduct,
     }
   })
   return { ambiguous: [], lines }
 }
 
+const ACTIVE_PRODUCT_FIELDS = 'id, product_code, product_name, unit, status, group_key'
+
+// Display-name columns are read when the database has them (before the
+// migrations the import keeps working on canonical names alone).
 export async function listActiveProducts(client) {
-  return fetchAllRows(() => client
+  const read = fields => fetchAllRows(() => client
     .from('products')
-    .select('id, product_code, product_name, unit, status, group_key')
+    .select(fields)
     .eq('status', 'ACTIVE')
     .order('id'))
+  for (const fields of [`${ACTIVE_PRODUCT_FIELDS}, display_name, display_name_source`, `${ACTIVE_PRODUCT_FIELDS}, display_name`]) {
+    try {
+      return await read(fields)
+    } catch (error) {
+      if (!isMissingDisplayNameColumnError(error)) throw error
+    }
+  }
+  return read(ACTIVE_PRODUCT_FIELDS)
 }
 
 export async function findDuplicateInvoice(client, invoiceNumber, totalAmount) {
@@ -117,6 +147,8 @@ export async function findDuplicateInvoice(client, invoiceNumber, totalAmount) {
 // Invoices feed the price list, the report and the invoice history: after a
 // confirmed write those cached screens are re-read (only the ones affected).
 function afterInvoiceWrite() {
+  // price-book also feeds the photo lookup index (built from the same list),
+  // so new or renamed products appear in both searches.
   removeQueries(key => key.startsWith('price-book:') || key.startsWith('report:') || key.startsWith('invoices:'))
 }
 

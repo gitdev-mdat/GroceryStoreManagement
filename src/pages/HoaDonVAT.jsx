@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback } from 'react'
+import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { VAT_IMAGE_MAX_SIZE } from '../data/constants'
@@ -23,6 +23,9 @@ import {
 import { INVOICE_OCR_PROMPT, INVOICE_OCR_SCHEMA } from '../../supabase/functions/_shared/invoiceOcrPrompt.js'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ProductResolutionDialog from '../components/ProductResolutionDialog'
+import DisplayNameField from '../components/invoice/DisplayNameField'
+import { preflightProductItems } from '../lib/productResolver'
+import { planDisplayName } from '../lib/displayNameLifecycle'
 
 // OCR runs through the `ocr-invoice` Edge Function so the Gemini key is never
 // shipped to the browser. DIRECT mode exists only for the transition period:
@@ -315,34 +318,35 @@ function normalizeInvoiceDate(rawDate) {
 }
 
 // Cập nhật một trường bất kỳ của dòng sản phẩm trong editableItems
-// Khi sửa giá nhập → tự động recalculate giá bán tức thì
-function handleProductFieldChange(index, field, rawValue) {
-  setEditableItems((prev) => {
-    const updated = [...prev]
-    const item = { ...updated[index] }
-
-    if (field === 'ten_hang') {
-      item.ten_hang = normalizeCanonicalName(rawValue)
-      item.item_name = normalizeCanonicalName(rawValue)
-    } else if (field === 'don_vi_tinh') {
-      item.don_vi_tinh = rawValue
-      item.unit = rawValue
-    } else if (field === 'don_gia_sau_vat') {
-      // Parse giá: chuỗi "3.900" hoặc "3900" → number
-      const numeric = parseVietnamesePrice(rawValue)
-      item.don_gia_sau_vat = numeric
-      item.unit_price_after_vat = numeric
-      // Tự động recalculate giá bán tức thì bằng calculateSmartRetailPrice
-      item._suggested_retail = calculateSmartRetailPrice(item)
-    } else if (field === 'so_luong') {
-      const qty = Number(rawValue) || 0
-      item.so_luong = qty
-      item.quantity = qty
-    }
-
-    updated[index] = item
-    return updated
-  })
+// Khi sửa giá nhập → tự động recalculate giá bán tức thì.
+// Pure: returns the updated line (the component applies it with setEditableItems).
+// Previously this called setEditableItems from module scope, which threw a
+// ReferenceError on the first keystroke in the review table.
+function applyProductFieldChange(source, field, rawValue) {
+  const item = { ...source }
+  if (field === 'ten_hang') {
+    item.ten_hang = normalizeCanonicalName(rawValue)
+    item.item_name = normalizeCanonicalName(rawValue)
+  } else if (field === 'display_name') {
+    // Friendly name only; the original invoice description is untouched.
+    item._display_name = rawValue
+    item._display_name_edited = true
+  } else if (field === 'don_vi_tinh') {
+    item.don_vi_tinh = rawValue
+    item.unit = rawValue
+  } else if (field === 'don_gia_sau_vat') {
+    // Parse giá: chuỗi "3.900" hoặc "3900" → number
+    const numeric = parseVietnamesePrice(rawValue)
+    item.don_gia_sau_vat = numeric
+    item.unit_price_after_vat = numeric
+    // Tự động recalculate giá bán tức thì bằng calculateSmartRetailPrice
+    item._suggested_retail = calculateSmartRetailPrice(item)
+  } else if (field === 'so_luong') {
+    const qty = Number(rawValue) || 0
+    item.so_luong = qty
+    item.quantity = qty
+  }
+  return item
 }
 
 function sanitizeOcrData(rawData) {
@@ -599,6 +603,13 @@ export default function HoaDonVAT() {
   const [duplicateInvoice, setDuplicateInvoice] = useState(null)
   const [isCheckingDuplicate, setIsCheckingDuplicate] = useState(false)
   const [resolutionIssues, setResolutionIssues] = useState([])
+  // Catalog snapshot used only to show, per line, whether a display name will
+  // be kept, filled or created. Loaded once per scanned invoice (1 request).
+  const [reviewCatalog, setReviewCatalog] = useState(null)
+
+  const handleProductFieldChange = (index, field, rawValue) => {
+    setEditableItems(prev => prev.map((item, i) => (i === index ? applyProductFieldChange(item, field, rawValue) : item)))
+  }
 
   // Image viewer state
   const [viewerImage, setViewerImage] = useState(null)
@@ -625,6 +636,7 @@ export default function HoaDonVAT() {
     setEditableItems([])
     setDuplicateInvoice(null)
     setResolutionIssues([])
+    setReviewCatalog(null)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -732,6 +744,9 @@ export default function HoaDonVAT() {
 
     setOcrItems(normalizedItems || [])
     setEditableItems(normalizedItems || [])
+    if ((normalizedItems || []).length && isSupabaseConfigured) {
+      listActiveProducts(supabase).then(setReviewCatalog, () => setReviewCatalog(null))
+    }
   }
 
   const handleInvoiceUpload = async (file) => {
@@ -1039,6 +1054,17 @@ export default function HoaDonVAT() {
     }
   }
 
+  // Per-line display-name plan (keep / fill / new / needs review) for the
+  // review table. Same rules as the save path (buildInvoiceLines).
+  const namingPlans = useMemo(() => {
+    if (!reviewCatalog) return editableItems.map(() => null)
+    const byId = new Map(reviewCatalog.map(product => [product.id, product]))
+    return preflightProductItems(editableItems, reviewCatalog).map(({ item, resolution }) => ({
+      ...planDisplayName(item, resolution, byId.get(resolution.product?.id) || null),
+      existingName: byId.get(resolution.product?.id)?.display_name || null,
+    }))
+  }, [editableItems, reviewCatalog])
+
   // Single save path for both the normal save and "save anyway" after a
   // duplicate warning. Returns 'SAVED', 'DUPLICATE' or 'NEEDS_PRODUCT_CHOICE'.
   // Nothing is written unless the final save_invoice call succeeds.
@@ -1103,7 +1129,7 @@ export default function HoaDonVAT() {
       return 'DUPLICATE'
     }
     resetForm()
-    setOcrMessage(`Đã lưu hóa đơn với ${result.line_count} dòng hàng${result.products_created ? ` (${result.products_created} sản phẩm mới)` : ''}.`)
+    setOcrMessage(`Đã lưu hóa đơn với ${result.line_count} dòng hàng${result.products_created ? ` (${result.products_created} sản phẩm mới)` : ''}${result.display_names_set ? `, đặt ${result.display_names_set} tên dễ hiểu` : ''}.`)
     return 'SAVED'
   }
 
@@ -1627,6 +1653,7 @@ export default function HoaDonVAT() {
                       className="flex-1 text-sm font-semibold text-slate-800 bg-transparent border-0 outline-none focus:ring-1 focus:ring-[#1e3a5f]/30 rounded px-1 -ml-1 min-w-0"
                     />
                   </div>
+                  <DisplayNameField item={item} naming={namingPlans[idx]} onChange={(value) => handleProductFieldChange(idx, 'display_name', value)} />
                   {/* Row 2: 3-col micro-grid — ĐVT / Giá nhập / Giá bán */}
                   <div className="grid grid-cols-3 gap-2 border-t border-slate-100 pt-2.5">
                     {/* ĐVT */}
@@ -1701,6 +1728,7 @@ export default function HoaDonVAT() {
                           onChange={(e) => handleProductFieldChange(idx, 'ten_hang', e.target.value)}
                           className="w-full bg-transparent border-0 focus:ring-1 focus:ring-[#1e3a5f]/30 p-1 rounded text-sm text-slate-800 outline-none"
                         />
+                        <DisplayNameField item={item} naming={namingPlans[idx]} onChange={(value) => handleProductFieldChange(idx, 'display_name', value)} />
                       </td>
                       <td className="px-3 py-2 text-center">
                         <input

@@ -34,6 +34,15 @@ PRODUCT_NAME_RULE:
 - Do not rewrite product descriptions.
 - OCR extraction only.
 
+DISPLAY NAME CANDIDATE RULE (separate field, never changes item_name):
+- For each product row also return display_name_candidate: a short natural Vietnamese name a grocery shop worker understands, and name_status.
+- Build it from what is printed on the row plus well-known product knowledge only: product type (Bánh, Kẹo, Sữa, Nước ngọt...), brand, flavor/variant translated to Vietnamese (MELON → vị dưa lưới), size/weight/volume, and pieces per retail pack (12P → 12 cái).
+- Example: item_name "Bánh CSTS Melon 23.5g_12P_5Y26" → display_name_candidate "Bánh Custas Orion vị dưa lưới 23,5g x 12 cái", name_status "SUPPORTED".
+- Drop supplier batch/date/campaign codes (5Y26, 3Y21, _tt, ATM) and carton counts (x16, 14hộp/) but keep promotional bundle details (tặng ..., +20ml).
+- Keep meaningful brand/variant tokens (AFC, G7, TH, 7Days, 2IN1, NB1).
+- Every number in display_name_candidate must appear on the row. Never invent sizes, flavors, brands or counts.
+- name_status = 'SUPPORTED' only when you are confident what the physical product is. Otherwise set name_status = 'UNCERTAIN' and display_name_candidate = null.
+
 PRODUCT EXTRACTION RULES:
 - Preserve original unit of measure exactly (Thùng, Lốc, Két, Chai, Bao, Hộp, Lon, Gói, Cái...)
 - Extract product_code only when a distinct product code/SKU is visibly printed for that row. Otherwise return null.
@@ -81,6 +90,8 @@ export const INVOICE_OCR_SCHEMA = {
           unit_price_before_vat: { type: 'NUMBER' },
           row_type: { type: 'STRING' },
           product_code: { type: 'STRING', nullable: true },
+          display_name_candidate: { type: 'STRING', nullable: true },
+          name_status: { type: 'STRING', enum: ['SUPPORTED', 'UNCERTAIN'], nullable: true },
         },
       },
     },
