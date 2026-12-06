@@ -1,4 +1,5 @@
 import { isSellableCatalogProduct } from '../nonProductCatalogEntries.js'
+import { getProductDisplayName } from '../productPresentation.js'
 
 // Visual price lookup: match what the photo shows (brand, product family,
 // size, flavour, package, promotion) against the price book the Tra cứu giá
@@ -204,7 +205,7 @@ export function buildVisualIndex(priceBook = []) {
   for (const product of priceBook) {
     if (!isSellableCatalogProduct(product)) continue
     if (product.status && product.status !== 'ACTIVE') continue
-    const display = String(product.display_name || product.product_name || '')
+    const display = getProductDisplayName(product)
     const members = Array.isArray(product.members) && product.members.length ? product.members : [product]
     const names = [display, product.product_name, ...members.flatMap(member => [member.display_name, member.product_name])].filter(Boolean)
     const allText = names.join(' ')

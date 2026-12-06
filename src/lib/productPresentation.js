@@ -1,6 +1,9 @@
+// A grouped price-book card may carry fallback_display_name: the friendly name
+// of another record of the same verified group, used only while the card's own
+// record has none (the editor still writes to the card's own record).
 export function getProductDisplayName(product) {
   const displayName = String(product?.display_name ?? '').trim()
-  return displayName || String(product?.product_name ?? '').trim()
+  return displayName || String(product?.fallback_display_name ?? '').trim() || String(product?.product_name ?? '').trim()
 }
 
 export function normalizeProductDisplayName(value) {

@@ -1,0 +1,860 @@
+[
+  {
+    "product_id": "a316c61f-0f91-4c71-acd9-699ba4043293",
+    "original_product_name": "AFC lúa mì 215.6GRX16",
+    "current_display_name": "AFC lúa mì 215.6grx16",
+    "unit": "Hộp",
+    "quality_score": 3,
+    "quality_signals": [
+      "PACK_NOTATION(215.6grx16)"
+    ],
+    "proposed_display_name": "Bánh cracker AFC lúa mì 215,6g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "AFC là bánh cracker của Mondelez Kinh Đô (nguồn đã dùng trong đợt trước); cùng quy cách với cf5c7314 \"Bánh cracker AFC vị rau 215,6g\". \"x16\" là số hộp/thùng.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "5b3fdb9c-429d-4b60-ac93-3c9446f9354d",
+    "original_product_name": "Bánh ănsáng cest5p-gà_3y22",
+    "current_display_name": "Bánh ăn sáng C’est Bon vị gà 5P",
+    "unit": "Bịch",
+    "quality_score": 2,
+    "quality_signals": [
+      "PIECE_CODE(5p)"
+    ],
+    "proposed_display_name": "Bánh ăn sáng C’est Bon sợi thịt gà 5 cái",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Tên hiện tại \"…vị gà 5P\" không thống nhất với 7144f6d4 cùng dòng \"cest5p-gà\"; \"5P\" đổi thành \"5 cái\".",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "6d53f089-1847-46d9-86fe-1de3f5d0cf3c",
+    "original_product_name": "Bánh cest5p-gà wcup_3y26",
+    "current_display_name": null,
+    "unit": "Bịch",
+    "quality_score": 10,
+    "quality_signals": [
+      "UNDERSCORE(wcup_3y26)",
+      "SUPPLIER_DATE_CODE(3y26)",
+      "ALNUM_CODE(cest5p-gà)",
+      "ALNUM_CODE(wcup3y26)"
+    ],
+    "proposed_display_name": "Bánh ăn sáng C’est Bon sợi thịt gà 5 cái",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng dòng \"cest5p-gà\" với 7144f6d4 (đã có tên \"Bánh ăn sáng C’est Bon sợi thịt gà 5 cái\", nguồn Orion). \"wcup\" và \"3y26\" là mã đợt/bao bì của nhà cung cấp, không phải biến thể vị.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "d6505bac-ff5a-4e90-82bc-d5f8d708ef01",
+    "original_product_name": "Bánh cest5p-pm_wcup_3y26",
+    "current_display_name": null,
+    "unit": "Bịch",
+    "quality_score": 8,
+    "quality_signals": [
+      "UNDERSCORE(cest5p-pm_wcup_3y26)",
+      "SUPPLIER_DATE_CODE(3y26)",
+      "ALNUM_CODE(cest5p-pmwcup3y26)"
+    ],
+    "proposed_display_name": "Bánh ăn sáng C’est Bon vị phô mai 5 cái",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng dòng \"cest5p_pm\" với f1faabbf (tên đã xác minh qua Orion và Emart: C’est Bon vị kem phô mai, 5 cái).",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "80eb92da-f90a-405b-b19c-fb69a8084bdb",
+    "original_product_name": "Bánh CSTS MELON 23.5g_12p_5y26",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 12,
+    "quality_signals": [
+      "UNDERSCORE(23.5g_12p_5y26)",
+      "SUPPLIER_DATE_CODE(5y26)",
+      "UNKNOWN_ABBREVIATION(CSTS)",
+      "UNTRANSLATED_VARIANT(MELON)",
+      "ALNUM_CODE(235g12p5y26)"
+    ],
+    "proposed_display_name": "Bánh Custas Orion vị dưa lưới 23,5g x 12 cái",
+    "method": "research",
+    "review_status": "READY",
+    "evidence": "Hóa đơn 19848 (11/07/2026, Thủy Khương) ghi \"Bánh CSTS Melon 23.5g_12P_5Y26\". orion.vn: \"Bánh Bông Lan Custas Vị Dưa Lưới\", hộp 12P, 282g; LOTTE Mart: \"Bánh Orion Custas Vị Dưa Lưới 282G\" (mã 8936029427400). 23,5g x 12 = 282g. Giá nhập trước thuế 47.035 ₫ = đúng giá hộp \"Bánh CUSTAS 12P\" cùng hóa đơn. Không giải nghĩa 5Y26.",
+    "sources": [
+      "https://orion.vn/san-pham/san-pham/banh-bong-lan-custas-vi-dua-luoi/",
+      "https://www.lottemart.vn/vi-nsg/product/banh-custas-melon-12p-282g-8936029427400-p242580"
+    ],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "d061b451-14a8-467e-a80c-6141036d734c",
+    "original_product_name": "Bánh CUSTAS 12P (9y16)",
+    "current_display_name": "Bánh custas 12p (9y16)",
+    "unit": "Hộp",
+    "quality_score": 7,
+    "quality_signals": [
+      "SUPPLIER_DATE_CODE(9y16)",
+      "PIECE_CODE(12p)",
+      "ALNUM_CODE(9y16)"
+    ],
+    "proposed_display_name": "Bánh bông lan Custas 12 cái",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Hóa đơn 16634 ghi \"Bánh Custas 12P (9Y16)\". Cùng tên với bản ghi 69c56e52 \"Bánh CUSTAS 12P\" (đã có tên \"Bánh bông lan Custas 12 cái\"). 9Y16 là mã nhà cung cấp, bỏ khỏi tên hiển thị. Không gộp hai bản ghi.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "e090d52c-1dcd-405c-943c-bdec3fec353f",
+    "original_product_name": "BG ABA XANH 380G",
+    "current_display_name": "Bg ABA xanh 380g",
+    "unit": "Gói",
+    "quality_score": 3,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Bg)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Bột giặt ABA xanh 380g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "\"BG\" = bột giặt, cùng dòng với \"Bột giặt ABA xanh 770g/1.15kg/2.9kg/5.7kg\" trong danh mục.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "8e2c07bf-7d6b-45e3-83a7-8d015fb656f0",
+    "original_product_name": "COSY BANH QUY MARIE 272GX16 HOP",
+    "current_display_name": "Cosy banh quy marie 272gx16 hop",
+    "unit": "HỘP",
+    "quality_score": 5,
+    "quality_signals": [
+      "PACK_NOTATION(272gx16)",
+      "MISSING_DIACRITICS(2 từ không dấu)"
+    ],
+    "proposed_display_name": "Bánh quy Marie Cosy 272g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng dòng với 140b9b4c \"Bánh quy Marie Cosy 408g\"; \"x16 hộp\" là số hộp/thùng.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "679b18e8-b23f-487c-bf66-f02b2d95592d",
+    "original_product_name": "COSY MARIE BANH QUY 336GRX10H",
+    "current_display_name": "Cosy marie banh quy 336grx10h",
+    "unit": "HỘP",
+    "quality_score": 7,
+    "quality_signals": [
+      "PACK_NOTATION(336grx10h)",
+      "ALNUM_CODE(336grx10h)",
+      "MISSING_DIACRITICS(1 từ không dấu)"
+    ],
+    "proposed_display_name": "Bánh quy Marie Cosy 336g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng dòng với 6aa3b7f5 \"Bánh quy Marie Cosy 480g\"; \"x10h\" là số hộp/thùng.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "865cb79e-47a2-4caf-8220-c54f67d3c703",
+    "original_product_name": "Đồ uống COKE LESS SUGAR 1.5L 6 PET SF",
+    "current_display_name": "Đồ uống coke less sugar 1.5l 6 PET sf",
+    "unit": "Két",
+    "quality_score": 5,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(less)",
+      "UNKNOWN_ABBREVIATION(sugar)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Nước ngọt Coca-Cola ít đường chai 1,5L x 6",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "\"COKE LESS SUGAR\" = Coca-Cola Less Sugar (ít đường); cách đặt tên theo các bản ghi Coca-Cola khác. \"6 PET\" = 6 chai/két.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "65f15970-87c1-40f1-8a78-b3e55fb798db",
+    "original_product_name": "JUMBO VAPE K5 10KHOANH",
+    "current_display_name": "Jumbo vape k5 10khoanh",
+    "unit": "Hộp",
+    "quality_score": 5,
+    "quality_signals": [
+      "ALNUM_CODE(k5)",
+      "ALNUM_CODE(10khoanh)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Nhang muỗi Jumbo Vape K5 hộp 10 khoanh",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Vape là nhãn hương/nhang muỗi dạng khoanh; tên gốc ghi \"10KHOANH\".",
+    "sources": [],
+    "proposed_quality": "MINOR"
+  },
+  {
+    "product_id": "3e9b06a4-603f-45da-acff-49d1f9d1464b",
+    "original_product_name": "Kđèo CC SOUR BELT 14 hộp X60 THANH X8.4G",
+    "current_display_name": "Kđèo cc sour belt 14 hộp x60 thanh x8.4g",
+    "unit": "Hộp",
+    "quality_score": 5,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Kđèo)",
+      "UNKNOWN_ABBREVIATION(cc)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Kẹo dẻo Chupa Chups Sour Belt hộp 60 thanh x 8,4g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "\"Kđèo CC SOUR BELT\" cùng cách viết với eaf69b8d \"CC k.đèo SOUR BELT\" (tên \"Kẹo dẻo Chupa Chups Sour Belt\"). Quy cách 60 thanh x 8,4g có trong tên gốc; bỏ \"14 hộp\" (số hộp/thùng).",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "edcd9575-e6ca-4007-8e77-a14a11917541",
+    "original_product_name": "Kẹo Dynamite BigBang 1kgx8",
+    "current_display_name": "Kẹo Dynamite bigbang 1kgx8",
+    "unit": "Thùng",
+    "quality_score": 3,
+    "quality_signals": [
+      "PACK_NOTATION(1kgx8)"
+    ],
+    "proposed_display_name": "Kẹo Dynamite BigBang túi 1kg (thùng 8 túi)",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Đơn vị bán là Thùng; \"1kgx8\" = 8 túi 1kg.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "455d7f22-ef69-4e52-a81b-10770b8cfaa0",
+    "original_product_name": "KINH DO BANH QUY DUA 405GRX10 TUI",
+    "current_display_name": "Kinh Đô banh quy dua 405grx10 tui",
+    "unit": "Túi",
+    "quality_score": 5,
+    "quality_signals": [
+      "PACK_NOTATION(405grx10)",
+      "MISSING_DIACRITICS(3 từ không dấu)"
+    ],
+    "proposed_display_name": "Bánh quy Kinh Đô dừa 405g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Chỉ thêm dấu tiếng Việt cho chữ đã có trong tên gốc (\"BANH QUY DUA\"); \"x10 túi\" là số túi/thùng.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "806a605c-c4e5-4fa8-8354-4ea1029e91c3",
+    "original_product_name": "KINH DO BANH QUY MUT NHO 405GRX10 TUI",
+    "current_display_name": "Kinh Đô banh quy mut nho 405grx10 tui",
+    "unit": "Túi",
+    "quality_score": 5,
+    "quality_signals": [
+      "PACK_NOTATION(405grx10)",
+      "MISSING_DIACRITICS(3 từ không dấu)"
+    ],
+    "proposed_display_name": "Bánh quy Kinh Đô mứt nho 405g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Chỉ thêm dấu cho \"BANH QUY MUT NHO\"; \"x10 túi\" là số túi/thùng.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "83cf1b92-c50d-4307-a1f9-1a1b86905acd",
+    "original_product_name": "KUN SOCOLA lúa mạch 110MLX48",
+    "current_display_name": "Kun socola lúa mạch 110mlx48",
+    "unit": "Thùng",
+    "quality_score": 3,
+    "quality_signals": [
+      "PACK_NOTATION(110mlx48)"
+    ],
+    "proposed_display_name": "Sữa Kun socola lúa mạch 110ml x 48 hộp",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng cách đặt tên với 231a7ee9 \"Sữa Kun socola lúa mạch có thạch 100ml x 48 hộp\". Tên gốc không có \"thạch\" nên không thêm.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "6b0a4cea-7b82-4ce3-a1f7-2caf3770b4d3",
+    "original_product_name": "KUN SOCOLA lúa mạch 180MLX48",
+    "current_display_name": "Kun socola lúa mạch 180mlx48",
+    "unit": "Thùng",
+    "quality_score": 3,
+    "quality_signals": [
+      "PACK_NOTATION(180mlx48)"
+    ],
+    "proposed_display_name": "Sữa Kun socola lúa mạch 180ml x 48 hộp",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Như trên, 180ml.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "5357c017-16c4-4542-ae77-3f1413cfafb0",
+    "original_product_name": "LU BANH QUY BO THAP CAM 320GRX12HT ATM",
+    "current_display_name": "Lu banh quy bo thap cam 320grx12ht atm",
+    "unit": "HỘP",
+    "quality_score": 9,
+    "quality_signals": [
+      "PACK_NOTATION(320grx12ht)",
+      "ALNUM_CODE(320grx12ht)",
+      "UNKNOWN_ABBREVIATION(atm)",
+      "MISSING_DIACRITICS(2 từ không dấu)"
+    ],
+    "proposed_display_name": "Bánh quy bơ LU thập cẩm 320g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Thêm dấu cho \"BANH QUY BO THAP CAM\"; bỏ \"x12ht\" (hộp thiếc/thùng) và mã \"ATM\".",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "38156506-bebe-4965-b610-15fa22047abe",
+    "original_product_name": "Nhịp sống hương vị hủ tiếu sườn HCO 30",
+    "current_display_name": "Nhịp sống hương vị hủ tiếu sườn hco 30",
+    "unit": "Gói",
+    "quality_score": 2,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(hco)"
+    ],
+    "proposed_display_name": "Hủ tiếu Nhịp Sống sườn heo",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "\"HCO\" là lỗi đọc của \"HEO\": bản ghi 7944c033 \"Nhịp sống hương vị hủ tiếu sườn HEO 30\" cùng nhà cung cấp. Có thể là cùng một hàng; không gộp.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "a039c271-5d52-4f28-a27c-8f3d79dc3688",
+    "original_product_name": "OREO VANILLA HOPGIAY 270.6GRX12HG ICONIC",
+    "current_display_name": "Oreo vanilla hopgiay 270.6grx12hg iconic",
+    "unit": "HỘP",
+    "quality_score": 10,
+    "quality_signals": [
+      "PACK_NOTATION(270.6grx12hg)",
+      "UNTRANSLATED_VARIANT(vanilla)",
+      "UNKNOWN_ABBREVIATION(hopgiay)",
+      "ALNUM_CODE(2706grx12hg)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Bánh quy Oreo kem vani hộp giấy 270,6g",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Cùng cách đặt tên với 4275cda1 \"Bánh quy Oreo kem vani 110,4g\"; \"HOPGIAY\" = hộp giấy; bỏ \"x12hg\" và \"ICONIC\" (tên chiến dịch bao bì).",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "399e1bb8-b3eb-4292-80ec-92103ca77b15",
+    "original_product_name": "Ớt khô SATE hũ TT 100G",
+    "current_display_name": "Ớt khô sate hũ tt 100g",
+    "unit": "chai",
+    "quality_score": 0,
+    "quality_signals": [],
+    "proposed_display_name": "Ớt sa tế khô TT hũ 100g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Sắp lại chữ của tên gốc; giữ \"TT\" vì xuất hiện như nhãn hiệu ở nhiều mặt hàng khác (nước mắm chay tt, xốt ướp thịt tt).",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "80bed9cc-0e73-4d18-b357-370d53b78b03",
+    "original_product_name": "Ớt Khô Sate Hũ Tt 100g",
+    "current_display_name": "Ớt khô sate hũ tt 100g",
+    "unit": "chai",
+    "quality_score": 0,
+    "quality_signals": [],
+    "proposed_display_name": "Ớt sa tế khô TT hũ 100g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Như trên.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "4f6cc832-846f-4539-9516-2909d69e0f90",
+    "original_product_name": "Ớt SATE hũ TT 150G",
+    "current_display_name": "Ớt sate hũ tt 150g",
+    "unit": "Hũ",
+    "quality_score": 0,
+    "quality_signals": [],
+    "proposed_display_name": "Ớt sa tế TT hũ 150g",
+    "method": "deterministic",
+    "review_status": "READY",
+    "evidence": "Như trên.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "ebac740b-f18c-44c0-8815-85c797340dac",
+    "original_product_name": "PEPPIC KHAY vị dâu 360GX12",
+    "current_display_name": "Peppic khay vị dâu 360gx12",
+    "unit": "Khay",
+    "quality_score": 5,
+    "quality_signals": [
+      "PACK_NOTATION(360gx12)",
+      "UNKNOWN_ABBREVIATION(Peppic)"
+    ],
+    "proposed_display_name": "Bánh Peppie Richy vị dâu khay 360g",
+    "method": "research",
+    "review_status": "READY",
+    "evidence": "\"PEPPIC\" là lỗi đọc của \"PEPPIE\" (cùng quy cách 360g x 12, vị dâu).",
+    "sources": [
+      "https://richy.com.vn/en/peppie-pandan-chocolate-pie-tray.html"
+    ],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "a7bfb2c8-ff22-4851-8709-18cc94167376",
+    "original_product_name": "PEPPIE KHAY vị dâu 360GX12",
+    "current_display_name": "Peppie khay vị dâu 360gx12",
+    "unit": "Khay",
+    "quality_score": 3,
+    "quality_signals": [
+      "PACK_NOTATION(360gx12)"
+    ],
+    "proposed_display_name": "Bánh Peppie Richy vị dâu khay 360g",
+    "method": "research",
+    "review_status": "READY",
+    "evidence": "Peppie là bánh pie dạng khay của Richy (richy.com.vn). \"x12\" là số khay/thùng.",
+    "sources": [
+      "https://richy.com.vn/en/peppie-pandan-chocolate-pie-tray.html"
+    ],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "f53eef5d-c77f-4af4-8d9f-48e58cda89e1",
+    "original_product_name": "Xốt MAYONNAISE vị nguyên bản AJI-MAYO 260GT11",
+    "current_display_name": "Xốt mayonnaise vị nguyên bản aji-mayo 260gt11",
+    "unit": "Tuýp",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(aji-mayo)",
+      "ALNUM_CODE(260gt11)"
+    ],
+    "proposed_display_name": "Xốt mayonnaise Aji-mayo vị nguyên bản 260g",
+    "method": "research",
+    "review_status": "READY",
+    "evidence": "Ajinomoto Việt Nam: xốt mayonnaise Aji-mayo. Bỏ mã \"T11\".",
+    "sources": [
+      "https://www.ajinomoto.com.vn/vi/san-pham/xot-mayonnaise-ajimayo"
+    ],
+    "proposed_quality": "MINOR"
+  },
+  {
+    "product_id": "98a46ded-173e-41ba-86eb-8f668ae7d135",
+    "original_product_name": "xúc xích bé khoẻ HEO hầm hạt SEN CA 21*50",
+    "current_display_name": "Xúc xích bé khoẻ heo hầm hạt sen ca 21*50",
+    "unit": "ca",
+    "quality_score": 0,
+    "quality_signals": [],
+    "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 21g x 50 cây",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "Như trên; tên gốc đã ghi \"bé khoẻ\".",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "54a5c1f5-c3d0-4064-81f2-559ce2066551",
+    "original_product_name": "XX BK HEO hầm hạt SEN CA 21*50",
+    "current_display_name": "Xx bk heo hầm hạt sen ca 21*50",
+    "unit": "ca",
+    "quality_score": 5,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Xx)",
+      "UNKNOWN_ABBREVIATION(bk)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Xúc xích Bé Khỏe heo hầm hạt sen 21g x 50 cây",
+    "method": "catalog_sibling",
+    "review_status": "READY",
+    "evidence": "\"XX BK\" = xúc xích Bé Khỏe, theo 2aa19b7f \"Xúc xích Bé Khỏe heo hầm hạt sen 30g x 50 cây\". \"21*50\" = 21g x 50 cây.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "636adc1e-3aa0-43be-a039-9540b6829a6e",
+    "original_product_name": "Bánh TNS PM wc_32g_3y26",
+    "current_display_name": null,
+    "unit": "Gói",
+    "quality_score": 10,
+    "quality_signals": [
+      "UNDERSCORE(wc_32g_3y26)",
+      "SUPPLIER_DATE_CODE(3y26)",
+      "UNKNOWN_ABBREVIATION(TNS)",
+      "UNKNOWN_ABBREVIATION(PM)"
+    ],
+    "proposed_display_name": "Snack Toonies vị phô mai 32g",
+    "method": "catalog_sibling",
+    "review_status": "REVIEW",
+    "evidence": "Giả thuyết: TNS = Toonies (bản ghi 66b6068a \"Bánh TOONIES CHOCO 32g\" cùng 32g, cùng nhà cung cấp Orion), PM = phô mai (như cest5p_pm). Chưa có nguồn bên ngoài xác nhận; cần chủ cửa hàng nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "44fa1a28-6135-44ec-9ae1-0f0f3b23601e",
+    "original_product_name": "Giấy vệ SINH LAN dũng 10 cuộn - cl, 1 bịch 10 lốc",
+    "current_display_name": "Giấy vệ sinh lan dũng 10 cuộn - cl, 1 bịch 10lốc",
+    "unit": "Bịch",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(cl)",
+      "ALNUM_CODE(10lốc)"
+    ],
+    "proposed_display_name": "Giấy vệ sinh Lan Dũng 10 cuộn có lõi (bịch 10 lốc)",
+    "method": "deterministic",
+    "review_status": "REVIEW",
+    "evidence": "Giả thuyết \"cl\" = có lõi, \"kl\" = không lõi (cách ghi thường gặp của giấy cuộn). Cần xác nhận.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "38b5630e-ea2c-47dc-87c0-2bff64e7081b",
+    "original_product_name": "Giấy vệ SINH LAN dũng 10 cuộn - kl, 1 bịch 10 lốc",
+    "current_display_name": "Giấy vệ sinh lan dũng 10 cuộn - kl, 1 bịch 10lốc",
+    "unit": "Bịch",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(kl)",
+      "ALNUM_CODE(10lốc)"
+    ],
+    "proposed_display_name": "Giấy vệ sinh Lan Dũng 10 cuộn không lõi (bịch 10 lốc)",
+    "method": "deterministic",
+    "review_status": "REVIEW",
+    "evidence": "Như trên.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "b4262063-7576-467f-8705-c6d60522aac5",
+    "original_product_name": "TANG LUC THUONG PET 24X330ML",
+    "current_display_name": "Tang luc thuong PET 24 x 330ml",
+    "unit": "Thùng",
+    "quality_score": 3,
+    "quality_signals": [
+      "MISSING_DIACRITICS(3 từ không dấu)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": "Nước tăng lực chai PET 330ml x 24",
+    "method": "deterministic",
+    "review_status": "REVIEW",
+    "evidence": "\"TANG LUC THUONG\" = tăng lực (loại thường). Tên gốc không có nhãn hiệu; chủ cửa hàng nên bổ sung nhãn hiệu.",
+    "sources": [],
+    "proposed_quality": "CLEAN"
+  },
+  {
+    "product_id": "68237335-571d-4d4a-acf1-1a18c291e4bc",
+    "original_product_name": "CC k.dẻo SUA bơ (m) 14 hộp/50 thanh/8.4g",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 8,
+    "quality_signals": [
+      "PACK_NOTATION(14 hop/50 thanh/8)",
+      "UNKNOWN_ABBREVIATION(CC)",
+      "UNKNOWN_ABBREVIATION(kdẻo)",
+      "MISSING_DIACRITICS(1 từ không dấu)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "6e07a91c-0513-42b4-a433-d23f475cac91",
+    "original_product_name": "CC k.dẻo SUA bơ (m) 14d/12d/8x0.5g túi",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 8,
+    "quality_signals": [
+      "PACK_NOTATION(14d/12d/8x)",
+      "UNKNOWN_ABBREVIATION(CC)",
+      "UNKNOWN_ABBREVIATION(kdẻo)",
+      "MISSING_DIACRITICS(1 từ không dấu)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "e7e0fd22-123e-42fb-b30a-29c5f2b11865",
+    "original_product_name": "CC kẹo SUABEARBIT 24d/8x10x6g/24g",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 6,
+    "quality_signals": [
+      "PACK_NOTATION(24d/8x)",
+      "UNKNOWN_ABBREVIATION(CC)",
+      "UNKNOWN_ABBREVIATION(SUABEARBIT)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "086dd9e1-2847-46d6-a35b-6a12f9446701",
+    "original_product_name": "CCBB kẹo mút GUM tuổi 24x36gx12g+sticker",
+    "current_display_name": null,
+    "unit": "Gói",
+    "quality_score": 7,
+    "quality_signals": [
+      "PACK_NOTATION(36gx12g)",
+      "UNKNOWN_ABBREVIATION(CCBB)",
+      "ALNUM_CODE(24x36gx12g)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "26914f5a-82ee-4f36-8b22-c59751af0dd6",
+    "original_product_name": "Cck-dầu hướng dương VANI 14hộpx1.2dâyx80g",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Cck-dầu)",
+      "ALNUM_CODE(14hộpx12dâyx80g)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "5443c66a-188e-4240-b081-80b0fca66ad8",
+    "original_product_name": "Cck-dò hộp tỷ cặp VANI 14hộpx1.2dâyx80g",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Cck-dò)",
+      "ALNUM_CODE(14hộpx12dâyx80g)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "c833001c-64ab-4df2-8845-cd86d539bb4a",
+    "original_product_name": "Cck-dò snurbeli-24dâyx10gx24g",
+    "current_display_name": null,
+    "unit": "Dây",
+    "quality_score": 8,
+    "quality_signals": [
+      "PACK_NOTATION(10gx24g)",
+      "UNKNOWN_ABBREVIATION(Cck-dò)",
+      "ALNUM_CODE(snurbeli-24dâyx10gx24g)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "e033bcc1-c3a9-4970-98f6-e5619047782e",
+    "original_product_name": "Cck-dò START BELI 1M 1hộpx1.2dâyx80g",
+    "current_display_name": null,
+    "unit": "Túi",
+    "quality_score": 5,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Cck-dò)",
+      "UNKNOWN_ABBREVIATION(START)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "9cdae141-a083-4393-b31c-f29458a030f2",
+    "original_product_name": "CCKB kẹo mút GUM thỏi 24x36gx12g-sticker",
+    "current_display_name": null,
+    "unit": "Gói",
+    "quality_score": 7,
+    "quality_signals": [
+      "PACK_NOTATION(36gx12g)",
+      "UNKNOWN_ABBREVIATION(CCKB)",
+      "ALNUM_CODE(24x36gx12g-sticker)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "09bb0838-c10e-46ee-ba7d-3fb0eb906fde",
+    "original_product_name": "Kđòa CC STAR BELI 1M 1hộpx80g",
+    "current_display_name": null,
+    "unit": "Hộp",
+    "quality_score": 5,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(Kđòa)",
+      "UNKNOWN_ABBREVIATION(CC)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "c523f52f-5d14-4cea-9191-d3b398db11b3",
+    "original_product_name": "Kẹo mút al-starcinnamon 20hộpx36g X 1KG",
+    "current_display_name": null,
+    "unit": "Túi",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(al-starcinnamon)",
+      "ALNUM_CODE(20hộpx36g)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "7a3971a5-d014-40bc-b504-3ebd2cc8c27f",
+    "original_product_name": "MT NANO dừa hạt 12KHAY X 6/10g",
+    "current_display_name": null,
+    "unit": "Khay",
+    "quality_score": 7,
+    "quality_signals": [
+      "PACK_NOTATION(6/10g)",
+      "UNKNOWN_ABBREVIATION(MT)",
+      "ALNUM_CODE(12KHAY)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "6972a282-1a55-41b5-b964-47f8798c2117",
+    "original_product_name": "MT NANO xoài mật lạnh 12KHAY X 6/10g",
+    "current_display_name": null,
+    "unit": "Khay",
+    "quality_score": 7,
+    "quality_signals": [
+      "PACK_NOTATION(6/10g)",
+      "UNKNOWN_ABBREVIATION(MT)",
+      "ALNUM_CODE(12KHAY)",
+      "MISSING_PRODUCT_TYPE"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "da66805d-e1fa-46af-8988-659048442558",
+    "original_product_name": "Nước mắm GAO LEN MEN 400ML8",
+    "current_display_name": null,
+    "unit": "Thùng",
+    "quality_score": 3,
+    "quality_signals": [
+      "ALNUM_CODE(400ML8)",
+      "SUPPLIER_CASING(3 từ viết hoa)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "45c97a4a-a671-4db2-bb9c-21e320158a3b",
+    "original_product_name": "Thạch T hộp KQ 910gr/gói X 08 gói /thùng)",
+    "current_display_name": null,
+    "unit": "Thùng",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(T)",
+      "UNKNOWN_ABBREVIATION(KQ)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "6a6bde26-9b47-49c1-b488-acff3f08c9f9",
+    "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thùng",
+    "current_display_name": null,
+    "unit": "Thùng",
+    "quality_score": 4,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(T)",
+      "UNKNOWN_ABBREVIATION(KQ)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  },
+  {
+    "product_id": "bb920d42-f706-4beb-a906-e851c6bd5578",
+    "original_product_name": "Thạch T hợp KQ 910gr/gói X 08 gói /thung)",
+    "current_display_name": "Thạch t hợp kq 910g/gói x 08 gói /thung)",
+    "unit": "Thùng",
+    "quality_score": 6,
+    "quality_signals": [
+      "UNKNOWN_ABBREVIATION(t)",
+      "UNKNOWN_ABBREVIATION(kq)",
+      "MISSING_DIACRITICS(1 từ không dấu)"
+    ],
+    "proposed_display_name": null,
+    "method": null,
+    "review_status": "UNRESOLVED",
+    "evidence": "Viết tắt/mã chưa giải nghĩa được bằng nguồn tin cậy (đợt trước cũng không xác định được). Giữ tên gốc; chủ cửa hàng sửa trực tiếp khi nhìn bao bì.",
+    "sources": [],
+    "proposed_quality": null
+  }
+]
