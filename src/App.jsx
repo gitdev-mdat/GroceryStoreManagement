@@ -306,10 +306,13 @@ const PriceLookupPreview = import.meta.env.DEV && lazy(async () => {
   const book = mapPriceBook(data.PREVIEW_PRODUCTS, data.PREVIEW_HISTORY)
   const loadPriceBook = async status => book.filter(product => (product.status || 'ACTIVE') === status)
   const recognizeImage = async (_blob, { signal } = {}) => {
+    window.__previewCalls = (window.__previewCalls || 0) + 1
     await new Promise((resolve, reject) => {
       const timer = setTimeout(resolve, Number(window.__previewDelayMs ?? 600))
       signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('Aborted', 'AbortError')) })
     })
+    // window.__previewErrorStatus = 504 simulates a failed request (e.g. 504, 429).
+    if (window.__previewErrorStatus) throw Object.assign(new Error('PREVIEW_FAILURE'), { status: Number(window.__previewErrorStatus) })
     return {
       recognition: window.__previewRecognition || { product_count: 1, products: [{ brand: 'CHIN-SU', product_type: 'Tương ớt', product_family: 'chili_sauce', flavor: 'cay', size: '', packaging: 'bottle', promotion: '', variant: '', visible_text: '' }] },
       latencyMs: Number(window.__previewDelayMs ?? 600),
